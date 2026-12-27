@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Logs</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+  .log td { font:13px/1.45 Consolas, "Courier New", monospace; white-space:pre-wrap; word-break:break-word; }
+  .log td.ts, .log td:nth-child(2), .log td:nth-child(3) { white-space:nowrap; } .log td.ts { color:var(--mute); } .lv-WARNING { color:var(--warn); } .lv-ERROR, .lv-CRITICAL { color:var(--bad); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><a href="/">← Dashboard</a><h1 style="margin-top:6px">Logs</h1><div class="sub" id="meta"></div></div>
+    <div class="btns"><button id="reload">Reload</button></div>
+  </header>
+  <div class="card">
+    <div class="filters">
+      <select id="kind"><option value="app">App events (what the dashboard did)</option><option value="runs">Test runs (every harness + Run button)</option></select>
+      <select id="level"><option value="INFO">Info and worse</option><option value="WARNING">Warnings and errors</option><option value="ERROR">Errors only</option></select>
+      <input id="q" placeholder="search…">
+      <select id="limit"><option>100</option><option selected>300</option><option>1000</option></select>
+      <label class="sub" style="align-self:center"><input type="checkbox" id="auto" style="padding:0"> auto-refresh (5 s)</label>
+    </div>
+    <div class="scroll" style="max-height:none"><table class="log"><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let timer = null;
+async function load() {
+  const p = new URLSearchParams({kind: $('kind').value, level: $('level').value, q: $('q').value, limit: $('limit').value});
+  const runs = $('kind').value === 'runs';
+  $('level').style.display = runs ? 'none' : '';
+  try {
+    const rows = (await (await fetch('/api/logs?' + p)).json()).rows;
+    $('head').innerHTML = runs ? '<tr><th>When</th><th>File</th><th>Problem</th><th>Result</th><th>Started as</th></tr>' : '<tr><th>When</th><th>Level</th><th>Area</th><th>Event</th></tr>';
+    $('rows').innerHTML = rows.map(r => runs
+      ? `<tr><td class="ts">${esc(r.ts.replace('T', ' '))}</td><td>${esc(r.file)}</td><td>${esc(r.name)}</td><td class="s-${esc(r.status)}">${esc(r.status)}</td><td>${esc(r.mode)}</td></tr>`
+      : `<tr><td class="ts">${esc(r.ts.replace('T', ' '))}</td><td class="lv-${esc(r.level)}">${esc(r.level)}</td><td>${esc(r.source)}</td><td>${esc(r.message)}</td></tr>`).join('')
+      || `<tr><td colspan="5" class="empty">Nothing matches.</td></tr>`;
+    $('meta').textContent = `${rows.length} newest ${runs ? 'runs' : 'events'} · loaded ${new Date().toLocaleTimeString()}`;
+  } catch (e) { $('meta').textContent = 'Could not reach the server: ' + e; }
+}
+['kind', 'level', 'limit'].forEach(i => $(i).addEventListener('change', load));
+$('q').addEventListener('input', () => { clearTimeout($('q')._t); $('q')._t = setTimeout(load, 250); });
+$('reload').onclick = load;
+$('auto').onchange = e => { clearInterval(timer); timer = e.target.checked ? setInterval(load, 5000) : null; };
+load();
+</script>
+</body>
+</html>

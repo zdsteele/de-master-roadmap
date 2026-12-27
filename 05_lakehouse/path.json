@@ -1,0 +1,12 @@
+[
+ {"id": "lake-01", "title": "Set up the book image and run the Chapter 2 quickstart", "do": "books/delta_lake_definitive_guide/README.md", "book": "Installing Delta Lake"},
+ {"id": "lake-02", "title": "Table operations and the transaction log", "do": "ex01_delta_basics.py; read the _delta_log files", "book": "the chapter on essential operations (create, update, delete, merge)"},
+ {"id": "lake-03", "title": "Maintenance: compaction, history, vacuum", "do": "04_spark_mastery lab 09, then repeat on your own table", "book": "the material on table maintenance"},
+ {"id": "lake-04", "title": "Streaming: checkpoints and watermarks", "do": "ex02_stream_checkpoint.py and ex03_watermark_late_data.py", "book": "the material on streaming"},
+ {"id": "lake-05", "title": "Deduplication and safe upserts", "do": "ex04_dedup_null_bug.py: fix it before reading the fix", "book": "the material on MERGE"},
+ {"id": "lake-06", "title": "Full refresh without duplicating data", "do": "ex05_full_refresh.py and ex06_zoh_interval_join.py", "book": "change data feed and streaming sources"},
+ {"id": "lake-07", "title": "File layout and performance", "do": "ex07_skipping_and_spill.py, with 04_spark_mastery lessons 06 and 07", "book": "the material on performance tuning"},
+ {"id": "lake-08", "title": "Medallion architecture end to end", "do": "ex08_medallion_lifecycle.py", "book": "the material on lakehouse architecture"},
+ {"id": "lake-09", "title": "Object storage and a catalog", "do": "stage2_minio and stage3_unity_catalog", "book": "the material on object stores and catalogs"},
+ {"id": "lake-10", "title": "Portfolio project", "do": "Your own pipeline: ingestion, bronze/silver/gold, tests, README with a diagram and one postmortem", "book": "use the book as reference"}
+]

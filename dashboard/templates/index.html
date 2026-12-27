@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dash-token" content="{{ token }}">
+<title>DE Master Roadmap</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<div class="wrap">
+<div id="dash">
+  <header>
+    <div><h1>DE Master Roadmap</h1><div class="sub" id="meta">loading…</div></div>
+    <div class="btns">
+      <span class="sub" style="align-self:center;margin-right:6px" title="Change it by restarting: python start.py">Profile: <b>{{ profile }}</b></span>
+      <a href="/build" style="align-self:center;margin-right:10px">Build</a>
+      <a href="/logs" class="sub" style="align-self:center;margin-right:6px" title="What the dashboard did, and every test run">Logs</a>
+      <button id="refresh" title="Re-runs all DSA files and the SQL grader (fast)">Refresh DSA + SQL</button>
+      <button id="refreshSpark" class="ghost" title="Also runs the PySpark files inside Docker (needs the cluster up; ~2 min)">+ PySpark (Docker)</button>
+    </div>
+  </header>
+  <div class="note" id="note"></div>
+
+  <div class="grid kpis" id="kpis"></div>
+  <div class="card gap" id="buildNext" hidden></div>
+
+  <div class="cols">
+    <div class="stack">
+      <div class="card hero" id="newCard"></div>
+      <div class="card" id="challenge"></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Reviews due</h2><div id="queue"></div>
+        <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow.</div></div>
+      <div class="card"><h2>By difficulty</h2><div id="byDiff"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>All problems</h2>
+    <div class="filters">
+      <select id="fSet"><option value="">All sets</option></select>
+      <select id="fStatus"><option value="">Any status</option><option>PASS</option><option>FAIL</option><option>TODO</option></select>
+      <select id="fDiff"><option value="">Any difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
+      <select id="fDue"><option value="">Any review state</option><option value="due">Due for review</option><option value="hard">Struggled with</option></select>
+      <input id="fText" placeholder="search title…">
+    </div>
+    <div class="scroll"><table><thead><tr><th>Problem</th><th>Set</th><th>Diff</th><th>Status</th><th>First solved</th><th>Fails first</th><th>How it went</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+
+  <div class="cols even">
+    <div class="card"><h2>Progress by set</h2><div id="bySet"></div></div>
+    <div class="stack">
+    <div class="card"><h2>Solved per day (30 days) &amp; cumulative</h2><div id="daily"></div>
+    <div class="sub">Counted from the first time a test run you started passed. Nothing here is estimated.</div></div>
+    <div class="card"><h2>Struggled with</h2><div class="scroll" style="max-height:300px" id="struggled"></div>
+      <div class="sub" style="margin-top:8px">Flagged by you, rated “needed a hint” or “peeked at the answer”, or a failed review. These come back on a shorter schedule (1, 3, 7, 14, 30 days).</div></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="practice" style="display:none">
+  <header>
+    <div><a href="#/" id="back">← Dashboard</a><h1 id="pTitle" style="margin-top:6px"></h1><div class="sub" id="pSub"></div></div>
+  </header>
+  <div class="prac">
+    <div>
+      <div class="card" style="margin-bottom:14px"><h2>Problem</h2><div id="pStatement"></div><details id="pSchemaBox" open style="display:none;margin-top:10px"><summary>Tables in the database</summary><div id="pSchema"></div></details></div>
+      <div class="card" id="pDocsBox" style="margin-bottom:14px;display:none"><h2>PySpark docs</h2><div id="pDocs"></div></div>
+      <div class="card" id="pRefBox" style="margin-bottom:14px;display:none"><h2>Technique notes</h2><div id="pRef"></div>
+        <div class="sub" style="margin-top:6px">Tech Interview Handbook (MIT). Open the topic you need; nothing here is a solution.</div></div>
+      <div class="card" style="margin-bottom:14px"><h2>How it went</h2>
+        <div id="pRate"></div>
+        <label style="display:block;margin-top:10px"><input type="checkbox" id="pHard" style="padding:0"> This one gave me a hard time</label>
+        <label style="display:block;margin-top:6px" title="Review it every 3 / 6 / 12 months instead of 3 / 10 / 30 days. Untick to go back."><input type="checkbox" id="pMastered" style="padding:0"> I've mastered this — show it rarely</label>
+        <textarea id="pNote" rows="3" placeholder="What went wrong? (e.g. mixed up row and column, forgot the empty case)" style="width:100%;margin-top:8px"></textarea>
+        <div class="sub" id="pWhy" style="margin-top:6px"></div>
+        <div class="sub" id="pPin" style="margin-top:6px"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px"><h2>Your attempts (saved separately)</h2><div id="pAttempts"></div></div>
+      <div class="card"><h2>Your runs (recorded)</h2><div id="pRuns"></div></div>
+    </div>
+    <div class="card">
+      <h2>Your attempt — Run tests never touches your files; Save does (after asking)</h2>
+      <div class="toolbar">
+        <button id="run">▶ Run tests</button><span class="sub">Ctrl+Enter</span>
+        <button id="save" class="ghost" title="Writes the code in the editor into your file, in place of this problem's function (SQL: its answer in sql_problems.sql). It asks first, and the version it replaces is kept in the progress database (backups table).">Save to file</button>
+        <button id="cxBtn" class="ghost" title="Times your code on bigger and bigger inputs and measures its memory, then draws the curves and works out the time and space complexity. DSA problems in files 01-03 for now. Takes up to about 40 seconds.">⏱ Complexity</button>
+        <button id="blank" class="ghost">Start blank</button>
+        <button id="peekBtn" class="ghost" title="Shows the code that is in your file for this problem in a read-only box. Your editor is not touched. Peeking is fine, just be honest when you rate it.">Show solution in file</button>
+        <button id="undo" class="ghost" style="display:none" title="Brings back the code that was in the editor before something replaced it.">↩ Restore my previous code</button>
+        <span id="pResult" style="font-weight:600"></span>
+      </div>
+      <div class="sub" id="pImports" style="margin-bottom:8px"></div>
+      <div id="peek" style="display:none;margin-bottom:10px"><div class="sub">Code in your file (read-only, your editor below is untouched)</div><pre class="out" id="peekCode" style="margin-top:4px"></pre></div>
+      <div class="edsplit" id="edsplit">
+        <div class="edmain">
+          <div id="editorHost"></div>
+          <div class="warnbox" id="conflict"></div>
+          <pre class="out" id="out">Run the tests to see results here.</pre>
+        </div>
+        <div id="cx" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="{{ url_for('static', filename='pyindent.js') }}"></script>
+<script>
+let DATA = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const fmt = ts => ts ? new Date(ts).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '—';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+let TOKEN = document.querySelector('meta[name=dash-token]').content;
+const send = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Dash-Token': TOKEN}, body: JSON.stringify(body || {})});
+// The server makes a new token each time it starts (every auto-reload), so a page opened before that gets 403: read the new token from the page and retry once, keeping your unsaved editor text.
+const post = async (url, body) => {
+  const r = await send(url, body);
+  if (r.status !== 403) return r;
+  const html = await (await fetch('/', {cache: 'no-store'})).text();
+  const m = html.match(/<meta name="dash-token" content="([^"]+)"/);
+  if (!m) return r;
+  TOKEN = m[1];
+  return send(url, body);
+};
+const link = (p, text) => p.runnable ? `<a href="#/p/${encodeURIComponent(p.key)}">${esc(text)}</a>` : esc(text);
+const inlineCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+function bars(el, rows, colorFn) {
+  $(el).innerHTML = rows.map(r => `<div class="bar-row"><div>${esc(r.name)}</div>
+    <div class="track"><div class="fill" style="width:${pct(r.solved, r.total)}%;background:${colorFn ? colorFn(r.name) : 'var(--accent)'}"></div></div>
+    <div class="num">${r.solved}/${r.total}</div></div>`).join('');
+}
+
+function columns(el, vals, labels, opts) {
+  const W = opts.w, H = opts.h, L = 28, B = 22, T = 10, n = vals.length, bw = (W - L) / n, m = Math.max(opts.min || 1, ...vals);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${opts.label}">`;
+  [0, .5, 1].forEach(f => { const yy = H - B - f * (H - B - T); s += `<line class="grid-line" x1="${L}" x2="${W}" y1="${yy}" y2="${yy}"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end">${+(f * m).toFixed(1)}</text>`; });
+  vals.forEach((v, i) => {
+    const h = (H - B - T) * v / m;
+    s += `<rect x="${L + i * bw + 3}" y="${H - B - h}" width="${bw - 6}" height="${h}" rx="3" fill="var(--accent)" opacity=".85"><title>${labels[i]}: ${v}</title></rect>`;
+    if (i % (opts.every || 1) === 0) s += `<text x="${L + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${labels[i]}</text>`;
+  });
+  if (opts.target) { const yy = H - B - (opts.target / m) * (H - B - T); if (opts.target <= m) s += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--ok)" stroke-dasharray="4 3"/>`; }
+  if (opts.line) s += `<polyline fill="none" stroke="var(--ok)" stroke-width="2" points="${opts.line.map((x, i) => `${L + i * bw + bw / 2},${H - B - (x / Math.max(1, ...opts.line)) * (H - B - T)}`).join(' ')}"/>`;
+  $(el).innerHTML = s + '</svg>';
+}
+
+/* SQL problems: each table as a small grid (column names, types, the key, and every row), so you can see what the data looks like. The tables the problem text
+   mentions come first; the rest are tucked under "Other tables". */
+function renderTables(tables, statement) {
+  const text = statement.toLowerCase();
+  const stem = name => name.replace(/ies$/, 'y').replace(/s$/, '');
+  const mentioned = t => new RegExp('(^|[^a-z0-9])' + stem(t.name).replace(/_/g, '[ _]'), 'i').test(text);
+  const grid = t => `<div class="tbl"><div class="tbl-name">${esc(t.name)} <span class="sub">· ${t.rows.length} rows</span></div><div class="scroll"><table class="tbl-grid"><thead><tr>${t.columns.map(c =>
+      `<th>${esc(c.name)}<span class="ty">${esc(c.type)}${c.key ? ' · key' : ''}</span></th>`).join('')}</tr></thead><tbody>${t.rows.map(r =>
+      `<tr>${r.map(v => v === null ? '<td class="nul">NULL</td>' : `<td${typeof v === 'number' ? ' class="num"' : ''}>${esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  const first = tables.filter(mentioned), rest = tables.filter(t => !mentioned(t));
+  $('pSchema').innerHTML = (first.length ? first : tables).map(grid).join('')
+    + (first.length && rest.length ? `<details class="other"><summary class="sub">Other tables (${rest.length}): ${rest.map(t => esc(t.name)).join(', ')}</summary>${rest.map(grid).join('')}</details>` : '');
+}
+
+const nextLink = n => `<a class="next" href="#/p/${encodeURIComponent(n.key)}"><span>${esc(n.title)}</span><span class="sub">${esc(n.set)}</span><span class="pill ${n.diff}">${n.diff}</span></a>`;
+
+/* "Feeling like a challenge?": the notoriously hard problems are kept out of the daily queue and offered here, a few at a time. The same few show all day
+   (seeded by the date); "Different ones" re-rolls. */
+let challengeSeed = Number(today().replace(/-/g, ''));
+function seeded(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function renderChallenge() {
+  const c = DATA.challenge, rnd = seeded(challengeSeed), pool = c.pool.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  $('challenge').innerHTML = `<div class="hero-top" style="margin-bottom:6px"><h2 style="margin:0">Feeling like a challenge?</h2><span class="sub">${c.solved} / ${c.total} hard solved</span></div>
+    <div class="sub" style="margin-bottom:6px">Hard problems are kept out of your daily queue, so the easy and medium ones come first. Pick one only when you feel like it.</div>`
+    + (pool.length ? pool.slice(0, c.shown).map(nextLink).join('') + (pool.length > c.shown ? `<div style="margin-top:8px"><a href="#" id="reroll">↻ Different ones</a> <span class="sub">(${pool.length} hard unsolved)</span></div>` : '')
+                   : '<div class="empty">Every hard problem is solved. 🏆</div>');
+  if ($('reroll')) $('reroll').onclick = e => { e.preventDefault(); challengeSeed = Math.floor(Math.random() * 1e9); renderChallenge(); };
+}
+
+function listCard(el, rows, cols, empty) {
+  $(el).innerHTML = rows.length ? `<table><tbody>${rows.map(cols).join('')}</tbody></table>` : `<div class="empty">${empty}</div>`;
+}
+
+function renderBuildNext(reached) {
+  fetch('/api/build').then(r => r.json()).then(b => {
+    const step = b.lakehouse.find(s => !s.done), prompt = b.prompts.find(p => !p.done), model = b.exercises.find(e => !e.done);
+    const items = [step && `<a href="/build#lakehouse">Lakehouse: ${esc(step.title)}</a>`, prompt && `<a href="/build#prompts">Design: ${esc(prompt.title)}</a>`,
+                   model && `<a href="/build#exercises">Model: ${esc(model.title)}</a>`].filter(Boolean);
+    $('buildNext').hidden = !items.length;
+    $('buildNext').className = 'card gap' + (reached ? ' hero' : '');
+    $('buildNext').innerHTML = `<h2>${reached ? 'Daily problems done. Time to build' : 'Build next'}</h2><div class="build-links">${items.join('')}</div>`;
+  });
+}
+
+function render() {
+  const d = DATA;
+  renderBuildNext(d.queue.new_today >= d.queue.new_goal);
+  $('meta').textContent = d.last_run ? `last test run ${fmt(d.last_run)} · tracking since ${fmt(d.log_started)}` + (d.before_tracking ? ` · ${d.before_tracking} solved before tracking (no time recorded)` : '') : 'No runs logged yet — run any problem or press Refresh.';
+  const k = [[`${d.solved}/${d.total}`, `solved overall (${pct(d.solved, d.total)}%)`], [`${d.dsa[0]}/${d.dsa[1]}`, 'DSA'], [`${d.sql[0]}/${d.sql[1]}`, 'SQL'], [`${d.pyspark[0]}/${d.pyspark[1]}`, 'PySpark'],
+             [`${d.streak}d`, 'current streak'], [d.this_week, 'solved last 7 days']];
+  $('kpis').innerHTML = k.map(([v, l]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  bars('bySet', d.by_set); bars('byDiff', d.by_diff, n => `var(--${n.toLowerCase()})`);
+  columns('daily', d.daily.map(x => x.solved), d.daily.map(x => x.date.slice(5)), {w: 640, h: 230, label: 'Solved per day', every: 4, min: 3, line: d.daily.map(x => x.cumulative)});
+
+  const q = d.queue;
+  $('queue').innerHTML = (q.reviews.length ? `<table><tbody>${q.reviews.map(r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}${r.pin ? ` · <span class="why">📌 ${esc(r.pin)}</span> <a href="#" data-unpin="${esc(r.key)}" data-title="${esc(r.title)}">remove flag</a>` : r.struggle.length ? ` · <span class="why">${esc(r.struggle[0])}</span>` : ''}</div></td>
+      <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No reviews due. 🎉</div>')
+    + (q.more ? `<div class="sub">+${q.more} more due — filter “Due for review” in All problems.</div>` : '');
+  const got = q.new_today, goal = q.new_goal, reached = got >= goal;
+  $('newCard').classList.toggle('reached', reached);
+  $('newCard').innerHTML = `<div class="hero-top"><div><h2>New problems today</h2><div class="hero-num"><span>${got}</span> / ${goal}</div></div>
+      <div class="hero-msg">${reached ? '✓ Daily goal reached' : `${goal - got} more to hit today's goal`}</div></div>
+    <div class="track big"><div class="fill" style="width:${Math.min(100, pct(got, goal))}%"></div></div>
+    <div class="mix">${q.mix.filter(m => m.goal).map(m => `<span class="${m.got >= m.goal ? 'ok' : ''}">${esc(m.kind)} <b>${m.got}/${m.goal}</b></span>`).join('')}</div>
+    ${q.new.length ? `<div class="sub" style="margin:12px 0 4px">${reached ? 'Bonus problems' : 'Next up'}</div>` + q.new.map(nextLink).join('') : `<div class="empty">${d.core[0] >= d.core[1] ? 'Every easy and medium problem is solved. 🎉 Try a challenge.' : 'No unsolved easy or medium problems left that can run here.'}</div>`}
+    <div class="core"><div class="core-top"><span>Easy + medium solved</span><b>${d.core[0]} / ${d.core[1]}</b></div><div class="track"><div class="fill" style="width:${pct(d.core[0], d.core[1])}%"></div></div></div>`;
+  renderChallenge();
+  listCard('struggled', d.struggled, r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}</div><div class="why">${esc(r.struggle.join(' · '))}</div>${r.note ? `<div class="sub"><i>“${esc(r.note)}”</i></div>` : ''}</td>
+    <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="s-${r.status}">${r.status}</td></tr>`, 'Nothing yet. Flag a problem from its practice page, or it shows up here by itself after a hint/peeked rating or a failed review.');
+  if ($('fSet').options.length === 1) d.by_set.forEach(s => $('fSet').add(new Option(s.name, s.name)));
+  table();
+}
+
+function table() {
+  const s = $('fSet').value, st = $('fStatus').value, df = $('fDiff').value, du = $('fDue').value, q = $('fText').value.toLowerCase();
+  const rows = DATA.problems.filter(p => (!s || p.set === s) && (!st || p.status === st) && (!df || p.diff === df) && (!q || p.title.toLowerCase().includes(q))
+    && (!du || (du === 'due' ? (p.review_due && p.review_due <= today()) : p.struggle.length > 0)));
+  const opt = (p, v, t) => `<option value="${v}" ${p.rating === v || (!p.rating && v === 0) ? 'selected' : ''}>${t}</option>`;
+  $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${p.struggle.length ? ` <span class="why" title="${esc(p.struggle.join(' · '))}">⚑</span>` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
+    <td class="s-${p.status}">${p.status}</td><td class="sub">${p.before_tracking ? 'before tracking' : fmt(p.first_pass)}</td><td class="num">${p.failed_attempts == null ? '' : p.failed_attempts}</td>
+    <td>${p.solved ? `<select data-key="${esc(p.key)}">${opt(p, 0, '—')}${opt(p, 3, 'alone')}${opt(p, 2, 'hint')}${opt(p, 1, 'peeked')}</select>` : ''}</td>
+    <td class="sub ${p.review_due && p.review_due <= today() ? 'overdue' : ''}">${p.review_due ? p.review_due : (p.solved && p.review_done ? 'done' : '')}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No matches.</td></tr>';
+}
+
+async function load(refresh, spark) {
+  const btns = [$('refresh'), $('refreshSpark')]; btns.forEach(b => b.disabled = true);
+  $('refresh').textContent = refresh ? 'Running tests…' : 'Loading…';
+  try {
+    DATA = await (await (refresh ? post('/api/refresh' + (spark ? '?spark=1' : '')) : fetch('/api/stats'))).json();
+    $('note').style.display = DATA.note ? 'block' : 'none'; $('note').textContent = DATA.note || ''; render();
+  } catch (e) { $('meta').textContent = 'Could not reach the server: ' + e; }
+  btns.forEach(b => b.disabled = false); $('refresh').textContent = 'Refresh DSA + SQL';
+}
+$('refresh').onclick = () => load(true, false);
+$('refreshSpark').onclick = () => load(true, true);
+$('rows').addEventListener('change', async e => {
+  if (!e.target.dataset.key) return;
+  DATA = await (await post('/api/mark', {key: e.target.dataset.key, rating: +e.target.value})).json();
+  render();
+});
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-unpin]');
+  if (!a) return;
+  e.preventDefault();
+  if (!confirm(`Remove the review flag for "${a.dataset.title}"?
+
+Your "# @review" comment stays in the .py file (delete it whenever you like); the dashboard just stops counting it. Solving the problem also clears it by itself.`)) return;
+  DATA = await (await post('/api/mark', {key: a.dataset.unpin, dismiss_pin: true})).json();
+  if (P) refreshMeta(); else render();
+});
+['fSet', 'fStatus', 'fDiff', 'fDue', 'fText'].forEach(i => $(i).addEventListener('input', () => DATA && table()));
+
+/* ------------------------------------------------------------ practice page */
+let CM = null, P = null, CX = null, loading = false, running = false, lastPass = null;      // lastPass = the editor text of the latest PASS (Save warns if you changed it since)
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const draftKey = () => 'draft:' + P.key;
+const whereOf = p => p.kind === 'SQL' ? 'sql_problems.sql' : p.file;
+
+/* Enter indents like a Python editor (see static/pyindent.js); Backspace in the leading spaces removes a whole indent step. */
+function insideString(c, cur) {                               // is the cursor inside a string (or an unfinished docstring), not just after a finished one?
+  const t = c.getTokenAt(cur);
+  if (!/string/.test(t.type || '')) return false;
+  return t.end !== cur.ch || !(t.string.length >= 2 && /["']$/.test(t.string));
+}
+function smartEnter(c) {
+  if (c.somethingSelected()) return CodeMirror.Pass;
+  const cur = c.getCursor(), line = c.getLine(cur.line);
+  const r = pyNewline(line, cur.ch, insideString(c, cur) || (P && P.kind === 'SQL'));     // SQL: only keep the current indent
+  const at = c.indexFromPos(cur);
+  c.replaceRange(r.text, cur, {line: cur.line, ch: cur.ch + r.drop}, '+input');
+  c.setCursor(c.posFromIndex(at + r.text.length - r.back));
+}
+function smartBackspace(c) {
+  const cur = c.getCursor();
+  if (c.somethingSelected() || cur.ch === 0 || !/^ +$/.test(c.getLine(cur.line).slice(0, cur.ch))) return CodeMirror.Pass;
+  c.replaceRange('', {line: cur.line, ch: cur.ch - (cur.ch % 4 || 4)}, cur, '+delete');
+}
+
+function ensureEditor() {
+  if (CM) return;
+  if (window.CodeMirror) {
+    const cm = CodeMirror($('editorHost'), {mode: 'python', lineNumbers: true, indentUnit: 4, indentWithTabs: false, viewportMargin: Infinity, lineWrapping: true,
+      extraKeys: {'Ctrl-Enter': runIt, 'Cmd-Enter': runIt, 'Enter': smartEnter, 'Backspace': smartBackspace, 'Tab': c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end'), 'Shift-Tab': c => c.indentSelection('subtract')}});
+    cm.on('change', onEdit); CM = cm;
+  } else {                                                    // CDN unreachable: a plain textarea still works
+    const ta = document.createElement('textarea'); ta.spellcheck = false; $('editorHost').appendChild(ta);
+    ta.addEventListener('input', onEdit);
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runIt(); } });
+    CM = {getValue: () => ta.value, setValue: v => { ta.value = v; }, refresh: () => {}};
+  }
+}
+function onEdit() { if (!loading && P) store.set(draftKey(), CM.getValue()); }
+function setEditor(v) { loading = true; CM.setValue(v); loading = false; CM.refresh(); }
+
+/* Anything that overwrites the editor (Start blank, loading an attempt) first keeps what was there, so work can always be recovered. */
+let stash = null;
+const stashKey = () => 'stash:' + P.key;
+function showUndo() { $('undo').style.display = stash === null ? 'none' : ''; }
+function replaceEditor(v) {
+  const cur = CM.getValue();
+  if (cur.trim() && cur !== v && cur !== P.stub) { stash = cur; store.set(stashKey(), cur); }
+  setEditor(v); store.set(draftKey(), v); showUndo();
+}
+$('undo').onclick = () => {                                    // swaps with whatever is in the editor now (the blank stub is never kept)
+  if (stash === null) return;
+  const cur = CM.getValue(), back = stash;
+  stash = cur.trim() && cur !== P.stub ? cur : null; store.set(stashKey(), stash === null ? '' : stash);
+  setEditor(back); store.set(draftKey(), back); showUndo();
+};
+
+function route() {
+  const m = location.hash.match(/^#\/p\/(.+)$/);
+  $('dash').style.display = m ? 'none' : ''; $('practice').style.display = m ? '' : 'none';
+  if (m) openProblem(decodeURIComponent(m[1]));
+  else { P = null; setCx(false); if (DATA) render(); }
+}
+window.addEventListener('hashchange', route);
+
+async function openProblem(key) {
+  ensureEditor(); $('pTitle').textContent = 'Loading…'; $('pStatement').innerHTML = ''; $('out').textContent = 'Run the tests to see results here.'; $('pResult').textContent = ''; $('conflict').style.display = 'none'; setCx(false); CX = null;
+  const res = await fetch('/api/problem?key=' + encodeURIComponent(key));
+  if (!res.ok) { $('pTitle').textContent = 'This problem can\'t be run here'; $('pSub').textContent = 'It has no in-app editor.'; return; }
+  lastPass = null;
+  P = await res.json();                                       // P.source = the solution in your file (only shown on request); the editor starts from the blank stub
+  $('pTitle').textContent = P.title; $('pSub').innerHTML = `<span class="pill ${P.diff}">${P.diff}</span> ${P.lc ? `LC ${P.lc} · ` : ''}${esc(P.set)} · <code>${esc(whereOf(P))}</code>`;
+  $('pStatement').innerHTML = P.sections.map(s => `<div class="sec">${s.label ? `<div class="lab">${esc(s.label)}</div>` : ''}<div>${inlineCode(s.text)}</div></div>`).join('');
+  $('pImports').textContent = P.kind === 'SQL' ? '' : 'Already imported in this file: ' + P.imports.join(' · ') + '. Need another import? Type it above the function.';
+  renderReference(P.reference);
+  renderDocs(P.docs);
+  renderTables(P.tables, P.sections.map(s => s.text).join(' ')); $('pSchemaBox').style.display = P.tables.length ? '' : 'none';
+  if (CM.setOption) CM.setOption('mode', P.kind === 'SQL' ? 'text/x-pgsql' : 'python');
+  const draft = store.get(draftKey());
+  setEditor(draft && draft !== P.stub ? draft : P.stub);
+  if (draft && draft !== P.stub) { showWarn('Restored your unsaved draft. ', [['Discard draft', () => { replaceEditor(P.stub); hideWarn(); }]]); }
+  stash = store.get(stashKey()) || null; showUndo();
+  $('peek').style.display = 'none'; $('peekBtn').textContent = 'Show solution in file';
+  renderMeta(P.meta);
+}
+
+function renderDocs(docs) {                                    // links to the official PySpark docs (names to look up, not solutions)
+  $('pDocsBox').style.display = docs ? '' : 'none';
+  if (!docs) return;
+  const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  $('pDocs').innerHTML = (docs.functions.length ? `<div class="sub">Worth looking up for this one:</div><div class="docs">${docs.functions.map(f => a(f.url, f.name.replace(/^functions\./, 'F.'))).join('')}</div>` : '')
+    + `<details style="margin-top:8px"><summary>More reference</summary><div class="docs-more">${docs.general.map(g => a(g.url, g.title)).join('')}</div></details>`;
+}
+
+function renderReference(notes) {                              // handbook technique notes, rendered from markdown (plain text if the CDN is unreachable; raw HTML is never rendered)
+  $('pRefBox').style.display = notes.length ? '' : 'none';
+  let md = t => `<pre>${esc(t)}</pre>`;
+  if (window.marked) {
+    const r = new marked.Renderer();
+    r.html = h => esc(h);
+    r.link = (href, title, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+    md = t => marked.parse(t, {renderer: r, headerIds: false, mangle: false});
+  }
+  $('pRef').innerHTML = notes.map(n => `<details><summary>${esc(n.title)}</summary><div class="md">${md(n.markdown)}</div></details>`).join('');
+}
+
+function renderMeta(m) {
+  P.meta = m;
+  const opt = (v, t) => `<option value="${v}" ${(m.rating || 0) === v ? 'selected' : ''}>${t}</option>`;
+  $('pRate').innerHTML = m.status === 'PASS' ? `<select id="rateSel">${opt(0, '— how did it go? —')}${opt(3, 'solved it alone')}${opt(2, 'needed a hint')}${opt(1, 'peeked at the answer')}</select>` : '<span class="sub">Pass the tests, then rate how it went.</span>';
+  if ($('rateSel')) $('rateSel').onchange = async e => { DATA = await (await post('/api/mark', {key: P.key, rating: +e.target.value})).json(); refreshMeta(); };
+  $('pHard').checked = m.flag; $('pMastered').checked = m.mastered; $('pMastered').disabled = m.status !== 'PASS' && !m.mastered; if (document.activeElement !== $('pNote')) $('pNote').value = m.note;
+  $('pWhy').textContent = m.struggle.length ? 'On your struggled-with list: ' + m.struggle.join(' · ') : '';
+  $('pPin').innerHTML = m.pin ? `📌 ${esc(m.pin)} · <a href="#" data-unpin="${esc(P.key)}" data-title="${esc(P.title)}">remove flag</a>` : '';
+  $('pAttempts').innerHTML = m.attempts.length ? `<table><tbody>${m.attempts.map(a => `<tr><td class="sub">${fmt(a.ts)}</td><td class="s-${a.status}">${a.status}</td><td><a href="#" data-attempt="${a.id}">load into editor</a></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing saved yet. Each run from this page is kept here.</div>';
+  $('pRuns').innerHTML = m.runs.length ? `<table><tbody>${m.runs.map(r => `<tr><td class="sub">${fmt(r.ts)}</td><td class="s-${r.status}">${r.status}</td><td class="sub">${r.mode === 'single' ? 'one problem' : r.mode === 'all' ? 'whole file' : esc(r.mode)}</td></tr>`).join('')}</tbody></table>`
+    + (m.review_due ? `<div class="sub" style="margin-top:6px">Next review: <span class="${m.review_due <= today() ? 'overdue' : ''}">${m.review_due}</span></div>` : '') : '<div class="empty">No runs yet.</div>';
+}
+async function refreshMeta() { const r = await (await fetch('/api/problem?key=' + encodeURIComponent(P.key))).json(); renderMeta(r.meta); }
+$('pMastered').onchange = async e => { DATA = await (await post('/api/mark', {key: P.key, mastered: e.target.checked})).json(); refreshMeta(); };
+$('pHard').onchange = async e => { DATA = await (await post('/api/mark', {key: P.key, hard: e.target.checked})).json(); refreshMeta(); };
+$('pNote').onchange = async e => { DATA = await (await post('/api/mark', {key: P.key, note: e.target.value})).json(); refreshMeta(); };
+
+function showWarn(text, buttons) {
+  const w = $('conflict'); w.style.display = 'block'; w.textContent = text;
+  buttons.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.className = 'ghost'; b.onclick = fn; w.appendChild(b); });
+}
+const hideWarn = () => { $('conflict').style.display = 'none'; };
+
+function showOutput(text) {
+  $('out').innerHTML = text.split('\n').map(l => { const m = l.match(/^\[(PASS|FAIL|TODO|TIMEOUT|ERR)/); return m ? `<b class="s-${m[1] === 'ERR' ? 'FAIL' : m[1]}">${esc(l)}</b>` : esc(l); }).join('\n');
+}
+
+async function runIt() {
+  if (running || !P) return; running = true; $('run').disabled = true; hideWarn(); $('pResult').textContent = ''; $('out').textContent = P.kind === 'PySpark' ? 'Running in Spark… (about 10–30 s)' : 'Running…';
+  try {
+    const code = CM.getValue();
+    const res = await post('/api/run', {key: P.key, source: code});
+    const j = await res.json();
+    if (!res.ok) { $('out').textContent = j.error || 'Request failed'; return; }
+    showOutput(j.output);
+    $('pResult').className = 's-' + j.status; $('pResult').textContent = j.status === 'PASS' ? '✔ PASS' : j.status;
+    if (j.stats) { DATA = j.stats; }
+    if (j.status === 'PASS') { lastPass = code; store.del(draftKey()); }   // solved: next visit starts blank again (the attempt is kept under "Your attempts")
+    renderMeta(j.meta);
+  } catch (e) { $('out').textContent = 'Could not reach the server: ' + e; }
+  running = false; $('run').disabled = false;
+}
+$('run').onclick = () => runIt();
+
+// ---- Complexity: measured curves for time and space
+const fmtTime = s => s < 1e-6 ? (s * 1e9).toFixed(0) + ' ns' : s < 1e-3 ? (s * 1e6).toFixed(1) + ' µs' : s < 1 ? (s * 1e3).toFixed(1) + ' ms' : s.toFixed(2) + ' s';
+const fmtBytes = b => b < 1024 ? Math.round(b) + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'k' : String(n);
+const VERDICT = {matches: ['✓', 'matches the target', 's-PASS'], better: ['✓', 'better than the target', 's-PASS'], worse: ['✗', 'slower than the target', 's-FAIL'],
+                 unclear: ['≈', 'close to the target; timing cannot tell it apart from', 'sub']};
+
+function cxChart(sec, fmtY, logScale) {
+  const W = 520, H = 215, L = 66, R = 14, T = 12, B = 34, pts = sec.points, fit = sec.fit.curve, tc = sec.target_curve && sec.target !== sec.fit.cls ? sec.target_curve : null;
+  const all = pts.concat(fit, tc || []);
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]).filter(v => v > 0), x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.06, y0 = Math.min(...ys);
+  const lo = Math.max(y0 / 1.6, 1e-12);
+  const fx = logScale ? n => L + (Math.log(n) - Math.log(x0)) / ((Math.log(x1) - Math.log(x0)) || 1) * (W - L - R) : n => L + n / x1 * (W - L - R);
+  const fy = logScale ? v => T + (1 - (Math.log(Math.max(v, lo)) - Math.log(lo)) / ((Math.log(y1) - Math.log(lo)) || 1)) * (H - T - B) : v => T + (1 - v / y1) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="measured ${sec.kind} against input size">`;
+  const yt = logScale ? [0, 1, 2, 3].map(i => Math.exp(Math.log(lo) + (Math.log(y1) - Math.log(lo)) * i / 3)) : [0, 1, 2, 3, 4].map(i => y1 * i / 4);
+  yt.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${fy(v)}" y2="${fy(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${fy(v) + 4}" text-anchor="end" font-size="10" fill="var(--mute)">${fmtY(v)}</text>`; });
+  const sizes = pts.map(p => p[0]), every = Math.ceil(sizes.length / 6);
+  const xt = logScale ? sizes.filter((n, i) => i % every === 0 || i === sizes.length - 1) : [0, 1, 2, 3, 4].map(i => Math.round(x1 * i / 4));    // linear: evenly spaced, the small sizes would pile up at the left
+  xt.forEach(n => { s += `<text x="${fx(n)}" y="${H - 16}" text-anchor="middle" font-size="10" fill="var(--mute)">${fmtN(n)}</text>`; });
+  s += `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle" font-size="10" fill="var(--mute)">n${logScale ? ' (log scale)' : ''}</text>`;
+  const path = c => 'M' + c.map(p => `${fx(p[0]).toFixed(1)},${fy(p[1]).toFixed(1)}`).join('L');
+  if (tc) s += `<path d="${path(tc)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<path d="${path(fit)}" fill="none" stroke="var(--ok)" stroke-width="2"/>`;
+  pts.forEach(p => { s += `<circle cx="${fx(p[0])}" cy="${fy(p[1])}" r="3.2" fill="var(--accent)"><title>n=${p[0]}: ${fmtY(p[1])}</title></circle>`; });
+  return s + '</svg>';
+}
+
+function cxSection(sec, title, fmtY, logScale) {
+  if (!sec.fit) return `<div class="sub" style="margin-top:12px">${title}: not enough measurements to fit a curve.</div>`;
+  sec.kind = title;
+  const w = sec.why, why = w ? `<div class="sub" style="margin:6px 0 2px;color:var(--ink)"><b>Why:</b> ${esc(w.seen)} ${esc(w.means || '')}</div>` : '';
+  const v = VERDICT[sec.verdict], also =sec.fit.also.length ? ` <span class="sub">(could also be ${sec.fit.also.join(' or ')})</span>` : '';
+  const held = sec.held && sec.held.cls !== '1' ? `<div class="sub">The value it returns is itself ${sec.held.name} in size (not counted above).</div>` : '';
+  return `<div style="margin-top:12px"><div><b style="font-size:18px">${title}: ${esc(sec.fit.name)}</b>${also}</div>
+    <div class="${v[2]}" style="font-weight:600">${v[0]} ${v[1]} ${esc(sec.target_name)}</div>${why}${held}${cxChart(sec, fmtY, logScale)}</div>`;
+}
+
+function setCx(on) {                                            // the graphs live in a column to the right of the editor; the page widens while it is open
+  $('cx').style.display = on ? '' : 'none'; $('edsplit').classList.toggle('has-cx', on); document.body.classList.toggle('cx-wide', on);
+}
+
+function renderCx() {
+  const el = $('cx'); setCx(true);
+  if (!CX) { el.innerHTML = ''; return; }
+  if (CX.error) {
+    const e = CX.error, text = e === 'not-implemented' ? 'This function is not implemented yet (it still raises NotImplementedError).' : e.startsWith('fixed: ') ? e.slice(7)
+      : e === 'no-spec' ? 'No complexity measuring for this problem yet (only files 01–03 so far).' : e;
+    el.innerHTML = `<div class="warnbox" style="display:block;margin-top:10px">${esc(text)}</div>`; return;
+  }
+  const logScale = $('cxLog') ? $('cxLog').checked : false;
+  el.innerHTML = `<div><button class="ghost" id="cxClose" style="float:right;padding:3px 10px;font-size:12px">Close</button><h2 style="margin:0">Complexity of the code in the editor</h2>
+    <div class="sub">Measured on inputs of growing size, ${esc(CX.label)} (${CX.sizes[0]} to ${CX.sizes[CX.sizes.length - 1]}). <label><input type="checkbox" id="cxLog" ${logScale ? 'checked' : ''} style="padding:0"> log-log axes</label></div>
+    ${cxSection(CX.time, 'Time', fmtTime, logScale)}${cxSection(CX.space, 'Extra space', fmtBytes, logScale)}
+    <div class="sub" style="margin-top:8px">● measured · <span style="color:var(--ok)">━</span> best-fit curve · <span style="color:var(--mute)">┅</span> the target's curve. ${esc(CX.stopped)}.${CX.note ? ' ' + esc(CX.note) : ''}</div>
+    <div class="sub">Extra space = memory used while working, not counting the value returned (readings under 256 B are measuring noise and are shown as 256 B). This measures speed and memory only; run the tests to check the answers are right. Real timings are never perfectly clean, so classes the data cannot tell apart (like O(n) and O(n log n)) are listed together.</div></div>`;
+  $('cxLog').onchange = renderCx;
+  $('cxClose').onclick = () => { setCx(false); CX = null; };
+}
+
+$('cxBtn').onclick = async () => {
+  if (!P || running) return;
+  if (!CM.getValue().trim()) { CX = {error: 'The editor is empty.'}; renderCx(); return; }
+  running = true; $('cxBtn').disabled = true; $('run').disabled = true; setCx(true); CX = null;
+  $('cx').innerHTML = '<div class="sub" style="margin-top:12px">Measuring… your code runs on bigger and bigger inputs (up to about 40 seconds). Leave this page open.</div>';
+  try {
+    const res = await post('/api/complexity', {key: P.key, source: CM.getValue()});
+    CX = await res.json();
+    if (!res.ok) CX = {error: CX.error || 'Request failed'};
+  } catch (e) { CX = {error: 'Could not reach the server: ' + e}; }
+  running = false; $('cxBtn').disabled = false; $('run').disabled = false; renderCx();
+};
+$('peekBtn').onclick = () => {                                  // read-only peek: shown in its own box, the editor is never touched
+  if (!P) return;
+  const open = $('peek').style.display === 'none';
+  $('peekCode').textContent = P.source; $('peek').style.display = open ? '' : 'none'; $('peekBtn').textContent = open ? 'Hide solution' : 'Show solution in file';
+};
+$('save').onclick = async () => {                                // the one button that writes to your .py file: always asks first
+  if (!P) return;
+  const code = CM.getValue(), inFile = P.source.trim() !== P.stub.trim();
+  if (!code.trim() || code.trim() === P.stub.trim()) { showWarn('The editor is blank, so there is nothing to save.', []); return; }
+  const what = P.func || P.name, ask = `Save this code into ${whereOf(P)}?\n\n` + (inFile ? `It REPLACES the version of ${what} that is in the file now. The old version is kept in the progress database (backups table).` : `It fills in ${what} in the file (nothing there yet).`)
+    + (code === lastPass ? '' : '\n\nHeads up: this exact code has not passed the tests in this session.');
+  if (!confirm(ask)) return;
+  hideWarn();
+  const res = await post('/api/save', {key: P.key, source: code, base: P.source}), j = await res.json();
+  if (!res.ok) { showWarn(j.error || 'Save failed.', []); return; }
+  P.source = j.source; P.stub = j.stub; DATA = j.stats; store.del(draftKey());
+  if ($('peek').style.display !== 'none') $('peekCode').textContent = P.source;
+  $('pResult').className = 's-PASS'; $('pResult').textContent = '✔ Saved to ' + whereOf(P);
+  renderMeta(j.meta);
+};
+$('blank').onclick = () => { if (!P) return; replaceEditor(P.stub); hideWarn(); };
+$('pAttempts').addEventListener('click', async e => {
+  const id = e.target.dataset && e.target.dataset.attempt; if (!id || !P) return; e.preventDefault();
+  const r = await (await fetch('/api/attempt?key=' + encodeURIComponent(P.key) + '&id=' + encodeURIComponent(id))).json();
+  if (r.code !== undefined) { replaceEditor(r.code); hideWarn(); }
+});
+
+load(false).then(route);
+</script>
+</body>
+</html>

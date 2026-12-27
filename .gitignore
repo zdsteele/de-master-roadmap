@@ -1,0 +1,7 @@
+profiles/
+.progress/
+__pycache__/
+*.pyc
+.venv/
+dist/
+05_lakehouse/stage1_cluster/data/

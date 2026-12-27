@@ -1,0 +1,11 @@
+# PostgreSQL for the SQL problems.   docker compose up -d      (from this folder)
+# Connect with any client:  host 127.0.0.1  port 55432  user practice  password practice  db practice
+#   e.g.  docker compose exec postgres psql -U practice practice
+# Port 55432 (not 5432 or 5433 - those are often taken) so it never clashes with a Postgres you may have installed. Localhost only.
+services:
+  postgres:
+    image: postgres:17
+    container_name: sql-practice-pg
+    environment: { POSTGRES_USER: practice, POSTGRES_PASSWORD: practice, POSTGRES_DB: practice }
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U practice"], interval: 3s, retries: 20 }

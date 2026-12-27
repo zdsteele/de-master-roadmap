@@ -1,0 +1,344 @@
+"""Running code: the practice page's Run button, its Save button, and the dashboard's Refresh button.
+
+Run never edits your files. DSA: the editor's code is dropped into a throw-away copy of the problem file and run as `python <file> <problem>`.
+PySpark: the same copy is run inside the Spark container. SQL: `run_sql.py` grades your query on the Postgres container. Either way the real harness
+logs it like a terminal run (it counts for first-solved and reviews), and the attempt itself is saved separately (see store.save_attempt).
+Save is the one thing here that writes to a problem file, and only when you click it: it swaps in your function (or SQL answer) and keeps the old one in the database (backups table).
+"""
+import ast
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+import complexity
+import config as C
+import problems
+import store
+
+_IMPORT = (ast.Import, ast.ImportFrom)
+
+
+class BadCode(ValueError):
+    """The editor's text can't be run or saved; the message is shown to the user."""
+
+
+class Conflict(RuntimeError):
+    """The .py file changed since the page last read it, so saving could overwrite newer work."""
+
+
+# ---------------------------------------------------------------- practice page
+def _split_code(src, func):
+    """Editor text -> (the function's source, import statements typed above it, the function's line number in the editor)."""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as e:
+        bad = src.split("\n")[e.lineno - 1].strip() if e.lineno else ""
+        raise BadCode(f"SyntaxError: {e.msg} (line {e.lineno})\n    {bad}") from None
+    defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+    imports = [n for n in tree.body if isinstance(n, _IMPORT)]
+    if len(defs) != 1 or defs[0].name != func or len(defs) + len(imports) != len(tree.body):
+        raise BadCode(f"This editor holds exactly one definition, `{func}` (the tests call it by that name), plus optional import lines.\n"
+                      "Put helper functions inside it as nested functions.")
+    import_lines = {i for n in imports for i in range(n.lineno - 1, n.end_lineno)}
+    body = "\n".join(l for i, l in enumerate(src.split("\n")) if i not in import_lines).strip("\n")
+    return body, [ast.get_source_segment(src, n) for n in imports], defs[0].lineno
+
+
+def _copy_with(text, lines, tree, node, body, imports):
+    """The problem file's text with your function in place of the original, plus any new imports in the file's import block."""
+    have = {problems.norm(ast.get_source_segment(text, n)) for n in tree.body if isinstance(n, _IMPORT)}
+    new = [seg for seg in imports if problems.norm(seg) not in have]
+    out = lines[:node.lineno - 1] + body.split("\n") + lines[node.end_lineno:]
+    if new:
+        at = max((n.end_lineno for n in tree.body if isinstance(n, _IMPORT) and n.end_lineno < node.lineno), default=0)
+        out[at:at] = [l for seg in new for l in seg.split("\n")]
+    return "\n".join(out)
+
+
+def _execute_local(it, code):
+    """DSA: run `code` as the problem's file in a temp folder. -> (status or None, output, script path)."""
+    env = dict(os.environ, DASH_EXACT="1", PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONUNBUFFERED="1",
+               PYTHONPATH=str(C.DSA) + os.pathsep + os.environ.get("PYTHONPATH", ""))      # so the copy can `import harness`
+    env.pop("DASH_REFRESH", None)                                    # a Run IS a deliberate single run
+    tmp = Path(tempfile.mkdtemp(prefix="dsa_run_"))
+    script = tmp / it["file"]                                        # same file name: the harness logs it under the real problem file
+    try:
+        script.write_text(code, encoding="utf-8")
+        try:
+            r = subprocess.run([sys.executable, "-u", str(script), it["name"]], cwd=tmp, capture_output=True, timeout=C.RUN_TIMEOUT, env=env)
+            return None, r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace"), script
+        except subprocess.TimeoutExpired as e:
+            out = (e.stdout or b"").decode("utf-8", "replace") + (e.stderr or b"").decode("utf-8", "replace")
+            return "TIMEOUT", out + f"\n[TIMEOUT] stopped after {C.RUN_TIMEOUT}s. Infinite loop, or far too slow? (not logged)", script
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+_SPARK_NOISE = re.compile(r' (INFO|WARN) |^WARNING|log4j|SLF4J|^Setting default|^Using Spark|^\{"ts":')   # Spark's own log lines; the harness prints the useful error itself
+
+
+def _docker(*args, timeout, stdin=None):
+    try:
+        return subprocess.run(["docker", *args], capture_output=True, timeout=timeout, input=stdin)
+    except FileNotFoundError:
+        raise BadCode("Docker is not installed or not on PATH.") from None
+
+
+def _docker_reachable():
+    """True if the Docker engine answers (Docker Desktop is open and finished starting)."""
+    try:
+        return _docker("info", timeout=20).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def _spark_up():
+    return bool(_docker("ps", "--filter", f"name=^{C.SPARK_CONTAINER}$", "--filter", "status=running", "-q", timeout=20).stdout.strip())
+
+
+def _ensure_spark():
+    """PySpark runs go through the spark-master container. If it is not running, start it (`docker compose up -d spark-master` in the cluster folder).
+    -> True if it had to be started. Raises BadCode with the next step when it can't (e.g. Docker Desktop is closed)."""
+    if _spark_up():
+        return False
+    if not _docker_reachable():
+        raise BadCode(f"The Spark container `{C.SPARK_CONTAINER}` is not running and Docker itself is not reachable. "
+                      "Open Docker Desktop, wait until it says it is running, then press Run again.")
+    try:
+        r = _docker("compose", "-f", str(C.CLUSTER / "docker-compose.yml"), "up", "-d", C.SPARK_CONTAINER, timeout=C.COMPOSE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise BadCode(f"The Spark container did not start within {C.COMPOSE_TIMEOUT}s. Try again in a minute, or start it yourself:\n"
+                      f"    cd 05_lakehouse/stage1_cluster\n    docker compose up -d {C.SPARK_CONTAINER}") from None
+    if r.returncode != 0 or not _spark_up():
+        raise BadCode("The Spark container could not be started:\n" + (r.stderr.decode("utf-8", "replace").strip()[-600:] or "no output from docker compose"))
+    return True
+
+
+def _execute_spark(it, code):
+    """PySpark: copy `code` into the Spark container under the problem file's own name and run it there with the real harness (so the run is logged
+    exactly like `run.ps1` does). -> (status or None, output, script path inside the container)"""
+    started = _ensure_spark()
+    note = f"The Spark container was not running, so it was started for you (docker compose up -d {C.SPARK_CONTAINER}).\n\n" if started else ""
+    tmp = f"/tmp/pyrun/{uuid.uuid4().hex[:8]}"
+    script = f"{tmp}/{it['file']}"                                   # same file name: the harness logs it under the real problem file
+    try:
+        _docker("exec", "-i", C.SPARK_CONTAINER, "sh", "-c", f"mkdir -p {tmp} && cat > {script}", timeout=30, stdin=code.encode("utf-8"))
+        try:
+            r = _docker("exec", "-e", f"PYTHONPATH={C.SPARK_HARNESS_DIR}", "-e", "DASH_EXACT=1", C.SPARK_CONTAINER, "/opt/spark/bin/spark-submit",
+                        "--master", "local[2]", "--conf", f"spark.driver.host={C.SPARK_CONTAINER}", "--conf", "spark.ui.enabled=false",
+                        script, it["name"], timeout=C.RUN_TIMEOUT_SPARK)
+        except subprocess.TimeoutExpired:
+            _docker("exec", C.SPARK_CONTAINER, "pkill", "-f", tmp, timeout=20)
+            return "TIMEOUT", f"[TIMEOUT] stopped after {C.RUN_TIMEOUT_SPARK}s. (not logged)", script
+        text = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+        return None, note + "\n".join(l for l in text.replace("\r\n", "\n").split("\n") if not _SPARK_NOISE.search(l)), script
+    finally:
+        _docker("exec", C.SPARK_CONTAINER, "rm", "-rf", tmp, timeout=20)
+
+
+def _verdict(output):
+    """The harness prints [PASS] / [FAIL] / [TODO] (run_sql.py also [ERR ] for a query that errors, which it logs as a FAIL)."""
+    m = re.search(r"^\[(PASS|FAIL|TODO|ERR)\s*\]", output, re.M)
+    return {"ERR": "FAIL"}.get(m.group(1), m.group(1)) if m else "ERROR"
+
+
+def _run_python(it, source):
+    """DSA and PySpark: the editor holds one function (plus optional imports); it is spliced into a copy of the problem file and run."""
+    text, lines, tree, node = problems.read_source(it)
+    src = source.replace("\r\n", "\n").rstrip()
+    body, imports, editor_line = _split_code(src, it["func"])
+    code = _copy_with(text, lines, tree, node, body, imports)
+    status, output, script = (_execute_spark if it["kind"] == "PySpark" else _execute_local)(it, code)
+
+    # tracebacks: say "your code" and number lines the way the editor does
+    new_node = problems.top(ast.parse(code), it["func"])
+    delta = new_node.lineno - editor_line
+    inside = lambda n: new_node.lineno <= n <= new_node.end_lineno
+    output = output.replace("\r\n", "\n").replace(str(script), "your code")
+    output = re.sub(r'(File "your code", line )(\d+)', lambda m: m.group(1) + str(int(m.group(2)) - delta if inside(int(m.group(2))) else m.group(2)), output)
+
+    status = status or _verdict(output)
+    if problems.norm(src) != problems.norm(problems.stub(node, lines)):   # an untouched blank editor isn't an attempt
+        store.save_attempt(it, src, status)
+    return {"status": status, "output": output[-20000:]}
+
+
+def measure_complexity(it, source):
+    """The Complexity button: your editor's code goes into a throw-away copy of the problem file (like Run) and 01_dsa/bench.py times it and measures its
+    memory on bigger and bigger inputs. -> {error} or what complexity.analyse() makes of the measurements (verdicts and curves)."""
+    if it["kind"] != "DSA":
+        return {"error": "Complexity measuring is only available for the DSA problems."}
+    text, lines, tree, node = problems.read_source(it)
+    body, imports, _ = _split_code(source.replace("\r\n", "\n").rstrip(), it["func"])
+    code = _copy_with(text, lines, tree, node, body, imports)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONPATH=str(C.DSA) + os.pathsep + os.environ.get("PYTHONPATH", ""))
+    with tempfile.TemporaryDirectory(prefix="dsa_bench_") as d:
+        script = Path(d) / it["file"]
+        script.write_text(code, encoding="utf-8")
+        try:
+            r = subprocess.run([sys.executable, "-u", str(C.DSA / "bench.py"), str(script), it["func"]], cwd=d, capture_output=True, timeout=C.RUN_TIMEOUT_BENCH, env=env)
+        except subprocess.TimeoutExpired:
+            return {"error": f"Stopped after {C.RUN_TIMEOUT_BENCH}s. Is something looping forever on a bigger input?"}
+    out = r.stdout.decode("utf-8", "replace")
+    if "@@BENCH@@" not in out:
+        return {"error": "The measuring script produced no result:\n" + (r.stderr.decode("utf-8", "replace") or out)[-1500:]}
+    raw = json.loads(out.split("@@BENCH@@")[-1])
+    return {**complexity.analyse(raw, source), "note": raw.get("note", "")} if not raw.get("error") else {"error": raw["error"]}
+
+
+def _postgres_up():
+    try:
+        socket.create_connection((os.environ.get("PGHOST", "127.0.0.1"), int(os.environ.get("PGPORT", "55432"))), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
+def _ensure_postgres():
+    """The SQL grader needs the Postgres container. If nothing answers on its port, start it (`docker compose up -d --wait` in 02_sql, which waits for the
+    container's healthcheck). -> True if it had to be started. Raises BadCode with the next step when it can't (e.g. Docker Desktop is closed)."""
+    if _postgres_up():
+        return False
+    if not _docker_reachable():
+        raise BadCode("Postgres is not running and Docker itself is not reachable. Open Docker Desktop, wait until it says it is running, then press Run again.")
+    try:
+        r = _docker("compose", "-f", str(C.ROOT / "02_sql" / "docker-compose.yml"), "up", "-d", "--wait", timeout=C.COMPOSE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise BadCode(f"Postgres did not become ready within {C.COMPOSE_TIMEOUT}s. Try again in a minute, or look at it with `docker compose logs` in 02_sql.") from None
+    if r.returncode != 0 or not _postgres_up():
+        raise BadCode("Postgres could not be started:\n" + (r.stderr.decode("utf-8", "replace").strip()[-600:] or "no output from docker compose"))
+    return True
+
+
+def _run_sql(it, source):
+    """SQL: your query goes into a throw-away answers file and `run_sql.py N --mine --answers <file> --log` grades it (and logs it) on the real Postgres."""
+    src = source.replace("\r\n", "\n").strip()
+    if not src:
+        raise BadCode("The editor is empty.")
+    started = _ensure_postgres()
+    with tempfile.TemporaryDirectory(prefix="sql_run_") as d:
+        answers = Path(d) / "answers.sql"
+        answers.write_text(f"--@{it['name']}\n{src}\n", encoding="utf-8")
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        env.pop("DASH_REFRESH", None)                                # a Run IS a deliberate single run
+        try:
+            r = subprocess.run([sys.executable, "run_sql.py", it["name"][1:], "--mine", "--answers", str(answers), "--log"], cwd=C.SQL,
+                               capture_output=True, timeout=C.RUN_TIMEOUT_SQL, env=env)
+            output = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+            status = _verdict(output)
+        except subprocess.TimeoutExpired:
+            output, status = f"[TIMEOUT] stopped after {C.RUN_TIMEOUT_SQL}s. (not logged)", "TIMEOUT"
+    store.save_attempt(it, src, status)
+    note = "Postgres was not running, so it was started for you (docker compose up -d in 02_sql).\n\n" if started else ""
+    return {"status": status, "output": note + output.replace("\r\n", "\n")[-20000:]}
+
+
+def run_attempt(it, source):
+    """Test `source` (the editor's text) against problem `it`. -> {status, output}"""
+    try:
+        return (_run_sql if it["kind"] == "SQL" else _run_python)(it, source)
+    except BadCode as e:
+        return {"status": "ERROR", "output": f"{e}\n\nNothing was run."}
+
+
+# ---------------------------------------------------------------- Save button
+def _write_text(path, text):
+    """Replace a file's content atomically, keeping its own line endings."""
+    nl = "\r\n" if b"\r\n" in path.read_bytes() else "\n"
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes(text.replace("\n", nl).encode("utf-8"))
+        os.replace(tmp, path)
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        raise BadCode(f"Could not write {path.name}: {e}. Nothing was saved.") from None
+
+
+def _changed():
+    return Conflict("What is in the file changed since you opened this page (edited elsewhere?). Reload the page, check it, then save again. Nothing was saved.")
+
+
+def _save_python(it, source, base):
+    text, lines, tree, node = problems.read_source(it)
+    src = source.replace("\r\n", "\n").rstrip()
+    body, imports, _ = _split_code(src, it["func"])
+    current, stub = problems.function_source(lines, node), problems.stub(node, lines)
+    if problems.norm(base) != problems.norm(current):
+        raise _changed()
+    if problems.norm(src) == problems.norm(stub):
+        raise BadCode("That's the blank starting code. Saving it would erase what is in the file. Nothing was saved.")
+    new_text = _copy_with(text, lines, tree, node, body, imports)
+    new_node = problems.top(ast.parse(new_text), it["func"])
+    first = lambda n: (ast.get_docstring(n) or "").strip().split("\n")[0]
+    if first(new_node) != first(node):
+        raise BadCode("Keep the problem's docstring (its first line is how the dashboard identifies the problem). Nothing was saved.")
+    if problems.norm(current) != problems.norm(stub):
+        store.save_backup(it, current)
+    _write_text(problems.path_of(it), new_text)
+    _, new_lines, _, new_node = problems.read_source(it)
+    return {"source": problems.function_source(new_lines, new_node), "stub": problems.stub(new_node, new_lines)}
+
+
+def _save_sql(it, source, base):
+    src = source.replace("\r\n", "\n").strip("\n").rstrip()
+    lines, start, lead, end = problems.sql_block(it)
+    current = "\n".join(lines[lead:end]).strip("\n")
+    if problems.norm(base) != problems.norm(current):
+        raise _changed()
+    if not src.strip():
+        raise BadCode("The editor is blank. Saving it would erase what is in the file. Nothing was saved.")
+    if current.strip():
+        store.save_backup(it, current)
+    trailing = next((i for i, l in enumerate(reversed(lines[lead:end])) if l.strip()), len(lines[lead:end]))     # blank lines that follow the answer
+    _write_text(problems.path_of(it), "\n".join(lines[:lead] + src.split("\n") + [""] * max(1, trailing) + lines[end:]))
+    return {"source": src, "stub": ""}
+
+
+def save_solution(it, source, base):
+    """Replace the problem's code in its file with the editor's code (the Python function, or the SQL answer under its `--@Qn` marker). `base` = what the page
+    last saw there: if the file no longer matches it, nothing is written. The replaced version goes to the backups table. -> {source, stub}"""
+    return (_save_sql if it["kind"] == "SQL" else _save_python)(it, source, base)
+
+
+# ---------------------------------------------------------------- Refresh button
+def _refresh_sql(env):
+    """run_sql.py logs its own results; this just runs it (needs the Postgres container up, otherwise it exits quietly)."""
+    try:
+        r = subprocess.run([sys.executable, "run_sql.py"], cwd=C.SQL, capture_output=True, text=True, timeout=120, env=env)
+    except Exception as e:
+        return f"SQL skipped: {str(e)[:100]}"
+    return "" if "passed," in r.stdout else "SQL skipped: Postgres is not running (docker compose up -d in 02_sql)"
+
+
+def _refresh_pyspark():
+    """Needs Docker + the stage1 cluster up."""
+    files = sorted(C.PYS.glob("[0-9][0-9]_*.py"))
+    ok = 0
+    for py in files:
+        try:
+            r = subprocess.run(["docker", "compose", "exec", "-T", "-e", "DASH_REFRESH=1", "spark-master", "/opt/spark/bin/spark-submit",
+                                "--master", "local[2]", "--conf", "spark.driver.host=spark-master", "--conf", "spark.ui.enabled=false",
+                                f"{C.SPARK_HARNESS_DIR}/{py.name}"], cwd=C.CLUSTER, capture_output=True, text=True, timeout=400)
+            ok += "passed," in r.stdout
+        except Exception as e:                                       # docker missing / cluster down / timeout
+            return f"PySpark skipped: {str(e)[:120]}"
+    return f"PySpark: ran {ok}/{len(files)} files" + ("" if ok else " - is the cluster up? (docker compose up -d)")
+
+
+def refresh(spark=False):
+    """Re-run every DSA file and the SQL grader (and optionally the PySpark files) tagged as dashboard runs, so they never count as 'yours'.
+    -> a short note for the UI ('' when all went fine)."""
+    env = dict(os.environ, DASH_REFRESH="1")
+    for py in sorted(C.DSA.glob("[0-9][0-9]_*.py")):
+        subprocess.run([sys.executable, py.name], cwd=C.DSA, capture_output=True, text=True, timeout=120, env=env)
+    notes = [_refresh_sql(env)]
+    if spark:
+        notes.append(_refresh_pyspark())
+    return " | ".join(n for n in notes if n)

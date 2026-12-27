@@ -1,0 +1,23 @@
+# Message-bus source for the lifecycle: Redpanda = single binary, Kafka-API compatible, KRaft-free (no ZooKeeper).
+# Choose Redpanda when you want "something to stream from"; choose apache/kafka (KRaft) when Kafka internals are the skill.
+# Run from stage1_cluster/:  docker compose -f docker-compose.yml -f ../stage4_streaming_sources/docker-compose.kafka.yml up -d
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest     # pin a tag once chosen (look up the newest stable)
+    container_name: redpanda
+    hostname: redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    ports: ["19092:9092"]
+    networks: [lake]
+# Alternative (verify the tag): official Kafka in KRaft mode
+#   image: apache/kafka:latest   with the single-node KRaft env vars from the Kafka project's docker examples.

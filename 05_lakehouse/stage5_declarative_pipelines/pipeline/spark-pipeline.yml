@@ -1,0 +1,10 @@
+# UNVERIFIED sketch - confirm keys against the Spark 4.1+ declarative pipelines docs.
+name: lakehouse_practice
+libraries:
+  - glob:
+      include: transformations/**
+storage: /data/sdp/storage          # where pipeline checkpoints/metadata live (a full refresh resets what is in here)
+catalog: spark_catalog
+database: sdp
+configuration:
+  spark.sql.shuffle.partitions: "6"

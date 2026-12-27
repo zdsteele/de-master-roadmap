@@ -1,0 +1,17 @@
+# Unity Catalog OSS as a service on the same Docker network as the Spark cluster.
+# Versions looked up Dec 2026: GitHub release v0.8.0 (2026-12-10); Docker Hub unitycatalog/unitycatalog:v0.8.0;
+# Maven io.unitycatalog:unitycatalog-spark_4.0_2.13:0.8.0 (the _4.0_ artifact matches our Spark 4.0.x).
+# Run from stage1_cluster/ (add -f for stage 2 as well if you want MinIO-backed tables):
+#   docker compose -f docker-compose.yml -f ../stage3_unity_catalog/docker-compose.uc.yml up -d
+# SECURITY: authorization is OFF in the default config. Port is published on 127.0.0.1 ONLY - keep it that way.
+services:
+  uc:
+    image: unitycatalog/unitycatalog:v0.8.0
+    container_name: uc
+    hostname: uc
+    ports: ["127.0.0.1:8090:8080"]       # 8080 is already the Spark master UI
+    volumes:
+      - uc-etc:/home/unitycatalog/etc    # keeps the catalog metadata DB across restarts (see note in README)
+    networks: [lake]
+volumes:
+  uc-etc: {}

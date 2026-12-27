@@ -1,0 +1,50 @@
+# DE Master Roadmap
+
+Coding interviews, SQL, PySpark, a local lakehouse, data modeling and pipeline design in one local app.
+
+## Quick start
+You need **Python 3.9+** and **Docker Desktop** (running). The first SQL or PySpark run downloads images, so it needs internet and takes a while.
+
+```
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python start.py                   # asks for your name, then open http://127.0.0.1:5055
+```
+For PySpark, build the Spark image once: `cd 05_lakehouse/stage1_cluster` then `docker compose up -d --build spark-master`.
+
+## Profiles
+Each name gets a private copy of the practice files and progress in `profiles/<name>/`. **Write your answers there**, not in the root `01_dsa/`, `02_sql/` and `03_pyspark/` folders: those are the blank starters. To switch users, stop the dashboard and run `python start.py` again. There is no password: anyone who can use the computer can read the files.
+
+To give the project to someone else: `python tools/package.py` writes `dist/de-practice.zip` without anyone's profile. Tested on Windows only. Only one copy can run its containers at a time on a computer, because container names and ports are fixed.
+
+## A daily loop
+1. **Solve** the problems the dashboard queues: DSA, SQL and PySpark. DSA stays a core part, not a warm-up to skip.
+2. **Review** what is due. Problems you struggled with come back sooner.
+3. **Build** (30–60 minutes): one lakehouse step, design prompt or data model from the Build page.
+4. **Explain** one thing out loud without notes.
+
+## What is here
+| Folder | Contents |
+|---|---|
+| `00_theory/` | short notes with questions to answer aloud |
+| `01_dsa/` | 128 DSA problems with tests |
+| `02_sql/` | 20 SQL interview problems, seed data and a grader (PostgreSQL 17) |
+| `03_pyspark/` | 34 PySpark problems graded on real Spark |
+| `04_spark_mastery/` | Spark internals: 11 lessons, 10 labs |
+| `05_lakehouse/` | Spark cluster, Delta, MinIO, catalog, streaming; failure-mode labs and a study path |
+| `06_databricks_cert/` | exam topic map and quiz |
+| `07_data_modeling/` | method and 4 exercises with model answers |
+| `08_system_design/` | 10 pipeline design prompts with model answers |
+| `books/` | runnable setup for *Delta Lake: The Definitive Guide* |
+| `dashboard/` | the app ([reference](dashboard/README.md)) |
+| `tools/` | profiles, progress database, packaging |
+
+## Model designer and AI review
+On the Build page, open **Model designer**: add tables and columns, link keys on the diagram, then **Review my model** for a score, problems and fixes. It uses your own Anthropic account (paste an API key on that page, run `ant auth login`, or set `ANTHROPIC_API_KEY`) and is billed per review. Without one, **Copy prompt** gives you the design and rubric to paste into any chat assistant.
+
+## Running things from a terminal
+Work inside your profile, for example `cd profiles/<you>/01_dsa` then `python 01_arrays_strings.py`; `python run_sql.py 7` in `02_sql`; `./run.ps1 01_dataframe_basics.py` in `03_pyspark`.
+
+## How far to trust it
+See [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Model answers are one reasonable design, not the only one.

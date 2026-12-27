@@ -1,0 +1,42 @@
+# Override on top of stage1.  Run FROM stage1_cluster/ (relative paths below are relative to that project dir):
+#   docker compose -f docker-compose.yml -f ../stage2_minio/docker-compose.minio.yml up -d --build
+# MinIO console: http://localhost:9001 (minioadmin / minioadmin)   S3 API: http://localhost:9000
+x-s3-image: &s3img
+  build:
+    context: ../stage2_minio
+    args:
+      BASE_IMAGE: lakehouse-spark:${SPARK_VERSION}-delta${DELTA_VERSION}
+  image: lakehouse-spark-s3:${SPARK_VERSION}-delta${DELTA_VERSION}
+
+services:
+  spark-master:   { <<: *s3img, environment: { LAKE_BASE: "s3a://lakehouse" } }
+  spark-worker-1: { <<: *s3img }
+  spark-worker-2: { <<: *s3img }
+  spark-worker-3: { <<: *s3img }
+
+  # NOTE (verified Dec 2026): MinIO stopped publishing community images/binaries in Oct 2025 and
+  # quay.io/minio/minio now answers "unauthorized" to anonymous pulls. Chainguard's free build works:
+  # it is a distroless image (no shell) - hence the env-var trick for the bucket init below.
+  # Alternatives if this ever disappears: build MinIO from source, or swap in SeaweedFS / Garage (same s3a settings).
+  minio:
+    image: cgr.dev/chainguard/minio:latest      # pin a digest once you are happy with it
+    container_name: minio
+    hostname: minio
+    user: "0:0"                                  # image runs non-root; fresh named volumes are root-owned (local practice only)
+    command: ["server", "/export", "--console-address", ":9001"]
+    environment: { MINIO_ROOT_USER: minioadmin, MINIO_ROOT_PASSWORD: minioadmin }
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio-data:/export"]
+    networks: [lake]
+
+  minio-init:                              # creates the bucket, retrying until minio is up
+    image: cgr.dev/chainguard/minio-client:latest
+    depends_on: [minio]
+    networks: [lake]
+    restart: on-failure
+    environment: { MC_HOST_local: "http://minioadmin:minioadmin@minio:9000" }
+    entrypoint: ["mc"]
+    command: ["mb", "--ignore-existing", "local/lakehouse"]
+
+volumes:
+  minio-data: {}

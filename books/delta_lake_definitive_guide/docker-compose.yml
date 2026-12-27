@@ -1,0 +1,20 @@
+# Same image/commands as the book, wrapped for convenience. Image name stays `delta_quickstart` so the book's commands work verbatim.
+#   docker compose build                          # once (adds pandas on top of deltaio/delta-docker)
+#   docker compose run --rm shell                 # = the book's  docker run --name delta_quickstart --rm -it --entrypoint bash delta_quickstart
+#   docker compose up jupyter                     # = JupyterLab on http://localhost:8888 (copy the tokenised URL from the log)
+# ./work (your files) is mounted at /opt/spark/work-dir/my_work in both. Tables written under /tmp vanish with the container;
+# write to /opt/spark/work-dir/my_work/<name> if you want to keep a table and inspect its files from Windows.
+services:
+  shell:
+    build: { context: ., args: { TAG: "${DELTA_DOCKER_TAG:-4.0.1}" } }
+    image: delta_quickstart
+    container_name: delta_quickstart_shell
+    entrypoint: ["bash"]
+    stdin_open: true
+    tty: true
+    volumes: ["./work:/opt/spark/work-dir/my_work"]
+  jupyter:
+    image: delta_quickstart
+    container_name: delta_quickstart
+    ports: ["127.0.0.1:8888-8889:8888-8889"]          # localhost only
+    volumes: ["./work:/opt/spark/work-dir/my_work"]

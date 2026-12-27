@@ -1,0 +1,61 @@
+# Stage 1: real multi-JVM Spark standalone cluster (1 master + 3 workers) + Delta, all on local disk (./data).
+# Start:   docker compose up -d --build
+# UIs:     master http://localhost:8080   driver (while a job runs) http://localhost:4040
+# Run:     ./submit.ps1 ex01_delta_basics.py        (or ./submit.sh on bash)
+x-spark: &spark
+  build:
+    context: .
+    args:
+      SPARK_VERSION: ${SPARK_VERSION}
+      DELTA_VERSION: ${DELTA_VERSION}
+      SCALA_BINARY: ${SCALA_BINARY}
+  image: lakehouse-spark:${SPARK_VERSION}-delta${DELTA_VERSION}
+  volumes:
+    - ./data:/data          # "storage": shared by every node, stands in for a lake path
+    - ./work:/opt/work      # your exercise code
+    - ../../profiles:/opt/profiles   # each user's PySpark problem sets (run via profiles/<name>/03_pyspark/run.ps1)
+    - ../../04_spark_mastery:/opt/spark_mastery   # course labs (run via 04_spark_mastery/run.ps1)
+  networks: [lake]
+
+services:
+  spark-master:
+    <<: *spark
+    container_name: spark-master
+    hostname: spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
+    ports: ["8080:8080", "7077:7077", "4040:4040"]
+
+  spark-worker-1: &worker
+    <<: *spark
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    depends_on: [spark-master]
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --cores ${WORKER_CORES} --memory ${WORKER_MEMORY} --webui-port 8081
+    ports: ["8081:8081"]
+  spark-worker-2:
+    <<: *worker
+    container_name: spark-worker-2
+    hostname: spark-worker-2
+    ports: ["8082:8081"]
+  spark-worker-3:
+    <<: *worker
+    container_name: spark-worker-3
+    hostname: spark-worker-3
+    ports: ["8083:8081"]
+
+  # Separate exercise: Spark Connect (gRPC :15002). Start with:  docker compose --profile connect up -d spark-connect
+  spark-connect:
+    <<: *spark
+    profiles: ["connect"]
+    container_name: spark-connect
+    hostname: spark-connect
+    depends_on: [spark-master]
+    command: >
+      /opt/spark/bin/spark-submit --class org.apache.spark.sql.connect.service.SparkConnectServer
+      --master spark://spark-master:7077 --conf spark.driver.host=spark-connect
+      --conf spark.connect.grpc.binding.port=15002
+      /opt/spark/jars/spark-connect_${SCALA_BINARY}-${SPARK_VERSION}.jar
+    ports: ["15002:15002", "4041:4040"]
+
+networks:
+  lake: {}
