@@ -28,6 +28,9 @@ To give the project to someone else: `python tools/package.py` writes `dist/de-p
 
 After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project on real data.
 
+## Planned
+- **An orchestration part:** guided lessons like the Delta and SQL ones (scheduling, dependencies, retries, backfills), building on the unrun Dagster and Airflow files in `05_lakehouse/stage6_orchestration/`.
+
 ## What is here
 | Folder | Contents |
 |---|---|

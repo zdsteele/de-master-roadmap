@@ -2,6 +2,7 @@
 import json
 import logging
 import re
+import shutil
 import subprocess
 import threading
 
@@ -10,6 +11,7 @@ from flask import Blueprint, abort, jsonify, render_template, request, send_file
 import build
 import config as C
 import metrics
+import problems
 
 bp = Blueprint("learn", __name__)
 log = logging.getLogger("dash.learn")
@@ -18,7 +20,7 @@ BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
 ANSWERS = C.PROGRESS / "answers.json"
-TRACKS = {"delta": "Delta Lake", "spark": "Spark deep dive"}
+TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive"}
 NOISE = re.compile(r" (INFO|WARN) |^WARNING|log4j|SLF4J|^Setting default|^Using Spark|^To adjust logging|^\[Stage")
 _running = threading.Lock()       # one Spark job at a time: they share port 4040 and the practice data folder
 
@@ -37,16 +39,41 @@ def _spark_steps():
     return steps
 
 
+def _sql_steps():
+    """One step per SQL question: the plain-English version from 02_sql/guide.json, graded by the same runner as the code problems."""
+    text = (C.ROOT / "02_sql" / "solutions.sql").read_text(encoding="utf-8")
+    answers = {int(m[1]): m[2].strip() for m in re.finditer(r"^--@Q(\d+)\s*$(.*?)(?=^--@Q|\Z)", text, re.S | re.M)}
+    steps = []
+    for q in build._read_json(C.ROOT / "02_sql" / "guide.json", []):
+        item = problems.find(f"02_sql::Q{q['n']}")
+        passed = bool(item) and metrics.practice_state(item)["status"] == "PASS"
+        steps.append({"id": f"sql-{q['n']:02d}", "title": q["title"], "why": "New idea: " + q["idea"], "tasks": [
+            {"type": "sql", "text": q["plain"], "key": f"02_sql::Q{q['n']}", "columns": q["columns"], "tables": q["tables"], "hint": q["hint"],
+             "solution": answers.get(q["n"], ""), "passed": passed},
+            {"type": "answer", "text": "Explain your query in one or two plain sentences, as if to a friend."}]})
+    return steps
+
+
+def _model_steps():
+    steps = build._read_json(C.ROOT / "07_data_modeling" / "guide.json", [])
+    models = {e["id"]: e["answer"] for e in build.content()["exercises"]}
+    for step in steps:
+        for task in step["tasks"]:
+            if task["type"] == "compare":
+                task["body"] = models.get(task["exercise"], "")
+    return steps
+
+
 def steps_of(track):
     """A track's steps, each task tagged with a stable id and your saved tick and answer."""
     if track not in TRACKS:
         abort(404, description="Unknown track.")
-    steps = build._read_json(build.PATH, []) if track == "delta" else _spark_steps()
+    steps = {"delta": lambda: build._read_json(build.PATH, []), "spark": _spark_steps, "sql": _sql_steps, "model": _model_steps}[track]()
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
     for step in steps:
         for n, task in enumerate(step["tasks"], 1):
             task["id"] = f"{step['id']}:{n}"
-            task["done"] = done.get(task["id"], False)
+            task["done"] = done.get(task["id"], task.get("passed", False))
             task["mine"] = answers.get(task["id"], "")
         step["done"] = all(t["done"] for t in step["tasks"])
     return steps
@@ -117,6 +144,18 @@ def api_save():
     return jsonify(ok=True)
 
 
+@bp.post("/api/learn/reset")
+def api_reset():
+    """Start one lesson step from scratch: untick its tasks and clear the answers you typed for it."""
+    step_id = str(request.get_json(force=True).get("step", ""))
+    ids = [t["id"] for track in TRACKS for s in steps_of(track) if s["id"] == step_id for t in s["tasks"]]
+    if not ids:
+        abort(404, description="Unknown step.")
+    for path in (build.CHECKS, ANSWERS):
+        build._write_json(path, {k: v for k, v in build._read_json(path, {}).items() if k not in ids})
+    return jsonify(ok=True)
+
+
 @bp.get("/api/learn/file")
 def api_file():
     _, task = _task(request.args.get("id", ""), "file")
@@ -168,6 +207,24 @@ def _history():
     return build._read_json(C.CLUSTER / "data" / "walk" / "history.json", [])
 
 
+def _schema():
+    """[{name, type, nullable}] from the metaData entry Delta wrote in the log when the table was created."""
+    try:
+        for line in (C.CLUSTER / "data" / "walk" / "customers" / "_delta_log" / f"{0:020d}.json").read_text(encoding="utf-8").splitlines():
+            entry = json.loads(line)
+            if "metaData" in entry:
+                return json.loads(entry["metaData"]["schemaString"])["fields"]
+    except (OSError, ValueError, KeyError):
+        pass
+    return []
+
+
+def _log_files():
+    """The real file names in the practice table's _delta_log folder (the hidden .crc checksum files are left out)."""
+    folder = C.CLUSTER / "data" / "walk" / "customers" / "_delta_log"
+    return sorted(p.name for p in folder.glob("*") if p.is_file() and not p.name.startswith(".")) if folder.is_dir() else []
+
+
 @bp.get("/walk")
 def walk():
     return _page("walk")
@@ -175,7 +232,7 @@ def walk():
 
 @bp.get("/api/learn/walk")
 def api_walk():
-    return jsonify(history=_history())
+    return jsonify(history=_history(), schema=_schema(), log_files=_log_files())
 
 
 @bp.post("/api/learn/walk")
@@ -184,4 +241,17 @@ def api_walk_step():
     if step not in range(1, 10):
         abort(404, description="Unknown step.")
     result = _spark("/opt/work/walk.py", "local[2]", str(step))
-    return jsonify({**result, "history": _history()})
+    return jsonify({**result, "history": _history(), "schema": _schema(), "log_files": _log_files()})
+
+
+@bp.post("/api/learn/walk/reset")
+def api_walk_reset():
+    """Delete the practice table and its history. Only ever removes data/walk, which the walkthrough itself creates."""
+    if not _running.acquire(blocking=False):
+        return jsonify(error="A step is still running. Wait for it to finish.")
+    try:
+        shutil.rmtree(C.CLUSTER / "data" / "walk", ignore_errors=True)
+    finally:
+        _running.release()
+    left = _history()
+    return jsonify(history=left, schema=_schema(), log_files=_log_files(), error="Could not delete the practice folder. Close anything that has it open." if left else "")

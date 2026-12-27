@@ -1,0 +1,239 @@
+[
+ {
+  "id": "model-00",
+  "title": "Learn the words",
+  "why": "Read this once. Every exercise uses these four ideas.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "The four ideas, with a coffee shop.",
+    "body": "A **data model** is the decision about which tables exist and what one row in each means. Four words cover most of it.\n\n| Word | Plain meaning | In a coffee shop |\n|---|---|---|\n| **Fact table** | things that happened, usually with numbers | one row per drink sold: price, quantity |\n| **Dimension table** | the who, what, where, when | customers, drinks, shops, dates |\n| **Grain** | what exactly one row is | \"one row per drink on a receipt\" |\n| **History (SCD type 2)** | keep old versions instead of overwriting | Sam was on the free plan until March, then paid |\n\nA **key** is the column that connects them: the sale stores `drink_key`, and the drinks table explains what that drink is."
+   },
+   {
+    "type": "quiz",
+    "text": "In the coffee shop, which of these is a fact table?",
+    "choices": [
+     "Drinks on the menu",
+     "Each drink sold",
+     "Shop addresses"
+    ],
+    "right": 1,
+    "why": "A sale is something that happened. The others describe things."
+   },
+   {
+    "type": "quiz",
+    "text": "Which sentence is a grain?",
+    "choices": [
+     "Sales data",
+     "One row per drink on a receipt",
+     "The sales table has 6 columns"
+    ],
+    "right": 1,
+    "why": "A grain always finishes the sentence: one row per ..."
+   },
+   {
+    "type": "quiz",
+    "text": "A customer moves city. Old sales must still show the old city. What do you do?",
+    "choices": [
+     "Overwrite the city",
+     "Add a new customer row with dates, keep the old one",
+     "Delete the old sales"
+    ],
+    "right": 1,
+    "why": "That is SCD type 2: keep versions, each with a from and to date."
+   }
+  ]
+ },
+ {
+  "id": "model-01",
+  "title": "Online shop",
+  "why": "One decision at a time. A wrong first try is how this works.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Read the situation.",
+    "body": "- An online shop sells products.\n- One order can contain several products.\n- An order can use one coupon and ships to one address.\n- Customers change subscription plan over time.\n- **Finance wants:** revenue by day, by product category, by country, and by the plan the customer had *when they ordered*."
+   },
+   {
+    "type": "answer",
+    "text": "What are we measuring? Name the event.",
+    "hint": "Something happens that makes money. What is it?"
+   },
+   {
+    "type": "answer",
+    "text": "Finish the sentence for each fact table: one row per ...",
+    "hint": "An order can hold many products. Can one row per order still tell you revenue per category?"
+   },
+   {
+    "type": "answer",
+    "text": "List the dimension tables: who, what, where, when.",
+    "hint": "Read the finance wishes: each 'by ...' is usually a dimension."
+   },
+   {
+    "type": "answer",
+    "text": "List the numbers you would store.",
+    "hint": "Money and counts. Think about the coupon: it covers the whole order."
+   },
+   {
+    "type": "answer",
+    "text": "What needs history kept, and how do you handle late or repeated data?",
+    "hint": "Which thing changes over time and is asked about 'as it was then'?"
+   },
+   {
+    "type": "design",
+    "text": "Draw your tables in the designer, then come back.",
+    "exercise": "model-01_ecommerce_orders"
+   },
+   {
+    "type": "compare",
+    "text": "Open the model answer and compare it with yours. Note one thing you missed.",
+    "exercise": "model-01_ecommerce_orders",
+    "plain": "One row for each **product line in an order**. Around it: date, product, customer and place tables. The customer table keeps history, so an old order still points at the old plan. The coupon is split across the lines so it is not counted twice."
+   }
+  ]
+ },
+ {
+  "id": "model-02",
+  "title": "Ride hailing",
+  "why": "One decision at a time. A wrong first try is how this works.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Read the situation.",
+    "body": "- A rider asks for a trip, gets matched to a driver, is picked up, then completes or cancels, then pays.\n- **Operations wants:** time to match and time to pickup.\n- **Finance wants:** revenue.\n- Drivers sometimes move to another city."
+   },
+   {
+    "type": "answer",
+    "text": "What are we measuring? Name the event.",
+    "hint": "There are two different things being measured here. Which?"
+   },
+   {
+    "type": "answer",
+    "text": "Finish the sentence for each fact table: one row per ...",
+    "hint": "Is one row per trip enough for payments, if a trip can have a charge, a tip and a refund?"
+   },
+   {
+    "type": "answer",
+    "text": "List the dimension tables: who, what, where, when.",
+    "hint": "Who, where and when?"
+   },
+   {
+    "type": "answer",
+    "text": "List the numbers you would store.",
+    "hint": "Operations cares about durations, finance about amounts."
+   },
+   {
+    "type": "answer",
+    "text": "What needs history kept, and how do you handle late or repeated data?",
+    "hint": "What about a driver can change?"
+   },
+   {
+    "type": "design",
+    "text": "Draw your tables in the designer, then come back.",
+    "exercise": "model-02_ride_hailing"
+   },
+   {
+    "type": "compare",
+    "text": "Open the model answer and compare it with yours. Note one thing you missed.",
+    "exercise": "model-02_ride_hailing",
+    "plain": "**Two** fact tables. One row per trip, filled in as the trip progresses, gives the waiting times. One row per payment gives money. Keeping them apart stops a trip with three payments being counted three times."
+   }
+  ]
+ },
+ {
+  "id": "model-03",
+  "title": "Sensors with late data",
+  "why": "One decision at a time. A wrong first try is how this works.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Read the situation.",
+    "body": "- 10,000 machines each send a temperature every 10 seconds.\n- Devices go offline and can deliver up to 2 days late, sometimes twice.\n- **Engineers want:** hourly averages per machine and per site.\n- Describe the **bronze** (raw), **silver** (cleaned) and **gold** (summary) tables."
+   },
+   {
+    "type": "answer",
+    "text": "What are we measuring? Name the event.",
+    "hint": "What is the raw event?"
+   },
+   {
+    "type": "answer",
+    "text": "Finish the sentence for each fact table: one row per ...",
+    "hint": "Say the grain for all three layers: raw, cleaned, summary."
+   },
+   {
+    "type": "answer",
+    "text": "List the dimension tables: who, what, where, when.",
+    "hint": "What describes a machine? Can a machine move to another site?"
+   },
+   {
+    "type": "answer",
+    "text": "List the numbers you would store.",
+    "hint": "To average several machines correctly, what should the summary store instead of an average?"
+   },
+   {
+    "type": "answer",
+    "text": "What needs history kept, and how do you handle late or repeated data?",
+    "hint": "Data arrives late and twice. How does each layer cope?"
+   },
+   {
+    "type": "design",
+    "text": "Draw your tables in the designer, then come back.",
+    "exercise": "model-03_iot_sensors"
+   },
+   {
+    "type": "compare",
+    "text": "Open the model answer and compare it with yours. Note one thing you missed.",
+    "exercise": "model-03_iot_sensors",
+    "plain": "Raw keeps every message, duplicates included. Cleaned keeps one row per machine per timestamp. Summary keeps one row per machine per hour with **sum and count**, because averaging averages gives the wrong answer."
+   }
+  ]
+ },
+ {
+  "id": "model-04",
+  "title": "Subscriptions revenue",
+  "why": "One decision at a time. A wrong first try is how this works.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Read the situation.",
+    "body": "- Accounts start, upgrade, downgrade, pause and cancel a subscription.\n- **Leadership wants:** monthly recurring revenue (MRR), split into new, expansion (paying more), contraction (paying less) and churn (left)."
+   },
+   {
+    "type": "answer",
+    "text": "What are we measuring? Name the event.",
+    "hint": "Two things: each change that happens, and how much each account pays per month."
+   },
+   {
+    "type": "answer",
+    "text": "Finish the sentence for each fact table: one row per ...",
+    "hint": "Give a grain for the change log and another for the monthly report."
+   },
+   {
+    "type": "answer",
+    "text": "List the dimension tables: who, what, where, when.",
+    "hint": "Who and when."
+   },
+   {
+    "type": "answer",
+    "text": "List the numbers you would store.",
+    "hint": "MRR: can you add it across accounts? Across months?"
+   },
+   {
+    "type": "answer",
+    "text": "What needs history kept, and how do you handle late or repeated data?",
+    "hint": "How will you know an account was paying last month?"
+   },
+   {
+    "type": "design",
+    "text": "Draw your tables in the designer, then come back.",
+    "exercise": "model-04_saas_subscriptions"
+   },
+   {
+    "type": "compare",
+    "text": "Open the model answer and compare it with yours. Note one thing you missed.",
+    "exercise": "model-04_saas_subscriptions",
+    "plain": "One table records every subscription change. A second has **one row per account per month** with this month's and last month's amount, so each movement is just a comparison. Cancelled accounts still get a row in the month they leave."
+   }
+  ]
+ }
+]

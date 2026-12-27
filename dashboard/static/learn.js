@@ -19,20 +19,47 @@ async function start() {
       <span>${t.ticked} of ${t.tasks} tasks done</span><i>${t.ticked ? 'Keep going →' : 'Start →'}</i></a>
     <h2>Or pick something else</h2>
     ${row('/code', 'Code problems', d.new_goal ? `${d.new_today} of ${d.new_goal} new problems solved today` : "No new problems due today. Reviews and extra practice")}
+    ${row('/learn/sql', 'SQL', `Question ${d.tracks.sql.number} of ${d.tracks.sql.total}: ${d.tracks.sql.title}`)}
+    ${row('/learn/model', 'Data modeling', `Step ${d.tracks.model.number} of ${d.tracks.model.total}: ${d.tracks.model.title}`)}
     ${row('/learn/spark', 'Spark deep dive', `Lesson ${s.number} of ${s.total}: ${s.title}`)}
-    ${d.exercises ? row('/build#exercises', 'Data modeling', d.exercises) : ''}
     ${d.prompts ? row('/build#prompts', 'Pipeline design', d.prompts) : ''}
     <h2>What is what</h2>
     <table><tbody>
       <tr><td><b>Delta Lake</b></td><td>How tables are stored and pipelines are built. Read the book, run it, explain it.</td></tr>
       <tr><td><b>Spark deep dive</b></td><td>Why jobs are slow or fast. What Databricks hides from you.</td></tr>
+      <tr><td><b>SQL</b></td><td>Asking questions of tables. One question per step, checked for you.</td></tr>
       <tr><td><b>Data modeling</b></td><td>Deciding which tables should exist, before writing any code.</td></tr>
       <tr><td><b>Pipeline design</b></td><td>Interview-style questions: how would you build this system?</td></tr>
       <tr><td><b>Code problems</b></td><td>Daily DSA, SQL and PySpark practice.</td></tr>
     </tbody></table>`;
 }
 
+const problemsSeen = {}, picks = {};        // SQL question data from the server; quiz choices
+const grid = t => `<div class="sqltable"><b>${esc(t.name)}</b><table><thead><tr>${t.columns.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead>
+  <tbody>${t.rows.map(r => `<tr>${r.map(v => `<td>${v === null ? '<i>empty</i>' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const hint = t => t.hint ? `<details><summary>Stuck? Show a hint</summary><p>${esc(t.hint)}</p></details>` : '';
+
+function sqlBody(task) {
+  const p = problemsSeen[task.key];
+  if (!p) { get('/api/problem?key=' + encodeURIComponent(task.key)).then(r => { problemsSeen[task.key] = r; draw(); }); return '<p class="sub">Loading tables…</p>'; }
+  const out = output[task.id];
+  return `<p>Your result needs these columns, in this order: <code>${esc(task.columns)}</code></p>
+    <div class="sqltables">${(p.tables || []).filter(t => task.tables.includes(t.name)).map(grid).join('')}</div>
+    <textarea rows="8" class="code" spellcheck="false" data-answer="${task.id}" placeholder="SELECT ...">${esc(task.mine || p.source)}</textarea>
+    <button data-sql="${task.id}">▶ Run and check</button>
+    ${out ? `<p class="verdict ${out.status === 'PASS' ? 's-PASS' : 's-FAIL'}">${out.status === 'PASS' ? '✓ Correct. Saved.' : '✗ Not yet. Compare your result with the expected one below.'}</p><pre class="out">${esc(out.text)}</pre>` : ''}
+    ${hint(task)}<details><summary>Give up? Show one working answer</summary><pre class="out">${esc(task.solution)}</pre></details>`;
+}
+
 function body(task) {
+  if (task.type === 'sql') return sqlBody(task);
+  if (task.type === 'design') return `<a class="btn" href="/build#designer:${task.exercise}">Open the designer</a>`;
+  if (task.type === 'compare') return `<details><summary>Show the model answer</summary><p><b>In plain words:</b> ${md(task.plain)}</p><div class="md">${md(task.body)}</div></details>`;
+  if (task.type === 'quiz') {
+    const mine = picks[task.id];
+    return `<div class="quiz">${task.choices.map((c, i) => `<button class="ghost ${mine === i ? (i === task.right ? 'right' : 'wrong') : ''}" data-choice="${i}" data-q="${task.id}">${esc(c)}</button>`).join('')}
+      ${mine === undefined ? '' : mine === task.right ? `<p><b class="s-PASS">Right.</b> ${esc(task.why)}</p>` : '<p><b class="s-FAIL">Not that one.</b> Try again.</p>'}</div>`;
+  }
   const out = output[task.id];
   const shown = out ? `<pre class="out">${esc(out)}</pre>` : '';
   if (task.type === 'read') return `<a class="btn" target="_blank" href="/book#page=${task.page}">Open the book at this page</a>`;
@@ -41,11 +68,11 @@ function body(task) {
   if (task.type === 'run') return `<button data-run="${task.id}">▶ Run</button> <span class="sub">${esc(task.script)}</span>${shown}`;
   if (task.type === 'file') return `<button class="ghost" data-file="${task.id}">Show the file</button>${shown}`;
   if (task.type === 'answer') return `<textarea rows="4" data-answer="${task.id}" placeholder="Type your answer. It saves by itself.">${esc(task.mine)}</textarea>`
-    + (task.answer ? `<details><summary>Show a model answer (after you wrote yours)</summary><p>${esc(task.answer)}</p></details>` : '');
+    + hint(task) + (task.answer ? `<details><summary>Show a model answer (after you wrote yours)</summary><p>${esc(task.answer)}</p></details>` : '');
   return '';
 }
 
-const LABEL = {walk: 'Watch', read: 'Read', lesson: 'Read', run: 'Run', file: 'Look', answer: 'Answer', do: 'Do'};
+const LABEL = {sql: 'Write the query', quiz: 'Check', compare: 'Compare', design: 'Draw', walk: 'Watch', read: 'Read', lesson: 'Read', run: 'Run', file: 'Look', answer: 'Answer', do: 'Do'};
 
 function draw() {
   const step = steps[at], here = step.tasks.findIndex(t => !t.done);
@@ -61,6 +88,7 @@ function draw() {
         <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${body(t)}
           <div class="finish"><button class="${t.done ? 'ghost' : ''}" data-tick="${t.id}">${t.done ? 'Undo' : 'Done ✓'}</button></div></div>
       </section>`).join('')
+    + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this step over</button></p>` : '')
     + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Step ${at + 1} finished. Go to step ${at + 2} →</button>` : '');
 }
 
@@ -69,6 +97,25 @@ const find = id => steps.flatMap(s => s.tasks).find(t => t.id === id);
 main.addEventListener('click', async e => {
   const d = e.target.dataset;
   if (d.go !== undefined) { at = +d.go; draw(); scrollTo(0, 0); }
+  if (d.restart && confirm('Untick every task in this step and clear the answers you typed for it?')) {
+    Object.values(timers).forEach(clearTimeout);
+    const r = await post('/api/learn/reset', {step: d.restart});
+    if (r.error) return alert(r.error);
+    steps[at].tasks.forEach(t => { t.done = false; t.mine = ''; delete output[t.id]; }); steps[at].done = false; draw(); scrollTo(0, 0);
+  }
+  if (d.choice !== undefined) { picks[d.q] = +d.choice; draw(); }
+  if (d.sql) {
+    const task = find(d.sql), p = problemsSeen[task.key], source = main.querySelector(`[data-answer="${d.sql}"]`).value;
+    e.target.disabled = true; e.target.textContent = 'Checking…';
+    const r = await post('/api/run', {key: task.key, source});
+    output[task.id] = {status: r.status, text: r.error || r.output};
+    if (r.status === 'PASS') {
+      const saved = await post('/api/save', {key: task.key, source, base: p.source});
+      if (saved.source !== undefined) p.source = saved.source;
+      if (!task.done) { await post('/api/learn/save', {id: task.id, done: true}); task.done = true; }
+    }
+    draw();
+  }
   if (d.tick) {
     const task = find(d.tick), r = await post('/api/learn/save', {id: task.id, done: !task.done});
     if (r.error) return alert(r.error);
@@ -127,6 +174,23 @@ function quiz(n) {
     + choices.map((c, i) => `<button class="ghost ${mine === i ? (i === right ? 'right' : 'wrong') : ''}" data-pick="${i}">${esc(c)}</button>`).join('')
     + (mine === undefined ? '' : `<p>${mine === right ? '<b class="s-PASS">Right.</b> ' + esc(why) : '<b class="s-FAIL">Not that one.</b> Look at the cards and try again.'}</p>`) + '</div>';
 }
+let schema = [], logFiles = [];
+const MARK = {new: '← NEW in this step', removed: '← removed from the table by this step (still on disk)', dead: '(old, not in the table)', live: ''};
+function folder(h) {
+  const line = (indent, name, cls, note) => `<div class="${cls}">${indent}${esc(name)}${note ? `   <b>${note}</b>` : ''}</div>`;
+  const added = new Set(h.commits.map(c => c.version));
+  const logs = logFiles.filter(n => !/^\d/.test(n) || parseInt(n, 10) <= h.version);
+  return `<h2>The folder on your computer</h2><p class="sub">05_lakehouse/stage1_cluster/data/walk/ &nbsp;·&nbsp; .json = what changed, .crc = a checksum you can ignore</p><div class="tree">`
+    + line('', 'customers/', '', '')
+    + line('    ', '_delta_log/', '', '← the diary')
+    + logs.map(n => line('        ', n, added.has(parseInt(n, 10)) ? 'new' : '', added.has(parseInt(n, 10)) ? MARK.new : '')).join('')
+    + h.files.filter(f => f.state !== 'gone').sort((a, b) => a.rows[0][0] - b.rows[0][0]).map(f => line('    ', f.name, f.state, MARK[f.state])).join('')
+    + '</div>';
+}
+const KIND = {long: 'whole number', string: 'text'};
+const schemaCard = () => schema.length ? `<h2>The table: customers</h2><table><thead><tr><th>Column</th><th>Type</th><th>Can be empty?</th></tr></thead><tbody>
+  ${schema.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.type)}${KIND[f.type] ? ` (${KIND[f.type]})` : ''}</td><td>${f.nullable ? 'yes' : 'no'}</td></tr>`).join('')}</tbody></table>
+  <p class="sub">Delta saved this in the log when the table was created, in the metaData entry of version 0.</p>` : '';
 const short = name => 'file ' + name.split('-')[2];
 const BADGE = {new: 'NEW', live: 'in the table', removed: 'JUST REMOVED', dead: 'old, not in the table', gone: 'DELETED FROM DISK'};
 let history_ = [], shownAt = 0, busy = false, problem = '';
@@ -138,29 +202,36 @@ function drawWalk() {
   const done = history_.length, h = history_[shownAt - 1], next = OPS[done];
   const group = (title, states) => { const fs = h.files.filter(f => states.includes(f.state)).sort((a, b) => a.rows[0][0] - b.rows[0][0]); return fs.length ? `<h2>${title} (${fs.length})</h2><div class="files">${fs.map(card).join('')}</div>` : ''; };
   main.innerHTML = `<h1>Watch a table change</h1><p class="sub">One button at a time. Each takes about half a minute.</p>
+    ${done ? `<p><button class="ghost" data-reset="walk" ${busy ? 'disabled' : ''}>↺ Reset: delete the practice table and start from scratch</button></p>` : ''}
     <div class="ops">${OPS.map((o, i) => `<button class="${i === shownAt - 1 ? '' : 'ghost'}" data-show="${i + 1}" ${i < done ? '' : 'disabled'}>${i < done ? '✓ ' : ''}${i + 1}. ${o[0]}</button>`).join('')}</div>
     ${next ? `<button class="big" data-step="${done + 1}" ${busy ? 'disabled' : ''}>${busy ? 'Running… leave this page open' : `▶ Do step ${done + 1}: ${next[0]}`}</button>`
            : '<a class="btn" href="/learn/delta">All done. Back to the lesson</a>'}
     ${problem ? `<pre class="out">${esc(problem)}</pre>` : ''}
     ${h ? `<h1 style="margin-top:28px">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><pre class="out">${esc(OPS[shownAt - 1][1])}</pre><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
+      ${schemaCard()}${folder(h)}
       <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
           ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
       ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}${quiz(shownAt)}` : ''}
-    ${done ? '<p style="margin-top:28px"><a href="#" data-step="1">Start over from step 1</a></p>' : ''}`;
+    `;
 }
 
 main.addEventListener('click', async e => {
   const d = e.target.dataset;
   if (main.dataset.view !== 'walk') return;
   if (d.show) { shownAt = +d.show; drawWalk(); }
+  if (d.reset && confirm('Delete the practice table and start again from step 1?')) {
+    const r = await post('/api/learn/walk/reset', {});
+    if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
+    problem = r.error || ''; shownAt = history_.length; Object.keys(picked).forEach(k => delete picked[k]); drawWalk();
+  }
   if (d.pick !== undefined) { picked[shownAt] = +d.pick; drawWalk(); }
   if (d.step && !busy) {
     if (+d.step === 1) Object.keys(picked).forEach(k => delete picked[k]);
     e.preventDefault(); busy = true; problem = ''; drawWalk();
     const r = await post('/api/learn/walk', {step: +d.step});
     busy = false;
-    if (r.history) history_ = r.history;
+    if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
     problem = r.error || (r.ok ? '' : 'IT FAILED. Copy this and ask Claude.\n\n' + r.output);
     shownAt = history_.length; drawWalk();
   }
@@ -168,7 +239,7 @@ main.addEventListener('click', async e => {
 
 (async () => {
   if (main.dataset.view === 'start') return start();
-  if (main.dataset.view === 'walk') { history_ = (await get('/api/learn/walk')).history; shownAt = history_.length; return drawWalk(); }
+  if (main.dataset.view === 'walk') { const w = await get('/api/learn/walk'); history_ = w.history; schema = w.schema; logFiles = w.log_files; shownAt = history_.length; return drawWalk(); }
   steps = (await get('/api/learn/' + track)).steps;
   at = Math.max(0, steps.findIndex(s => !s.done));
   draw();

@@ -219,7 +219,12 @@ document.addEventListener('change', async e => {
   renderLists();
 });
 
-addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['prompts', 'exercises', 'designer'].includes(t)) showTab(t); });
+async function fromHash() {          // "#designer:model-01_..." opens the designer on that exercise
+  const [tab, exercise] = location.hash.slice(1).split(':');
+  if (exercise && DATA.exercises.some(e => e.id === exercise)) { $('exercise').value = exercise; await load(); }
+  if (['prompts', 'exercises', 'designer'].includes(tab)) showTab(tab);
+}
+addEventListener('hashchange', fromHash);
 
 (async () => {
   DATA = await get('/api/build');
@@ -227,6 +232,5 @@ addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['p
   keyState(DATA.has_key);
   renderLists();
   await load();
-  const tab = location.hash.slice(1);
-  if (['prompts', 'exercises', 'designer'].includes(tab)) showTab(tab);
+  await fromHash();
 })();

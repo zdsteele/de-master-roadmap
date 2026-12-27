@@ -1,0 +1,230 @@
+[
+ {
+  "n": 1,
+  "title": "Second highest salary",
+  "plain": "Find the second biggest salary in the company. If two people share the top salary, that still counts once.",
+  "columns": "one column, one row",
+  "tables": [
+   "employees"
+  ],
+  "idea": "A subquery is a query inside another query.",
+  "hint": "First find the biggest salary. Then find the biggest salary that is smaller than it."
+ },
+ {
+  "n": 2,
+  "title": "Top 2 salaries in each department",
+  "plain": "For every department, list the people earning its two highest salaries. People who tie are all included.",
+  "columns": "dept_name, name, salary",
+  "tables": [
+   "employees",
+   "departments"
+  ],
+  "idea": "A window function ranks rows inside a group without collapsing them.",
+  "hint": "DENSE_RANK() OVER (PARTITION BY ... ORDER BY ... DESC), then keep ranks 1 and 2."
+ },
+ {
+  "n": 3,
+  "title": "Find repeated emails",
+  "plain": "Which email addresses appear more than once, and how many times each?",
+  "columns": "email, n",
+  "tables": [
+   "contacts"
+  ],
+  "idea": "GROUP BY makes one row per value. HAVING filters those groups.",
+  "hint": "Group by email and keep groups with a count above 1."
+ },
+ {
+  "n": 4,
+  "title": "Which duplicates would you delete?",
+  "plain": "For each email keep the row with the lowest contact_id. List the contact_id of every other row.",
+  "columns": "contact_id",
+  "tables": [
+   "contacts"
+  ],
+  "idea": "ROW_NUMBER numbers the rows inside each group: 1, 2, 3...",
+  "hint": "Number rows per email ordered by contact_id. Everything numbered above 1 is a duplicate."
+ },
+ {
+  "n": 5,
+  "title": "Earning more than your manager",
+  "plain": "List employees paid strictly more than their manager.",
+  "columns": "employee, manager",
+  "tables": [
+   "employees"
+  ],
+  "idea": "A self join uses one table twice, under two names.",
+  "hint": "Join employees e to employees m on e.manager_id = m.emp_id."
+ },
+ {
+  "n": 6,
+  "title": "Empty departments",
+  "plain": "Which departments have no employees?",
+  "columns": "dept_name",
+  "tables": [
+   "departments",
+   "employees"
+  ],
+  "idea": "An anti-join finds rows with no match.",
+  "hint": "LEFT JOIN employees, then keep rows where the employee side is NULL."
+ },
+ {
+  "n": 7,
+  "title": "Customers who never ordered",
+  "plain": "Which customers have no orders at all?",
+  "columns": "name",
+  "tables": [
+   "customers",
+   "orders"
+  ],
+  "idea": "Another anti-join. NOT EXISTS also works.",
+  "hint": "LEFT JOIN orders and keep rows where order_id is NULL."
+ },
+ {
+  "n": 8,
+  "title": "Running total",
+  "plain": "For each customer, show their paid orders in date order with the total spent so far on each line.",
+  "columns": "customer_id, order_id, order_date, amount, running_total",
+  "tables": [
+   "orders"
+  ],
+  "idea": "SUM() OVER (... ORDER BY ...) adds up as it goes.",
+  "hint": "Filter to paid. Partition by customer_id, order by order_date."
+ },
+ {
+  "n": 9,
+  "title": "Month over month revenue",
+  "plain": "For each month: revenue from paid orders, last month's revenue, and the percent change (1 decimal). The first month has no change.",
+  "columns": "month (like 2024-01), rev, prev_rev, growth_pct",
+  "tables": [
+   "orders"
+  ],
+  "idea": "LAG() looks at the previous row.",
+  "hint": "First build one row per month with to_char(order_date,'YYYY-MM'). Then use LAG on it."
+ },
+ {
+  "n": 10,
+  "title": "Best 3 products per category",
+  "plain": "Within each category, the 3 products that made the most money from paid orders. Ties share a rank.",
+  "columns": "category, name, rev, rk",
+  "tables": [
+   "products",
+   "order_items",
+   "orders"
+  ],
+  "idea": "Aggregate first, rank second.",
+  "hint": "Sum qty * unit_price per product, then RANK() within category and keep rk <= 3."
+ },
+ {
+  "n": 11,
+  "title": "Longest login streak",
+  "plain": "For each user, the most days in a row they logged in. The same day can appear twice.",
+  "columns": "user_id, longest_streak",
+  "tables": [
+   "logins"
+  ],
+  "idea": "Gaps and islands: find runs of consecutive values.",
+  "hint": "Remove duplicate days. date minus row_number stays the same during a streak."
+ },
+ {
+  "n": 12,
+  "title": "Came back the next day",
+  "plain": "What share of users logged in again the day right after their first login?",
+  "columns": "d1_retention (2 decimals), one row",
+  "tables": [
+   "logins"
+  ],
+  "idea": "Retention: of the people who started, how many returned.",
+  "hint": "Find each user's first day, then look for a login on first_day + 1."
+ },
+ {
+  "n": 13,
+  "title": "Group clicks into visits",
+  "plain": "A new visit starts when a user is idle for more than 30 minutes. Summarise each visit.",
+  "columns": "user_id, session_no, start_ts, end_ts, n_events",
+  "tables": [
+   "events"
+  ],
+  "idea": "Sessionizing: flag where a new group starts, then add up the flags.",
+  "hint": "Use LAG to get the gap, mark 1 when it is over 30 minutes or there is no previous event, then running SUM of the marks."
+ },
+ {
+  "n": 14,
+  "title": "Order statuses by country",
+  "plain": "One row per country, with a column counting each order status.",
+  "columns": "country, paid, refunded, cancelled",
+  "tables": [
+   "orders",
+   "customers"
+  ],
+  "idea": "A pivot turns values into columns.",
+  "hint": "SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), once per status."
+ },
+ {
+  "n": 15,
+  "title": "Median salary",
+  "plain": "The middle salary in each department. With an even number of people, average the two middle ones.",
+  "columns": "dept_id, median_salary",
+  "tables": [
+   "employees"
+  ],
+  "idea": "The median is the middle value, not the average.",
+  "hint": "Number the rows by salary and count them. The middle positions are (n+1)/2 and (n+2)/2."
+ },
+ {
+  "n": 16,
+  "title": "Share of revenue",
+  "plain": "Each customer's paid revenue and what percentage of all paid revenue it is (1 decimal).",
+  "columns": "customer_id, rev, pct",
+  "tables": [
+   "orders"
+  ],
+  "idea": "SUM(SUM(x)) OVER () is the grand total next to each group.",
+  "hint": "Group by customer, then divide by the total over all groups."
+ },
+ {
+  "n": 17,
+  "title": "Which readings overlap each stage",
+  "plain": "A sensor reading stays true until the next one. List the reading periods that touch each stage, including touching at an edge.",
+  "columns": "stage, s, e, value",
+  "tables": [
+   "readings",
+   "stages"
+  ],
+  "idea": "Interval join: match rows whose time ranges overlap.",
+  "hint": "Use LEAD(ts) to get each reading's end. Join where s <= end_ts and (e IS NULL or e >= start_ts)."
+ },
+ {
+  "n": 18,
+  "title": "Clean up duplicate readings",
+  "plain": "One row per device and event, with the biggest non-empty value. Drop a pair only if all its copies are empty.",
+  "columns": "device, event_id, value",
+  "tables": [
+   "raw_events"
+  ],
+  "idea": "MAX and COUNT(column) ignore NULLs. NULL means no value.",
+  "hint": "Group by device and event_id. HAVING COUNT(value) > 0."
+ },
+ {
+  "n": 19,
+  "title": "Draw the org chart",
+  "plain": "For every employee: how many levels below the top, and the chain of names down to them, like Aiko > Chie > Daichi.",
+  "columns": "emp_id, name, depth, path",
+  "tables": [
+   "employees"
+  ],
+  "idea": "A recursive query builds on its own earlier rows.",
+  "hint": "WITH RECURSIVE: start with the person with no manager, then keep joining their reports."
+ },
+ {
+  "n": 20,
+  "title": "Which plan were they on?",
+  "plain": "For each order, the plan the customer had on the order date. A plan starts on valid_from and ends before valid_to. Empty valid_to means still current.",
+  "columns": "order_id, customer_id, order_date, plan",
+  "tables": [
+   "orders",
+   "plan_history"
+  ],
+  "idea": "As-of join: find the history row that was true at that moment (SCD type 2).",
+  "hint": "LEFT JOIN on customer, order_date >= valid_from and (valid_to IS NULL or order_date < valid_to)."
+ }
+]
