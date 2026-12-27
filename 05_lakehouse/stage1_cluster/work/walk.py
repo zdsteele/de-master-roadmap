@@ -1,0 +1,112 @@
+"""One Delta operation per run, so you can watch the files change.  Used by the dashboard page "Watch a table change".
+
+  spark-submit walk.py N        (N = 1..9, in order; 1 starts over)
+Each run appends what happened (files, their rows, the log entry) to /data/walk/history.json.
+"""
+import glob
+import json
+import os
+import shutil
+import sys
+
+from delta.tables import DeltaTable
+from pyspark.sql import functions as F
+
+from common import get_spark
+
+ROOT = "/data/walk"
+T = f"{ROOT}/customers"
+HISTORY = f"{ROOT}/history.json"
+
+step = int(sys.argv[1])
+history = [] if step == 1 else json.load(open(HISTORY))
+if step != len(history) + 1:
+    sys.exit(f"Do the buttons in order: the next one is {len(history) + 1}.")
+if step == 1:
+    shutil.rmtree(ROOT, ignore_errors=True)
+
+# formatCheck off: lets us peek inside single parquet files. retention check off: lets step 9 VACUUM a scratch table right away.
+spark = get_spark("walk", **{"spark.databricks.delta.formatCheck.enabled": "false",
+                             "spark.databricks.delta.retentionDurationCheck.enabled": "false"})
+
+
+def rows(start, end, parts):
+    return spark.range(start, end, 1, parts).withColumn("name", F.concat(F.lit("c"), F.col("id").cast("string"))).withColumn("plan", F.lit("free"))
+
+
+def write(df, mode="append"):
+    df.write.format("delta").mode(mode).save(T)
+
+
+def read(version):
+    return spark.read.format("delta").option("versionAsOf", version).load(T)
+
+
+answer = ""
+if step == 1:
+    write(rows(0, 10, 3), "overwrite")
+elif step == 2:
+    write(rows(10, 20, 3))
+elif step == 3:
+    spark.sql(f"UPDATE delta.`{T}` SET plan = 'pro' WHERE id < 5")
+elif step == 4:
+    spark.sql(f"DELETE FROM delta.`{T}` WHERE id >= 18")
+elif step == 5:
+    updates = spark.createDataFrame([(3, "c3-renamed", "enterprise"), (100, "new100", "free")], "id long, name string, plan string")
+    DeltaTable.forPath(spark, T).alias("t").merge(updates.alias("s"), "t.id = s.id").whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
+elif step == 6:
+    for i in (200, 201, 202):
+        write(rows(i, i + 1, 1))
+elif step == 7:
+    spark.sql(f"OPTIMIZE delta.`{T}`")
+elif step == 8:
+    old = read(1)
+    answer = f"Reading version 1: {old.count()} rows, {old.filter(chr(112) + 'lan = ' + repr('pro')).count()} on pro. The update never happened in this version."
+elif step == 9:
+    spark.sql(f"VACUUM delta.`{T}` RETAIN 0 HOURS")
+    try:
+        read(1).collect()
+        answer = "Version 1 can still be read."
+    except Exception:
+        answer = "Reading version 1 now FAILS: VACUUM deleted the files it needs."
+
+
+# ---------- what does the table look like now? ----------
+live, commits = set(), []
+for path in sorted(glob.glob(f"{T}/_delta_log/*.json")):
+    version = int(os.path.basename(path).split(".")[0])
+    operation, added, removed = "", [], []
+    for line in open(path):
+        entry = json.loads(line)
+        if "add" in entry:
+            live.add(entry["add"]["path"])
+            added.append(entry["add"]["path"])
+        elif "remove" in entry:
+            live.discard(entry["remove"]["path"])
+            removed.append(entry["remove"]["path"])
+        elif "commitInfo" in entry:
+            operation = entry["commitInfo"].get("operation", "")
+    commits.append({"version": version, "operation": operation, "added": added, "removed": removed})
+
+on_disk = sorted(os.path.basename(p) for p in glob.glob(f"{T}/*.parquet"))
+inside = {name: [] for name in on_disk}
+if on_disk:
+    for r in spark.read.parquet(*[f"{T}/{n}" for n in on_disk]).withColumn("_f", F.input_file_name()).orderBy("id").collect():
+        inside[r["_f"].rsplit("/", 1)[-1]].append([r["id"], r["name"], r["plan"]])
+
+before = history[-1]["files"] if history else []
+was = {f["name"]: f for f in before}
+seen = history[-1]["version"] if history else -1
+files = []
+for name in on_disk:
+    if name in live:
+        state = "live" if name in was else "new"
+    else:
+        state = "removed" if was.get(name, {}).get("state") in ("new", "live") else "dead"
+    files.append({"name": name, "state": state, "rows": inside[name]})
+files += [{"name": n, "state": "gone", "rows": f["rows"]} for n, f in was.items() if n not in on_disk and f["state"] != "gone"]
+
+history.append({"step": step, "version": commits[-1]["version"], "commits": [c for c in commits if c["version"] > seen], "files": files, "answer": answer})
+with open(HISTORY, "w") as out:
+    json.dump(history, out)
+spark.stop()

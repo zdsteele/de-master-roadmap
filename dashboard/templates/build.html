@@ -8,20 +8,21 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
+{% include "_nav.html" %}
 <div class="wrap">
   <header>
-    <div><a href="/">← Dashboard</a><h1 style="margin-top:6px">Build</h1><div class="sub">Profile: <b>{{ profile }}</b></div></div>
+    <div><h1>Modeling and design</h1></div>
     <div class="btns" id="tabs">
-      <button data-tab="lakehouse">Lakehouse path</button>
+      <button data-tab="exercises">Data modeling</button>
       <button data-tab="prompts" class="ghost">Pipeline design</button>
-      <button data-tab="exercises" class="ghost">Data modeling</button>
       <button data-tab="designer" class="ghost">Model designer</button>
     </div>
   </header>
 
-  <section id="lakehouse"></section>
+  <div class="card gap"><b>How to do these:</b> open one, write or draw your answer first, then show the model answer and compare. Tick Done.
+    For data modeling, "Design it" lets you draw the tables and get a review.</div>
+  <section id="exercises"></section>
   <section id="prompts" hidden></section>
-  <section id="exercises" hidden></section>
 
   <section id="designer" hidden>
     <div class="card gap">

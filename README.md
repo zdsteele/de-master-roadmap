@@ -2,6 +2,8 @@
 
 Coding interviews, SQL, PySpark, a local lakehouse, data modeling and pipeline design in one local app.
 
+The app opens on **Start here**. The side menu has guided Delta Lake and Spark lessons (read, run, answer, tick), code problems, data modeling and pipeline design. The Delta Lake lessons follow *Delta Lake: The Definitive Guide*; download the free PDF from Databricks and save it as `books/delta_lake_definitive_guide/book.pdf` to use the "Open the book" buttons.
+
 ## Quick start
 You need **Python 3.9+** and **Docker Desktop** (running). The first SQL or PySpark run downloads images, so it needs internet and takes a while.
 
@@ -21,8 +23,10 @@ To give the project to someone else: `python tools/package.py` writes `dist/de-p
 ## A daily loop
 1. **Solve** the problems the dashboard queues: DSA, SQL and PySpark. DSA stays a core part, not a warm-up to skip.
 2. **Review** what is due. Problems you struggled with come back sooner.
-3. **Build** (30–60 minutes): one lakehouse step, design prompt or data model from the Build page.
+3. **Learn** (30–60 minutes): open **Start here** and follow the one step it shows (Delta Lake or Spark), or pick a data model or design prompt.
 4. **Explain** one thing out loud without notes.
+
+After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project on real data.
 
 ## What is here
 | Folder | Contents |
@@ -41,7 +45,7 @@ To give the project to someone else: `python tools/package.py` writes `dist/de-p
 | `tools/` | profiles, progress database, packaging |
 
 ## Model designer and AI review
-On the Build page, open **Model designer**: add tables and columns, link keys on the diagram, then **Review my model** for a score, problems and fixes. It uses your own Anthropic account (paste an API key on that page, run `ant auth login`, or set `ANTHROPIC_API_KEY`) and is billed per review. Without one, **Copy prompt** gives you the design and rubric to paste into any chat assistant.
+Under **Data modeling**, open **Model designer**: add tables and columns, link keys on the diagram, then **Review my model** for a score, problems and fixes. It uses your own Anthropic account (paste an API key on that page, run `ant auth login`, or set `ANTHROPIC_API_KEY`) and is billed per review. Without one, **Copy prompt** gives you the design and rubric to paste into any chat assistant.
 
 ## Running things from a terminal
 Work inside your profile, for example `cd profiles/<you>/01_dsa` then `python 01_arrays_strings.py`; `python run_sql.py 7` in `02_sql`; `./run.ps1 01_dataframe_basics.py` in `03_pyspark`.

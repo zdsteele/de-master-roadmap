@@ -15,11 +15,6 @@ let DATA, design = {tables: [], notes: '', review: null}, linkFrom = null, saveT
 const check = item => `<label class="done-box"><input type="checkbox" data-check="${item.id}" ${item.done ? 'checked' : ''}> Done</label>`;
 
 function renderLists() {
-  const next = DATA.lakehouse.find(s => !s.done);
-  $('lakehouse').innerHTML = `<div class="card gap"><h2>Alongside Delta Lake: The Definitive Guide</h2>
-    <div class="sub">Read the matching material, do the exercise, then explain it without notes. Book setup: books/delta_lake_definitive_guide/README.md</div></div>`
-    + DATA.lakehouse.map((s, i) => `<div class="card gap ${s === next ? 'hero' : ''}"><div class="hero-top"><b>${i + 1}. ${esc(s.title)}</b>${check(s)}</div>
-        <div>${esc(s.do)}</div><div class="sub">Read: ${esc(s.book)}</div></div>`).join('');
   for (const group of ['prompts', 'exercises']) {
     $(group).innerHTML = DATA[group].map(p => `<details class="card gap"><summary>${esc(p.title)} ${p.done ? '✓' : ''}</summary>
       <div class="md">${md(p.question)}</div>
@@ -224,6 +219,8 @@ document.addEventListener('change', async e => {
   renderLists();
 });
 
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['prompts', 'exercises', 'designer'].includes(t)) showTab(t); });
+
 (async () => {
   DATA = await get('/api/build');
   $('exercise').innerHTML = DATA.exercises.map(e => option(e.id, '', e.title)).join('') + option('free', '', 'Free design');
@@ -231,5 +228,5 @@ document.addEventListener('change', async e => {
   renderLists();
   await load();
   const tab = location.hash.slice(1);
-  if (['lakehouse', 'prompts', 'exercises', 'designer'].includes(tab)) showTab(tab);
+  if (['prompts', 'exercises', 'designer'].includes(tab)) showTab(tab);
 })();

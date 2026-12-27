@@ -1,12 +1,262 @@
 [
- {"id": "lake-01", "title": "Set up the book image and run the Chapter 2 quickstart", "do": "books/delta_lake_definitive_guide/README.md", "book": "Installing Delta Lake"},
- {"id": "lake-02", "title": "Table operations and the transaction log", "do": "ex01_delta_basics.py; read the _delta_log files", "book": "the chapter on essential operations (create, update, delete, merge)"},
- {"id": "lake-03", "title": "Maintenance: compaction, history, vacuum", "do": "04_spark_mastery lab 09, then repeat on your own table", "book": "the material on table maintenance"},
- {"id": "lake-04", "title": "Streaming: checkpoints and watermarks", "do": "ex02_stream_checkpoint.py and ex03_watermark_late_data.py", "book": "the material on streaming"},
- {"id": "lake-05", "title": "Deduplication and safe upserts", "do": "ex04_dedup_null_bug.py: fix it before reading the fix", "book": "the material on MERGE"},
- {"id": "lake-06", "title": "Full refresh without duplicating data", "do": "ex05_full_refresh.py and ex06_zoh_interval_join.py", "book": "change data feed and streaming sources"},
- {"id": "lake-07", "title": "File layout and performance", "do": "ex07_skipping_and_spill.py, with 04_spark_mastery lessons 06 and 07", "book": "the material on performance tuning"},
- {"id": "lake-08", "title": "Medallion architecture end to end", "do": "ex08_medallion_lifecycle.py", "book": "the material on lakehouse architecture"},
- {"id": "lake-09", "title": "Object storage and a catalog", "do": "stage2_minio and stage3_unity_catalog", "book": "the material on object stores and catalogs"},
- {"id": "lake-10", "title": "Portfolio project", "do": "Your own pipeline: ingestion, bronze/silver/gold, tests, README with a diagram and one postmortem", "book": "use the book as reference"}
+ {
+  "id": "lake-01",
+  "title": "What a Delta table actually is",
+  "why": "A Delta table is just a folder. Today you open the folder and see it for yourself. You can skip Chapter 2 (installing): your cluster already has Delta.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 27,
+    "text": "Read Chapter 1, from the start up to where 'Delta Kernel' begins (about 17 pages). Focus on 'Anatomy of a Delta Lake Table' and 'Delta Transaction Protocol'."
+   },
+   {
+    "type": "walk",
+    "text": "Do buttons 1 to 4 (create, append, update, delete). After each one, look at which files are new and which were removed."
+   },
+   {
+    "type": "file",
+    "path": "walk/customers/_delta_log/00000000000000000000.json",
+    "text": "This is the raw log entry from button 1. Find the 'metaData' line (the schema) and the 'add' lines (the data files)."
+   },
+   {
+    "type": "file",
+    "path": "walk/customers/_delta_log/00000000000000000002.json",
+    "text": "This is the raw log entry from button 3. Find the 'remove' lines and the 'add' lines."
+   },
+   {
+    "type": "answer",
+    "text": "In your own words: what turns a folder of Parquet files into a Delta table?",
+    "answer": "The _delta_log folder: an ordered series of commit files recording which Parquet files were added and removed (plus schema and settings). Readers replay the log to learn which files make up the table right now. Listing the folder alone would give wrong answers, because removed files are still there."
+   },
+   {
+    "type": "answer",
+    "text": "The UPDATE changed only 5 rows. Why does the log remove whole files and add new ones?",
+    "answer": "Parquet files are never edited in place. Delta rewrites each file that holds a matching row (copy-on-write): the log adds the new file and marks the old one removed. The old file stays on disk. Deletion vectors avoid the rewrite by recording which rows are gone in a small side file."
+   }
+  ]
+ },
+ {
+  "id": "lake-02",
+  "title": "Create, read, update, delete, merge",
+  "why": "The everyday operations, plus time travel.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 65,
+    "text": "Read Chapter 3 (about 18 pages). You do not need to type the examples."
+   },
+   {
+    "type": "walk",
+    "text": "Do buttons 5 to 8: merge, tiny writes, compact, time travel."
+   },
+   {
+    "type": "answer",
+    "text": "Version 1 had 20 rows. How can Delta still show it after you deleted rows?",
+    "answer": "DELETE did not erase the old files; it only marked them removed in a newer commit. Reading version 1 replays the log up to commit 1, which still points at the old files. After VACUUM removes them, that version can no longer be read."
+   },
+   {
+    "type": "answer",
+    "text": "MERGE fails if two source rows match the same target row. What do you do about it?",
+    "answer": "Deduplicate the source to one row per key before merging (pick the winner deliberately, for example the latest timestamp). Otherwise Delta cannot know which row should win."
+   }
+  ]
+ },
+ {
+  "id": "lake-03",
+  "title": "Maintenance: small files, checkpoints, VACUUM",
+  "why": "Why tables get slow, and what OPTIMIZE and VACUUM really do.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 115,
+    "text": "Read Chapter 5 (about 24 pages)."
+   },
+   {
+    "type": "walk",
+    "text": "Do button 9 (VACUUM) and see which files disappear."
+   },
+   {
+    "type": "run",
+    "script": "ex01_delta_basics.py",
+    "text": "Run this to build a table with enough history to have a checkpoint. No need to read the output."
+   },
+   {
+    "type": "file",
+    "path": "ex01/customers/_delta_log/_last_checkpoint",
+    "text": "This tiny file points readers at the newest checkpoint."
+   },
+   {
+    "type": "answer",
+    "text": "Right after OPTIMIZE, can you still time travel to version 2? Why?",
+    "answer": "Yes. OPTIMIZE writes new compacted files and marks the small ones removed, but does not delete them. Time travel breaks only after VACUUM deletes them, once they are older than the retention window (7 days by default)."
+   },
+   {
+    "type": "answer",
+    "text": "A table has thousands of commits. How does a reader avoid replaying all of them?",
+    "answer": "Delta periodically writes a checkpoint Parquet file summarising the table state, and _last_checkpoint names the newest one. A reader loads it and replays only the JSON commits after it."
+   }
+  ]
+ },
+ {
+  "id": "lake-04",
+  "title": "Streaming: checkpoints and late data",
+  "why": "Where a stream remembers its place, and how late events disappear without an error.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 165,
+    "text": "Read Chapter 7 up to 'Advanced Usage with Apache Spark' (about 17 pages)."
+   },
+   {
+    "type": "run",
+    "script": "ex02_stream_checkpoint.py",
+    "text": "Run the checkpoint exercise. Watch what happens when the source table is updated."
+   },
+   {
+    "type": "run",
+    "script": "ex03_watermark_late_data.py",
+    "text": "Run the watermark exercise. Compare the stream's count with the true count."
+   },
+   {
+    "type": "answer",
+    "text": "What does a stream keep in its checkpoint folder, and why does that matter after a crash?",
+    "answer": "offsets/ records what each batch plans to read (written before processing) and commits/ records that it finished, plus state for stateful operations. On restart the stream redoes an unfinished batch and continues after the last committed one."
+   },
+   {
+    "type": "answer",
+    "text": "Why was the late event dropped, and who tells you?",
+    "answer": "Its event time was older than the watermark (newest event time seen minus the allowed lateness). Nobody tells you: there is no error. More lateness means fewer drops but more state and slower results."
+   }
+  ]
+ },
+ {
+  "id": "lake-05",
+  "title": "Deduplication and safe upserts",
+  "why": "A real bug: one NULL copy throws away a whole group of good rows.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 79,
+    "text": "Re-read the 'Merge' section of Chapter 3."
+   },
+   {
+    "type": "run",
+    "script": "ex04_dedup_null_bug.py",
+    "text": "Before clicking Run, open the file in 05_lakehouse/stage1_cluster/work and guess what is wrong with dedup_buggy. Then run it."
+   },
+   {
+    "type": "answer",
+    "text": "When should a duplicate group be dropped?",
+    "answer": "Only when every copy is NULL. The buggy version drops the group if any copy is NULL, losing the good copies that agree."
+   }
+  ]
+ },
+ {
+  "id": "lake-06",
+  "title": "Reprocessing without doubling your data",
+  "why": "Full refresh done wrong writes every row twice.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 190,
+    "text": "Read 'Change Data Feed' in Chapter 7 (about 7 pages)."
+   },
+   {
+    "type": "run",
+    "script": "ex05_full_refresh.py",
+    "text": "Run it and compare the row counts of the three approaches."
+   },
+   {
+    "type": "run",
+    "script": "ex06_zoh_interval_join.py",
+    "text": "Run the interval join exercise."
+   },
+   {
+    "type": "answer",
+    "text": "What are the two halves of a correct full refresh?",
+    "answer": "Truncate the target AND reset the checkpoint. Resetting only the checkpoint re-reads all history into a table that already has it."
+   },
+   {
+    "type": "answer",
+    "text": "Why did the strict < > join lose a row?",
+    "answer": "A zero-duration stage sitting exactly on a reading boundary overlaps nothing under strict comparisons. Inclusive <= >= matches it."
+   }
+  ]
+ },
+ {
+  "id": "lake-07",
+  "title": "Making queries fast",
+  "why": "File skipping, clustering and spill.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 239,
+    "text": "Read Chapter 10 (about 29 pages)."
+   },
+   {
+    "type": "run",
+    "script": "ex07_skipping_and_spill.py",
+    "text": "Run it. Look for how many files each layout had to read, and the spill numbers."
+   },
+   {
+    "type": "answer",
+    "text": "Same data, same filter: why does one layout read 1 file and another 16?",
+    "answer": "Delta stores min and max values per file in the log. If rows are clustered on the filtered column, most files' ranges exclude the value and are skipped. If the values are scattered, every file might contain it."
+   }
+  ]
+ },
+ {
+  "id": "lake-08",
+  "title": "Medallion architecture end to end",
+  "why": "Raw data in, business numbers out.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 213,
+    "text": "Read Chapter 9 (about 25 pages)."
+   },
+   {
+    "type": "run",
+    "script": "ex08_medallion_lifecycle.py",
+    "text": "Run the whole pipeline: landing, bronze, silver, gold."
+   },
+   {
+    "type": "answer",
+    "text": "One sentence each: what is bronze, silver and gold for?",
+    "answer": "Bronze keeps raw data plus ingestion details so you can replay it. Silver is cleaned, typed and deduplicated. Gold is aggregated for the people or dashboards that consume it."
+   }
+  ]
+ },
+ {
+  "id": "lake-09",
+  "title": "Object storage and a catalog",
+  "why": "This one needs a terminal. Ask Claude to walk through it with you.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 289,
+    "text": "Read the start of Chapter 12, 'Lakehouse Governance' (about 12 pages)."
+   },
+   {
+    "type": "do",
+    "text": "Open 05_lakehouse/README.md and bring up stages 2 (MinIO) and 3 (Unity Catalog) using the command under Quick start."
+   }
+  ]
+ },
+ {
+  "id": "lake-10",
+  "title": "Your portfolio project",
+  "why": "Put it together in your own pipeline.",
+  "tasks": [
+   {
+    "type": "read",
+    "page": 269,
+    "text": "Read Chapter 11, 'Successful Design Patterns'."
+   },
+   {
+    "type": "do",
+    "text": "Open CAPSTONE.md in the project folder: one end-to-end pipeline on real data using data modeling, Delta, Spark, tuning and orchestration."
+   }
+  ]
+ }
 ]

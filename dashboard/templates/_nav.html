@@ -1,0 +1,18 @@
+<nav class="side">
+  <a class="brand" href="/">DE Master<br>Roadmap</a>
+  <a href="/" data-nav="start">Start here</a>
+  <div>Learn</div>
+  <a href="/learn/delta" data-nav="delta">Delta Lake</a>
+  <a href="/walk" data-nav="walk">Watch a table change</a>
+  <a href="/learn/spark" data-nav="spark">Spark deep dive</a>
+  <div>Practice</div>
+  <a href="/code" data-nav="code">Code problems</a>
+  <a href="/build#exercises" data-nav="exercises">Data modeling</a>
+  <a href="/build#prompts" data-nav="prompts">Pipeline design</a>
+  <div>Other</div>
+  <a href="/logs" data-nav="logs">Logs</a>
+  <span>Profile: <b>{{ profile }}</b></span>
+</nav>
+<script>(() => { const mark = () => { const p = location.pathname, here = p === '/' ? 'start' : p.startsWith('/learn/') ? p.split('/')[2] : p === '/build' ? (location.hash === '#prompts' ? 'prompts' : 'exercises') : p.slice(1);
+  document.querySelectorAll('.side a[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === here)); };
+  mark(); addEventListener('hashchange', mark); addEventListener('click', () => setTimeout(mark)); })();</script>

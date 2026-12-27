@@ -9,14 +9,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
+{% include "_nav.html" %}
 <div class="wrap">
 <div id="dash">
   <header>
-    <div><h1>DE Master Roadmap</h1><div class="sub" id="meta">loading…</div></div>
+    <div><h1>Code problems</h1><div class="sub" id="meta">loading…</div></div>
     <div class="btns">
-      <span class="sub" style="align-self:center;margin-right:6px" title="Change it by restarting: python start.py">Profile: <b>{{ profile }}</b></span>
-      <a href="/build" style="align-self:center;margin-right:10px">Build</a>
-      <a href="/logs" class="sub" style="align-self:center;margin-right:6px" title="What the dashboard did, and every test run">Logs</a>
       <button id="refresh" title="Re-runs all DSA files and the SQL grader (fast)">Refresh DSA + SQL</button>
       <button id="refreshSpark" class="ghost" title="Also runs the PySpark files inside Docker (needs the cluster up; ~2 min)">+ PySpark (Docker)</button>
     </div>
@@ -24,7 +22,6 @@
   <div class="note" id="note"></div>
 
   <div class="grid kpis" id="kpis"></div>
-  <div class="card gap" id="buildNext" hidden></div>
 
   <div class="cols">
     <div class="stack">
@@ -190,20 +187,8 @@ function listCard(el, rows, cols, empty) {
   $(el).innerHTML = rows.length ? `<table><tbody>${rows.map(cols).join('')}</tbody></table>` : `<div class="empty">${empty}</div>`;
 }
 
-function renderBuildNext(reached) {
-  fetch('/api/build').then(r => r.json()).then(b => {
-    const step = b.lakehouse.find(s => !s.done), prompt = b.prompts.find(p => !p.done), model = b.exercises.find(e => !e.done);
-    const items = [step && `<a href="/build#lakehouse">Lakehouse: ${esc(step.title)}</a>`, prompt && `<a href="/build#prompts">Design: ${esc(prompt.title)}</a>`,
-                   model && `<a href="/build#exercises">Model: ${esc(model.title)}</a>`].filter(Boolean);
-    $('buildNext').hidden = !items.length;
-    $('buildNext').className = 'card gap' + (reached ? ' hero' : '');
-    $('buildNext').innerHTML = `<h2>${reached ? 'Daily problems done. Time to build' : 'Build next'}</h2><div class="build-links">${items.join('')}</div>`;
-  });
-}
-
 function render() {
   const d = DATA;
-  renderBuildNext(d.queue.new_today >= d.queue.new_goal);
   $('meta').textContent = d.last_run ? `last test run ${fmt(d.last_run)} · tracking since ${fmt(d.log_started)}` + (d.before_tracking ? ` · ${d.before_tracking} solved before tracking (no time recorded)` : '') : 'No runs logged yet — run any problem or press Refresh.';
   const k = [[`${d.solved}/${d.total}`, `solved overall (${pct(d.solved, d.total)}%)`], [`${d.dsa[0]}/${d.dsa[1]}`, 'DSA'], [`${d.sql[0]}/${d.sql[1]}`, 'SQL'], [`${d.pyspark[0]}/${d.pyspark[1]}`, 'PySpark'],
              [`${d.streak}d`, 'current streak'], [d.this_week, 'solved last 7 days']];

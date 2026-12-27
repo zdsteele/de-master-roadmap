@@ -57,7 +57,7 @@ try:
 except Exception as e:
     print("  refused as expected:", str(e).splitlines()[0][:200])
 print("""
-  QUESTIONS TO ANSWER (write the answers in notes.md):
+  QUESTIONS TO THINK ABOUT:
   a) After OPTIMIZE, can you still time-travel to version 2?  Why?  After a real VACUUM past retention?
   b) Why did UPDATE of 5 rows rewrite whole files?   What would deletion vectors change?
   c) Where does Delta find 'the latest version' without listing every JSON?  (look for _last_checkpoint / *.checkpoint.parquet)

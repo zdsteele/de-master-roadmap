@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dash-token" content="{{ token }}">
+<title>DE Master Roadmap</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson" id="main" data-view="{{ view }}" data-track="{{ track }}">Loading…</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="{{ url_for('static', filename='learn.js') }}"></script>
+</body>
+</html>

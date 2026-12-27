@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 dist/
 05_lakehouse/stage1_cluster/data/
+# copyrighted book, your own copy only
+books/**/*.pdf

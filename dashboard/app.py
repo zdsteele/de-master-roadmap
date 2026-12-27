@@ -20,6 +20,7 @@ from werkzeug.exceptions import HTTPException
 import applog
 import build
 import config as C
+import learn
 import metrics
 import problems
 import runner
@@ -48,6 +49,7 @@ def _guard():
 
 
 app.register_blueprint(build.bp)
+app.register_blueprint(learn.bp)
 
 
 def _problem(key):
@@ -71,7 +73,7 @@ def _crash(e):
 
 
 # ---------------------------------------------------------------- dashboard
-@app.get("/")
+@app.get("/code")
 def index():
     return render_template("index.html", profile=C.PROFILE, token=TOKEN)
 
