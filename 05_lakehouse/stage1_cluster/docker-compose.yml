@@ -43,6 +43,15 @@ services:
     hostname: spark-worker-3
     ports: ["8083:8081"]
 
+  # The Spark UI for runs that already finished: http://localhost:18080  (this computer only)
+  spark-history:
+    <<: *spark
+    container_name: spark-history
+    command: bash -c "mkdir -p /data/spark-events && /opt/spark/bin/spark-class org.apache.spark.deploy.history.HistoryServer"
+    environment:
+      SPARK_HISTORY_OPTS: "-Dspark.history.fs.logDirectory=file:/data/spark-events -Dspark.history.fs.update.interval=3s"
+    ports: ["127.0.0.1:18080:18080"]
+
   # Separate exercise: Spark Connect (gRPC :15002). Start with:  docker compose --profile connect up -d spark-connect
   spark-connect:
     <<: *spark

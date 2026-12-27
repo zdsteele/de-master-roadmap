@@ -28,7 +28,10 @@ To give the project to someone else: `python tools/package.py` writes `dist/de-p
 
 After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project on real data.
 
+**Spark tuning** (side menu) runs seven slow jobs on the local cluster, one change at a time, and compares the results (`05_lakehouse/tuning.json`, `stage1_cluster/work/tuning.py`).
+
 ## Planned
+- **Data engineering for multimodal AI:** placeholder plan in [09_multimodal_ai](09_multimodal_ai/README.md).
 - **An orchestration part:** guided lessons like the Delta and SQL ones (scheduling, dependencies, retries, backfills), building on the unrun Dagster and Airflow files in `05_lakehouse/stage6_orchestration/`.
 
 ## What is here

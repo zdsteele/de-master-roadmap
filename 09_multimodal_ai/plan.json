@@ -1,0 +1,86 @@
+[
+ {
+  "id": "multi-01",
+  "title": "Files that are not tables",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** Where images, audio, video and documents live (object storage) and the table that catalogs them: path, type, size, checksum.\n\n**Build:** Load a folder of public sample images and build a Delta catalog table for it."
+   }
+  ]
+ },
+ {
+  "id": "multi-02",
+  "title": "Ingesting and cleaning media",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** Finding new files, spotting broken and duplicate ones, pulling out metadata, safe re-runs.\n\n**Build:** An incremental bronze to silver job over the image folder."
+   }
+  ]
+ },
+ {
+  "id": "multi-03",
+  "title": "Turning content into numbers (embeddings)",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** What an embedding is, running a model in batches, versioning it, what it costs.\n\n**Build:** Embed the images with a small local model and store the vectors."
+   }
+  ]
+ },
+ {
+  "id": "multi-04",
+  "title": "Vector search",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** Finding similar items, what a vector index does, freshness.\n\n**Build:** A 'find pictures like this one' query."
+   }
+  ]
+ },
+ {
+  "id": "multi-05",
+  "title": "Feature and training data pipelines",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** Point-in-time correct data, reproducible dataset versions, labels.\n\n**Build:** Build a versioned training set and rebuild it exactly."
+   }
+  ]
+ },
+ {
+  "id": "multi-06",
+  "title": "Scaling the pipeline",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** GPUs versus CPUs, batch size, skew from large files, restarting after failure.\n\n**Build:** Tune the embedding job and record before and after."
+   }
+  ]
+ },
+ {
+  "id": "multi-07",
+  "title": "Quality, safety and governance",
+  "why": "Planned. Not built yet.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Placeholder: what this step will cover.",
+    "body": "**Learn:** Sensitive content, deletion requests, lineage, monitoring drift.\n\n**Build:** Delete one person's data everywhere and prove it."
+   }
+  ]
+ }
+]

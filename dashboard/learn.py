@@ -1,6 +1,7 @@
 """Start here + guided lessons: one step at a time, with the book page, a Run button and questions."""
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -20,9 +21,17 @@ BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
 ANSWERS = C.PROGRESS / "answers.json"
-TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive"}
+TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive", "tuning": "Spark tuning", "multimodal": "Multimodal AI (planned)"}
 NOISE = re.compile(r" (INFO|WARN) |^WARNING|log4j|SLF4J|^Setting default|^Using Spark|^To adjust logging|^\[Stage")
+WALK = os.environ.get("DASH_WALK_DIR", "walk")        # the practice table's folder under data/ (tests use another one)
+EVENTS = C.CLUSTER / "data" / "spark-events"       # what the history server reads
 _running = threading.Lock()       # one Spark job at a time: they share port 4040 and the practice data folder
+
+
+LOOK = {'01': 'Jobs tab: click the job. Count the stages and the tasks in each.', '02': 'Executors tab: find the memory column and see how little each process has.', '03': 'Stages tab: compare the number of tasks, and the Shuffle Read and Shuffle Write columns.', '04': "SQL / DataFrame tab: click a query and read the boxes from top to bottom. 'Exchange' means a shuffle.", '05': 'SQL / DataFrame tab: find the join box. Its name tells you the join type (BroadcastHashJoin or SortMergeJoin).', '06': 'Stages tab: open the slowest stage. In Summary Metrics compare the Median and Max columns.', '07': "Stages tab: look for 'Spill' columns. Storage tab is empty once the run has finished.", '08': 'SQL / DataFrame tab: a box named BatchEvalPython is rows visiting Python.', '09': "SQL / DataFrame tab: click a query and find 'number of files read' on the scan box.", '10': 'SQL / DataFrame tab: each micro-batch of the stream is its own query.'}
+
+
+LAB_TAB = {'01': 'jobs/', '02': 'executors/', '03': 'stages/', '04': 'SQL/', '05': 'SQL/', '06': 'stages/', '07': 'stages/', '08': 'SQL/', '09': 'SQL/', '10': 'SQL/'}
 
 
 def _spark_steps():
@@ -33,7 +42,7 @@ def _spark_steps():
         tasks = [{"type": "lesson", "text": "Read the lesson below.", "body": text.partition("\n")[2]}]
         if lab:
             tasks += [{"type": "answer", "text": "Before running anything: what do you think the lab will print?"},
-                      {"type": "run", "script": lab.name, "text": "Click Run, then compare with your guess."}]
+                      {"type": "run", "script": lab.name, "text": "Click Run, then compare with your guess.", "look": LOOK.get(number, ""), "tab": LAB_TAB.get(number, "stages/")}]
         tasks.append({"type": "answer", "text": "Answer the questions at the end of the lesson, without looking. Then ask Claude to check them."})
         steps.append({"id": f"spark-{number}", "title": text.partition("\n")[0].split("\u2014")[-1].strip("# "), "why": "", "tasks": tasks})
     return steps
@@ -64,17 +73,45 @@ def _model_steps():
     return steps
 
 
+def _ui_links():
+    return build._read_json(C.PROGRESS / "spark_ui.json", {})
+
+
+def _remember_ui(key, result):
+    """Keep the Spark UI link of a run, so it is still on the page after a refresh."""
+    if result.get("ui"):
+        build._write_json(C.PROGRESS / "spark_ui.json", {**_ui_links(), key: result["ui"][-1]})
+
+
+def _tuning_results():
+    return build._read_json(C.CLUSTER / "data" / "tuning" / "results.json", {})
+
+
+def _tuning_steps():
+    steps, results = build._read_json(C.ROOT / "05_lakehouse" / "tuning.json", []), _tuning_results()
+    for step in steps:
+        for task in step["tasks"]:
+            if task["type"] == "tune":
+                task["results"] = results.get(task["case"], {})
+    return steps
+
+
 def steps_of(track):
     """A track's steps, each task tagged with a stable id and your saved tick and answer."""
     if track not in TRACKS:
         abort(404, description="Unknown track.")
-    steps = {"delta": lambda: build._read_json(build.PATH, []), "spark": _spark_steps, "sql": _sql_steps, "model": _model_steps}[track]()
+    steps = {"delta": lambda: build._read_json(build.PATH, []), "spark": _spark_steps, "sql": _sql_steps, "model": _model_steps, "tuning": _tuning_steps,
+             "multimodal": lambda: build._read_json(C.ROOT / "09_multimodal_ai" / "plan.json", [])}[track]()
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
     for step in steps:
         for n, task in enumerate(step["tasks"], 1):
             task["id"] = f"{step['id']}:{n}"
             task["done"] = done.get(task["id"], task.get("passed", False))
             task["mine"] = answers.get(task["id"], "")
+            if task["type"] == "tune":
+                task["ui"] = {o["id"]: _ui_links().get(f"{task['id']}:{o['id']}", "") for o in task["options"]}
+            elif task["type"] == "run":
+                task["ui"] = _ui_links().get(task["id"], "")
         step["done"] = all(t["done"] for t in step["tasks"])
     return steps
 
@@ -144,6 +181,18 @@ def api_save():
     return jsonify(ok=True)
 
 
+@bp.post("/api/learn/tune")
+def api_tune():
+    body = request.get_json(force=True)
+    _, task = _task(str(body.get("id", "")), "tune")
+    option = body.get("option")
+    if option not in [o["id"] for o in task["options"]]:
+        abort(404, description="Unknown option.")
+    result = _spark("/opt/work/tuning.py", "spark://spark-master:7077", task["case"], option, workers=True)
+    _remember_ui(f"{task['id']}:{option}", result)
+    return jsonify({**result, "results": _tuning_results().get(task["case"], {})})
+
+
 @bp.post("/api/learn/reset")
 def api_reset():
     """Start one lesson step from scratch: untick its tasks and clear the answers you typed for it."""
@@ -153,13 +202,16 @@ def api_reset():
         abort(404, description="Unknown step.")
     for path in (build.CHECKS, ANSWERS):
         build._write_json(path, {k: v for k, v in build._read_json(path, {}).items() if k not in ids})
+    cases = [t["case"] for s in steps_of("tuning") if s["id"] == step_id for t in s["tasks"] if t["type"] == "tune"]
+    if cases:
+        build._write_json(C.CLUSTER / "data" / "tuning" / "results.json", {k: v for k, v in _tuning_results().items() if k not in cases})
     return jsonify(ok=True)
 
 
 @bp.get("/api/learn/file")
 def api_file():
     _, task = _task(request.args.get("id", ""), "file")
-    path = C.CLUSTER / "data" / task["path"]
+    path = C.CLUSTER / "data" / task["path"].replace("walk/", f"{WALK}/", 1)
     if not path.is_file():
         return jsonify(error="That file does not exist yet. Do the Run task above first.")
     lines = []
@@ -176,10 +228,13 @@ def _spark(script, master, *args, workers=False):
     if not _running.acquire(blocking=False):
         return {"error": "Another exercise is still running. Wait for it to finish."}
     try:
-        nodes = ["spark-master"] + (["spark-worker-1", "spark-worker-2", "spark-worker-3"] if workers else [])
+        nodes = ["spark-master", "spark-history"] + (["spark-worker-1", "spark-worker-2", "spark-worker-3"] if workers else [])
+        EVENTS.mkdir(parents=True, exist_ok=True)
+        before = set(os.listdir(EVENTS))
         for command, limit in ((["docker", "compose", "up", "-d", *nodes], 600),
                                (["docker", "compose", "exec", "-T", "spark-master", "/opt/spark/bin/spark-submit", "--master", master,
-                                 "--conf", "spark.driver.host=spark-master", script, *args], 900)):
+                                 "--conf", "spark.driver.host=spark-master", "--conf", "spark.eventLog.enabled=true",
+                                 "--conf", "spark.eventLog.dir=file:/data/spark-events", script, *args], 900)):
             result = subprocess.run(command, cwd=C.CLUSTER, capture_output=True, encoding="utf-8", errors="replace", timeout=limit)
             if result.returncode:
                 break
@@ -191,26 +246,30 @@ def _spark(script, master, *args, workers=False):
         _running.release()
     output = "\n".join(l for l in (result.stdout + result.stderr).splitlines() if not NOISE.search(l)).strip()
     log.info("lesson run %s %s -> exit %s", script.rsplit("/", 1)[-1], " ".join(args), result.returncode)
-    return {"ok": result.returncode == 0, "output": output[-30000:]}
+    apps = sorted(n.replace("eventlog_v2_", "").split(".")[0] for n in set(os.listdir(EVENTS)) - before)
+    return {"ok": result.returncode == 0, "output": output[-30000:], "ui": [f"http://localhost:18080/history/{a}/" for a in apps]}
 
 
 @bp.post("/api/learn/run")
 def api_run():
     track, task = _task(str(request.get_json(force=True).get("id", "")), "run")
     if track == "delta":
-        return jsonify(_spark(f"/opt/work/{task['script']}", "spark://spark-master:7077", workers=True))
-    return jsonify(_spark(f"/opt/spark_mastery/labs/{task['script']}", "local[2]"))
+        result = _spark(f"/opt/work/{task['script']}", "spark://spark-master:7077", workers=True)
+    else:
+        result = _spark(f"/opt/spark_mastery/labs/{task['script']}", "local[2]")
+    _remember_ui(task["id"], result)
+    return jsonify(result)
 
 
 # ---------------------------------------------------------------- watch a table change, one operation at a time
 def _history():
-    return build._read_json(C.CLUSTER / "data" / "walk" / "history.json", [])
+    return build._read_json(C.CLUSTER / "data" / WALK / "history.json", [])
 
 
 def _schema():
     """[{name, type, nullable}] from the metaData entry Delta wrote in the log when the table was created."""
     try:
-        for line in (C.CLUSTER / "data" / "walk" / "customers" / "_delta_log" / f"{0:020d}.json").read_text(encoding="utf-8").splitlines():
+        for line in (C.CLUSTER / "data" / WALK / "customers" / "_delta_log" / f"{0:020d}.json").read_text(encoding="utf-8").splitlines():
             entry = json.loads(line)
             if "metaData" in entry:
                 return json.loads(entry["metaData"]["schemaString"])["fields"]
@@ -219,9 +278,24 @@ def _schema():
     return []
 
 
+def _walk_code():
+    """The real PySpark in walk.py: the shared helpers, and the block each button runs."""
+    text = (C.CLUSTER / "work" / "walk.py").read_text(encoding="utf-8")
+    helpers = text[text.index("def rows("):text.index('answer = ""')].strip()
+    steps = []
+    for block in re.findall(r"^(?:el)?if step == \d:\n((?:[ ]{4}.*\n|\n)+)", text[text.index('answer = ""'):], re.M):
+        steps.append("\n".join(line[4:] for line in block.rstrip().splitlines()))
+    return {"helpers": helpers, "steps": [s for s in steps]}
+
+
+def _walk_ui():
+    links = _ui_links()
+    return {str(n): links.get(f"walk:{n}", "") for n in range(1, 10)}
+
+
 def _log_files():
     """The real file names in the practice table's _delta_log folder (the hidden .crc checksum files are left out)."""
-    folder = C.CLUSTER / "data" / "walk" / "customers" / "_delta_log"
+    folder = C.CLUSTER / "data" / WALK / "customers" / "_delta_log"
     return sorted(p.name for p in folder.glob("*") if p.is_file() and not p.name.startswith(".")) if folder.is_dir() else []
 
 
@@ -232,7 +306,7 @@ def walk():
 
 @bp.get("/api/learn/walk")
 def api_walk():
-    return jsonify(history=_history(), schema=_schema(), log_files=_log_files())
+    return jsonify(history=_history(), schema=_schema(), log_files=_log_files(), code=_walk_code(), ui=_walk_ui())
 
 
 @bp.post("/api/learn/walk")
@@ -240,17 +314,18 @@ def api_walk_step():
     step = request.get_json(force=True).get("step")
     if step not in range(1, 10):
         abort(404, description="Unknown step.")
-    result = _spark("/opt/work/walk.py", "local[2]", str(step))
-    return jsonify({**result, "history": _history(), "schema": _schema(), "log_files": _log_files()})
+    result = _spark("/opt/work/walk.py", "local[2]", str(step), WALK)
+    _remember_ui(f"walk:{step}", result)
+    return jsonify({**result, "history": _history(), "schema": _schema(), "log_files": _log_files(), "ui": _walk_ui()})
 
 
 @bp.post("/api/learn/walk/reset")
 def api_walk_reset():
-    """Delete the practice table and its history. Only ever removes data/walk, which the walkthrough itself creates."""
+    """Delete the practice table and its history. Only ever removes the walkthrough folder, which the walkthrough itself creates."""
     if not _running.acquire(blocking=False):
         return jsonify(error="A step is still running. Wait for it to finish.")
     try:
-        shutil.rmtree(C.CLUSTER / "data" / "walk", ignore_errors=True)
+        shutil.rmtree(C.CLUSTER / "data" / WALK, ignore_errors=True)
     finally:
         _running.release()
     left = _history()

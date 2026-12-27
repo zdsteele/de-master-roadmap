@@ -1,0 +1,377 @@
+[
+ {
+  "id": "tune-01",
+  "title": "Skew: one worker does everything",
+  "why": "One value has most of the rows.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "You join **6 million orders** to their customers. **4 in every 5 orders belong to customer 0.**\n\nTo join, Spark moves all rows with the same customer to the same **task** (one piece of work, done by one core). So one task gets almost everything while the others finish and wait.\n\n**Salting** splits the big customer into 12 pretend customers. **AQE** (adaptive query execution) is Spark noticing the big piece while it runs and splitting it for you."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: how many times more rows will the busiest task get than a typical one?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at 'busiest task' against 'typical task'.",
+    "case": "skew",
+    "options": [
+     {
+      "id": "plain",
+      "label": "No help",
+      "change": "join on customer"
+     },
+     {
+      "id": "aqe",
+      "label": "Let Spark fix it (AQE)",
+      "change": "spark.sql.adaptive.skewJoin.enabled = true"
+     },
+     {
+      "id": "salt",
+      "label": "Salt the key yourself",
+      "change": "join on (customer, salt), salt = id % 12"
+     }
+    ],
+    "look": "You land on Stages. Click the blue description of the stage with the longest Duration. Find 'Summary Metrics' and the row 'Shuffle Read Size / Records'. Compare Median with Max: Max is the overloaded task. Then open the AQE version and compare.",
+    "tab": "stages/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "Why does adding more workers not fix skew?",
+    "choices": [
+     "The one huge key still goes to a single task",
+     "Workers cannot run joins",
+     "Skew only happens on one machine"
+    ],
+    "right": 0,
+    "why": "A task runs on one core. More cores do not split it."
+   }
+  ]
+ },
+ {
+  "id": "tune-02",
+  "title": "Shuffle partitions: how many pieces",
+  "why": "Too few pieces are too big. Too many are all overhead.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "A **shuffle** is Spark moving rows between workers so that matching rows end up together. `spark.sql.shuffle.partitions` says how many pieces it cuts that data into. The default is 200.\n\nYour cluster has **3 cores**, so it works on 3 pieces at a time."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: which will be fastest: 1, 6, 48 or 1000 pieces?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at time, number of tasks and spill.",
+    "case": "partitions",
+    "options": [
+     {
+      "id": "1",
+      "label": "1 piece",
+      "change": "shuffle.partitions = 1"
+     },
+     {
+      "id": "6",
+      "label": "6 pieces",
+      "change": "shuffle.partitions = 6"
+     },
+     {
+      "id": "48",
+      "label": "48 pieces",
+      "change": "shuffle.partitions = 48"
+     },
+     {
+      "id": "1000",
+      "label": "1000 pieces",
+      "change": "shuffle.partitions = 1000"
+     }
+    ],
+    "look": "You land on Stages. Look at the 'Tasks' column for the last stage: 1 versus 1000. Open the 1000 version's last stage and see how tiny each task's Duration is.",
+    "tab": "stages/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "What goes wrong with far too many partitions?",
+    "choices": [
+     "Spark spends its time starting tiny tasks",
+     "The data gets deleted",
+     "Only one worker is used"
+    ],
+    "right": 0,
+    "why": "Every task has a fixed cost to schedule and start."
+   }
+  ]
+ },
+ {
+  "id": "tune-03",
+  "title": "Spill: when memory runs out",
+  "why": "A piece that does not fit in memory goes to disk and back.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "You sort **10 million rows**. Each worker's Spark process has about 768 MB of memory. If one piece is too big to sort in memory, Spark writes parts to disk and reads them back. That is **spill**."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: which number of pieces will spill the most?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at 'spilled to disk'.",
+    "case": "spill",
+    "options": [
+     {
+      "id": "2",
+      "label": "2 big pieces",
+      "change": "repartition(2)"
+     },
+     {
+      "id": "12",
+      "label": "12 pieces",
+      "change": "repartition(12)"
+     },
+     {
+      "id": "48",
+      "label": "48 small pieces",
+      "change": "repartition(48)"
+     }
+    ],
+    "look": "You land on Stages. Click the blue description of the stage with the longest Duration. Near the top, look for 'Spill (Memory)' and 'Spill (Disk)'. Only the 2 pieces version has them.",
+    "tab": "stages/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "You see heavy spill. What do you try first?",
+    "choices": [
+     "Smaller pieces (more partitions)",
+     "Fewer partitions",
+     "Delete rows"
+    ],
+    "right": 0,
+    "why": "Smaller pieces fit in memory. More memory per core also works, and costs more."
+   }
+  ]
+ },
+ {
+  "id": "tune-04",
+  "title": "Joins: copy the small table",
+  "why": "Shuffling a big table to meet a tiny one is wasteful.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "You join **8 million rows** to a table of **1,000 rows**.\n\nBy default here, Spark shuffles **both** tables so matching rows meet. A **broadcast join** instead copies the small table to every worker, so the big table never moves."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: how much data will each version move between workers?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at 'moved between workers'.",
+    "case": "join",
+    "options": [
+     {
+      "id": "shuffle",
+      "label": "Shuffle both tables",
+      "change": "big.join(small)"
+     },
+     {
+      "id": "broadcast",
+      "label": "Copy the small table",
+      "change": "big.join(broadcast(small))"
+     }
+    ],
+    "look": "Click the query. The shuffle version shows two 'Exchange' boxes and 'SortMergeJoin'. The copy version shows 'BroadcastHashJoin'.",
+    "tab": "SQL/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "When is a broadcast join a bad idea?",
+    "choices": [
+     "When the 'small' table is too big to fit in every worker's memory",
+     "When the big table has many rows",
+     "When there are three workers"
+    ],
+    "right": 0,
+    "why": "Every executor holds a full copy."
+   }
+  ]
+ },
+ {
+  "id": "tune-05",
+  "title": "Small files",
+  "why": "Opening a thousand files costs more than reading them.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "The same **1 million rows**, saved two ways: as **1,000 tiny files** or as **12 files**. The first run of each also creates the files, which is not timed."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: will 1,000 files be slower, and by how much?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at time and number of tasks. The first run of each also creates the files, so it can take a couple of minutes.",
+    "case": "files",
+    "options": [
+     {
+      "id": "1000",
+      "label": "1,000 tiny files",
+      "change": "write 1000 files, then read"
+     },
+     {
+      "id": "12",
+      "label": "12 files",
+      "change": "write 12 files, then read"
+     }
+    ],
+    "look": "You land on Stages. Click the blue description of the stage with the longest Duration. In 'Summary Metrics', compare how long a task takes with how few records it reads.",
+    "tab": "stages/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "Which Delta command fixes a table full of small files?",
+    "choices": [
+     "OPTIMIZE",
+     "VACUUM",
+     "DESCRIBE"
+    ],
+    "right": 0,
+    "why": "OPTIMIZE combines them. VACUUM only deletes old files."
+   }
+  ]
+ },
+ {
+  "id": "tune-06",
+  "title": "Python functions are slow",
+  "why": "Rows have to leave Spark's engine to visit Python.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "Spark runs in Java. A **Python UDF** (your own Python function) makes each worker send rows to a Python process and get them back. A **built-in function** stays inside Spark.\n\nBoth versions here calculate `id * 2 + 1` on 6 million rows."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: how many times slower will your own Python function be?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at time.",
+    "case": "udf",
+    "options": [
+     {
+      "id": "python",
+      "label": "Your Python function",
+      "change": "udf(lambda x: x * 2 + 1)"
+     },
+     {
+      "id": "builtin",
+      "label": "Built-in maths",
+      "change": "col('id') * 2 + 1"
+     }
+    ],
+    "look": "Click the query. The Python version has a box called 'BatchEvalPython'. The built-in version does not.",
+    "tab": "SQL/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "What should you reach for first?",
+    "choices": [
+     "A built-in Spark function",
+     "A Python UDF",
+     "A loop over collect()"
+    ],
+    "right": 0,
+    "why": "Built-ins run inside the engine and Spark can optimise them."
+   }
+  ]
+ },
+ {
+  "id": "tune-07",
+  "title": "Cluster size: more cores",
+  "why": "More workers help only if the work can be split.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "What is going on.",
+    "body": "The same job, cut into **24 pieces**, run with 1, 2 and 3 cores. Each of your workers has 1 core.\n\nThe three workers share one computer, so this flatters you a little less and costs you nothing."
+   },
+   {
+    "type": "answer",
+    "text": "Before running anything, guess: with 3 cores, will it be exactly 3 times faster?"
+   },
+   {
+    "type": "tune",
+    "text": "Run each version, one at a time, and compare the rows. Look at time.",
+    "case": "cluster",
+    "options": [
+     {
+      "id": "1",
+      "label": "1 core",
+      "change": "spark.cores.max = 1"
+     },
+     {
+      "id": "2",
+      "label": "2 cores",
+      "change": "spark.cores.max = 2"
+     },
+     {
+      "id": "3",
+      "label": "3 cores",
+      "change": "spark.cores.max = 3"
+     }
+    ],
+    "look": "Count the executors listed that are not 'driver': that is how many workers helped.",
+    "tab": "executors/"
+   },
+   {
+    "type": "answer",
+    "text": "What did you see? Say which version won and why, in plain words."
+   },
+   {
+    "type": "quiz",
+    "text": "When does adding workers stop helping?",
+    "choices": [
+     "When there are fewer pieces of work than cores, or one piece dominates",
+     "Never",
+     "After two workers"
+    ],
+    "right": 0,
+    "why": "An idle core does nothing for you, and a cloud bill still counts it."
+   }
+  ]
+ }
+]

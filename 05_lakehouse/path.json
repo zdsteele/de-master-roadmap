@@ -78,7 +78,9 @@
    {
     "type": "run",
     "script": "ex01_delta_basics.py",
-    "text": "Run this to build a table with enough history to have a checkpoint. No need to read the output."
+    "text": "Run this to build a table with enough history to have a checkpoint. No need to read the output.",
+    "tab": "SQL/",
+    "look": "Each operation is a query here. Click one with MERGE or OPTIMIZE and read its boxes."
    },
    {
     "type": "file",
@@ -110,12 +112,16 @@
    {
     "type": "run",
     "script": "ex02_stream_checkpoint.py",
-    "text": "Run the checkpoint exercise. Watch what happens when the source table is updated."
+    "text": "Run the checkpoint exercise. Watch what happens when the source table is updated.",
+    "tab": "SQL/",
+    "look": "Find the streaming queries. Each micro-batch appears as its own entry."
    },
    {
     "type": "run",
     "script": "ex03_watermark_late_data.py",
-    "text": "Run the watermark exercise. Compare the stream's count with the true count."
+    "text": "Run the watermark exercise. Compare the stream's count with the true count.",
+    "tab": "SQL/",
+    "look": "Open a streaming query and find the box that keeps state (StateStoreSave)."
    },
    {
     "type": "answer",
@@ -142,7 +148,9 @@
    {
     "type": "run",
     "script": "ex04_dedup_null_bug.py",
-    "text": "Before clicking Run, open the file in 05_lakehouse/stage1_cluster/work and guess what is wrong with dedup_buggy. Then run it."
+    "text": "Before clicking Run, open the file in 05_lakehouse/stage1_cluster/work and guess what is wrong with dedup_buggy. Then run it.",
+    "tab": "SQL/",
+    "look": "Compare the queries for the two dedup versions. Look for the aggregate boxes."
    },
    {
     "type": "answer",
@@ -164,12 +172,16 @@
    {
     "type": "run",
     "script": "ex05_full_refresh.py",
-    "text": "Run it and compare the row counts of the three approaches."
+    "text": "Run it and compare the row counts of the three approaches.",
+    "tab": "SQL/",
+    "look": "Compare how many rows the incremental run and the full refresh read."
    },
    {
     "type": "run",
     "script": "ex06_zoh_interval_join.py",
-    "text": "Run the interval join exercise."
+    "text": "Run the interval join exercise.",
+    "tab": "SQL/",
+    "look": "Open the join query and find the join box and its row count."
    },
    {
     "type": "answer",
@@ -196,7 +208,9 @@
    {
     "type": "run",
     "script": "ex07_skipping_and_spill.py",
-    "text": "Run it. Look for how many files each layout had to read, and the spill numbers."
+    "text": "Run it. Look for how many files each layout had to read, and the spill numbers.",
+    "tab": "stages/",
+    "look": "Look for Spill columns, and in the SQL / DataFrame tab for 'number of files read'."
    },
    {
     "type": "answer",
@@ -218,7 +232,9 @@
    {
     "type": "run",
     "script": "ex08_medallion_lifecycle.py",
-    "text": "Run the whole pipeline: landing, bronze, silver, gold."
+    "text": "Run the whole pipeline: landing, bronze, silver, gold.",
+    "tab": "SQL/",
+    "look": "Follow the pipeline: one set of queries for bronze, then silver, then gold."
    },
    {
     "type": "answer",

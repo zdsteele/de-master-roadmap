@@ -1,6 +1,6 @@
 # Dashboard reference
 
-**Pages:** `/` Start here and `/learn/<delta|sql|model|spark>` (`learn.py`; lesson content in `05_lakehouse/path.json`, `02_sql/guide.json`, `07_data_modeling/guide.json` and `04_spark_mastery/*.md`), `/code` the problem dashboard described below, `/build` modeling and design.
+**Pages:** `/` Start here and `/learn/<delta|sql|model|spark|tuning|multimodal>` (`learn.py`; lesson content in `05_lakehouse/path.json`, `02_sql/guide.json`, `07_data_modeling/guide.json` and `04_spark_mastery/*.md`), `/code` the problem dashboard described below, `/build` modeling and design.
 Code layout: `app.py` (HTTP routes only) · `metrics.py` (per-problem facts, review schedule, totals) · `problems.py` (catalog + problem-source helpers) · `runner.py` (Run, Save and Refresh buttons) · `store.py` (the SQLite data layer: runs, ratings, flags, pins, attempts, backups) · `applog.py` (the app's own event log) · `config.py` (paths, constants). The only thing that edits a `01_dsa` file is the practice page's **Save to .py file** button, and only when you click it.
 Start it from the project root with `python start.py`; it listens on localhost only. Folder names below are relative to your profile.
 Tracks all 182 problems (128 DSA + 34 PySpark + 20 SQL) from a local log that the test harnesses AND `run_sql.py` write on every run

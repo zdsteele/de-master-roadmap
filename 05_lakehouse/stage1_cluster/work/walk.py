@@ -14,7 +14,7 @@ from pyspark.sql import functions as F
 
 from common import get_spark
 
-ROOT = "/data/walk"
+ROOT = "/data/" + (sys.argv[2] if len(sys.argv) > 2 else "walk")
 T = f"{ROOT}/customers"
 HISTORY = f"{ROOT}/history.json"
 
@@ -53,7 +53,11 @@ elif step == 4:
     spark.sql(f"DELETE FROM delta.`{T}` WHERE id >= 18")
 elif step == 5:
     updates = spark.createDataFrame([(3, "c3-renamed", "enterprise"), (100, "new100", "free")], "id long, name string, plan string")
-    DeltaTable.forPath(spark, T).alias("t").merge(updates.alias("s"), "t.id = s.id").whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
+    (DeltaTable.forPath(spark, T).alias("t")
+        .merge(updates.alias("s"), "t.id = s.id")
+        .whenMatchedUpdateAll()          # same id: change the row
+        .whenNotMatchedInsertAll()       # new id: add the row
+        .execute())
 elif step == 6:
     for i in (200, 201, 202):
         write(rows(i, i + 1, 1))
@@ -61,7 +65,8 @@ elif step == 7:
     spark.sql(f"OPTIMIZE delta.`{T}`")
 elif step == 8:
     old = read(1)
-    answer = f"Reading version 1: {old.count()} rows, {old.filter(chr(112) + 'lan = ' + repr('pro')).count()} on pro. The update never happened in this version."
+    pro = old.filter("plan = 'pro'").count()
+    answer = f"Reading version 1: {old.count()} rows, {pro} on pro. The update never happened in this version."
 elif step == 9:
     spark.sql(f"VACUUM delta.`{T}` RETAIN 0 HOURS")
     try:
