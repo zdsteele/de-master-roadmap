@@ -71,6 +71,19 @@ function tuneBody(task) {
     ${uiBox(task.options.filter(o => task.ui[o.id]).map(o => [o.label, task.ui[o.id], task.tab]), task.look)}`;
 }
 
+const DATA = '05_lakehouse/stage1_cluster/data/';
+const whereBox = (text, folder) => `<p class="where">📁 ${esc(text)}${folder ? ` <code>${esc(folder)}</code>` : ''}</p>`;
+function where(task) {              // where this task's files live, so you look in the right folder
+  if (task.type === 'file') return whereBox('This file is in', DATA + task.path.slice(0, task.path.lastIndexOf('/') + 1));
+  if (task.type === 'tune') return task.case === 'files' ? whereBox('The files this makes are in', DATA + 'tuning/') : whereBox('The rows are made in memory. No table files to look for.');
+  if (task.type === 'sql') return whereBox('The tables live in the Postgres container. A correct query is saved in', `profiles/${document.querySelector('.side span b').textContent}/02_sql/sql_problems.sql`);
+  if (task.type !== 'run') return '';
+  const exercise = task.script.match(/^ex\d\d/)?.[0];
+  if (exercise === 'ex06') return whereBox('This exercise works in memory. It makes no files.');
+  if (exercise) return whereBox('This exercise writes its files in', `${DATA}${exercise}/`) ;
+  return /^lab(04|09|10)/.test(task.script) ? whereBox('This lab writes temporary files inside the Spark container (/tmp), not in your project folder.') : '';
+}
+
 function body(task) {
   if (task.type === 'tune') return tuneBody(task);
   if (task.type === 'sql') return sqlBody(task);
@@ -106,7 +119,7 @@ function draw() {
     <p class="sub">${count} of ${step.tasks.length} done. Do them top to bottom.</p>`
     + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
         <div class="n">${t.done ? '✓' : i + 1}</div>
-        <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${body(t)}
+        <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${where(t)}${body(t)}
           <div class="finish"><button class="${t.done ? 'ghost' : ''}" data-tick="${t.id}">${t.done ? 'Undo' : 'Done ✓'}</button></div></div>
       </section>`).join('')
     + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this step over</button></p>` : '')
@@ -206,7 +219,7 @@ function quiz(n) {
     + choices.map((c, i) => `<button class="ghost ${mine === i ? (i === right ? 'right' : 'wrong') : ''}" data-pick="${i}">${esc(c)}</button>`).join('')
     + (mine === undefined ? '' : `<p>${mine === right ? '<b class="s-PASS">Right.</b> ' + esc(why) : '<b class="s-FAIL">Not that one.</b> Look at the cards and try again.'}</p>`) + '</div>';
 }
-let schema = [], logFiles = [], code = {helpers: '', steps: []}, walkUi = {};
+let schema = [], logFiles = [], code = {helpers: '', steps: []};
 const MARK = {new: '← NEW in this step', removed: '← removed from the table by this step (still on disk)', dead: '(old, not in the table)', live: ''};
 function folder(h) {
   const line = (indent, name, cls, note) => `<div class="${cls}">${indent}${esc(name)}${note ? `   <b>${note}</b>` : ''}</div>`;
@@ -233,7 +246,9 @@ const card = f => `<div class="file ${f.state}"><b>${short(f.name)}</b><em>${BAD
 function drawWalk() {
   const done = history_.length, h = history_[shownAt - 1], next = OPS[done];
   const group = (title, states) => { const fs = h.files.filter(f => states.includes(f.state)).sort((a, b) => a.rows[0][0] - b.rows[0][0]); return fs.length ? `<h2>${title} (${fs.length})</h2><div class="files">${fs.map(card).join('')}</div>` : ''; };
-  main.innerHTML = `<h1>Watch a table change</h1><p class="sub">One button at a time. Each takes about half a minute.</p>
+  main.innerHTML = `<h1>Watch a table change</h1><p class="sub">One button at a time. Most take a few seconds. The first and last take longer.</p>
+    ${whereBox('Your practice table is in', DATA + 'walk/customers/')}
+    <p class="sub">Look in <b>walk</b>. The <b>ex01</b> folder next to it belongs to the big exercise in the Delta Lake lessons, and Reset here does not touch it.</p>
     ${done ? `<p><button class="ghost" data-reset="walk" ${busy ? 'disabled' : ''}>↺ Reset: delete the practice table and start from scratch</button></p>` : ''}
     <div class="ops">${OPS.map((o, i) => `<button class="${i === shownAt - 1 ? '' : 'ghost'}" data-show="${i + 1}" ${i < done ? '' : 'disabled'}>${i < done ? '✓ ' : ''}${i + 1}. ${o[0]}</button>`).join('')}</div>
     ${next ? `<button class="big" data-step="${done + 1}" ${busy ? 'disabled' : ''}>${busy ? 'Running… leave this page open' : `▶ Do step ${done + 1}: ${next[0]}`}</button>`
@@ -242,7 +257,9 @@ function drawWalk() {
     ${h ? `<h1 style="margin-top:28px">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
       <details><summary>What do rows(), write(), read() and T mean?</summary><pre class="out">T = "/data/walk/customers"     # the table's folder\n\n${esc(code.helpers)}</pre></details><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
-      ${uiBox(walkUi[shownAt] ? [['this step', walkUi[shownAt], 'SQL/']] : [], 'Click the newest query in the list, and read the boxes from top to bottom: they are what Spark did for this step.')}
+      <div class="lookbox"><b>👀 One Spark UI for all the steps</b><ol><li><a class="btn" target="sparkwalk" href="http://localhost:4050/SQL/">Open the Spark UI</a> once, and leave that tab open.</li>
+        <li>After each step, press <b>F5</b> in that tab. A new query named <b>STEP ${shownAt}</b> appears. Click it. Skip the ones marked IGNORE.</li></ol>
+        <p class="sub">Only steps run since this Spark session started are listed. Reset starts a fresh, empty one.</p></div>
       ${schemaCard()}${folder(h)}
       <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
           ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
@@ -265,7 +282,7 @@ main.addEventListener('click', async e => {
     e.preventDefault(); busy = true; problem = ''; drawWalk();
     const r = await post('/api/learn/walk', {step: +d.step});
     busy = false;
-    if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; walkUi = r.ui; }
+    if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
     problem = r.error || (r.ok ? '' : 'IT FAILED. Copy this and ask Claude.\n\n' + r.output);
     shownAt = history_.length; drawWalk();
   }
@@ -273,7 +290,7 @@ main.addEventListener('click', async e => {
 
 (async () => {
   if (main.dataset.view === 'start') return start();
-  if (main.dataset.view === 'walk') { const w = await get('/api/learn/walk'); history_ = w.history; schema = w.schema; logFiles = w.log_files; code = w.code; walkUi = w.ui; shownAt = history_.length; return drawWalk(); }
+  if (main.dataset.view === 'walk') { const w = await get('/api/learn/walk'); history_ = w.history; schema = w.schema; logFiles = w.log_files; code = w.code; shownAt = history_.length; return drawWalk(); }
   steps = (await get('/api/learn/' + track)).steps;
   at = Math.max(0, steps.findIndex(s => !s.done));
   draw();

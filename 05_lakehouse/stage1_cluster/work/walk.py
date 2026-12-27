@@ -42,6 +42,7 @@ def read(version):
     return spark.read.format("delta").option("versionAsOf", version).load(T)
 
 
+spark.sparkContext.setJobDescription(f"STEP {step}: your operation")       # the label shown in the Spark UI
 answer = ""
 if step == 1:
     write(rows(0, 10, 3), "overwrite")
@@ -77,6 +78,7 @@ elif step == 9:
 
 
 # ---------- what does the table look like now? ----------
+spark.sparkContext.setJobDescription("IGNORE: the page reading the files to draw the cards")
 live, commits = set(), []
 for path in sorted(glob.glob(f"{T}/_delta_log/*.json")):
     version = int(os.path.basename(path).split(".")[0])
@@ -96,7 +98,7 @@ for path in sorted(glob.glob(f"{T}/_delta_log/*.json")):
 on_disk = sorted(os.path.basename(p) for p in glob.glob(f"{T}/*.parquet"))
 inside = {name: [] for name in on_disk}
 if on_disk:
-    for r in spark.read.parquet(*[f"{T}/{n}" for n in on_disk]).withColumn("_f", F.input_file_name()).orderBy("id").collect():
+    for r in sorted(spark.read.parquet(*[f"{T}/{n}" for n in on_disk]).withColumn("_f", F.input_file_name()).collect(), key=lambda r: r["id"]):
         inside[r["_f"].rsplit("/", 1)[-1]].append([r["id"], r["name"], r["plan"]])
 
 before = history[-1]["files"] if history else []
@@ -114,4 +116,5 @@ files += [{"name": n, "state": "gone", "rows": f["rows"]} for n, f in was.items(
 history.append({"step": step, "version": commits[-1]["version"], "commits": [c for c in commits if c["version"] > seen], "files": files, "answer": answer})
 with open(HISTORY, "w") as out:
     json.dump(history, out)
-spark.stop()
+if not os.environ.get("WALK_KEEP_ALIVE"):          # the dashboard keeps one session running (walk_server.py)
+    spark.stop()

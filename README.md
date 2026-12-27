@@ -15,6 +15,8 @@ python start.py                   # asks for your name, then open http://127.0.0
 ```
 For PySpark, build the Spark image once: `cd 05_lakehouse/stage1_cluster` then `docker compose up -d --build spark-master`.
 
+The app uses these local ports, so keep them free: 5055 (the app), 4040, 7077 and 8080 (Spark cluster), 4050 (Spark UI for **Watch a table change**), 18080 (Spark history), 55432 (PostgreSQL). **Watch a table change** keeps one Spark container, `spark-walk`, running between steps. To free its memory: `docker compose rm -sf spark-walk` in `05_lakehouse/stage1_cluster`.
+
 ## Profiles
 Each name gets a private copy of the practice files and progress in `profiles/<name>/`. **Write your answers there**, not in the root `01_dsa/`, `02_sql/` and `03_pyspark/` folders: those are the blank starters. To switch users, stop the dashboard and run `python start.py` again. There is no password: anyone who can use the computer can read the files.
 

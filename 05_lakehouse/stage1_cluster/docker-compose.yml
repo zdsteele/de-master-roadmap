@@ -52,6 +52,14 @@ services:
       SPARK_HISTORY_OPTS: "-Dspark.history.fs.logDirectory=file:/data/spark-events -Dspark.history.fs.update.interval=3s"
     ports: ["127.0.0.1:18080:18080"]
 
+  # One long-running Spark session for the dashboard's "Watch a table change" page. Its UI: http://localhost:4050  (this computer only)
+  spark-walk:
+    <<: *spark
+    container_name: spark-walk
+    hostname: spark-walk
+    command: /opt/spark/bin/spark-submit --master local[2] --conf spark.driver.host=spark-walk /opt/work/walk_server.py
+    ports: ["127.0.0.1:4050:4040"]
+
   # Separate exercise: Spark Connect (gRPC :15002). Start with:  docker compose --profile connect up -d spark-connect
   spark-connect:
     <<: *spark

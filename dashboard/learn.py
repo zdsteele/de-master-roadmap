@@ -1,4 +1,5 @@
 """Start here + guided lessons: one step at a time, with the book page, a Run button and questions."""
+import contextlib
 import json
 import logging
 import os
@@ -6,6 +7,8 @@ import re
 import shutil
 import subprocess
 import threading
+import time
+import uuid
 
 from flask import Blueprint, abort, jsonify, render_template, request, send_file
 
@@ -281,16 +284,59 @@ def _schema():
 def _walk_code():
     """The real PySpark in walk.py: the shared helpers, and the block each button runs."""
     text = (C.CLUSTER / "work" / "walk.py").read_text(encoding="utf-8")
-    helpers = text[text.index("def rows("):text.index('answer = ""')].strip()
+    helpers = text[text.index("def rows("):text.index("spark.sparkContext.setJobDescription")].strip()
     steps = []
     for block in re.findall(r"^(?:el)?if step == \d:\n((?:[ ]{4}.*\n|\n)+)", text[text.index('answer = ""'):], re.M):
         steps.append("\n".join(line[4:] for line in block.rstrip().splitlines()))
     return {"helpers": helpers, "steps": [s for s in steps]}
 
 
-def _walk_ui():
-    links = _ui_links()
-    return {str(n): links.get(f"walk:{n}", "") for n in range(1, 10)}
+CONTROL = C.CLUSTER / "data" / "walk_control"
+
+
+def _compose(*args):
+    return subprocess.run(["docker", "compose", *args], cwd=C.CLUSTER, capture_output=True, encoding="utf-8", errors="replace", timeout=600)
+
+
+def _swap(new, old):
+    """os.replace, retried: Windows refuses while the Spark session is reading the old file."""
+    for attempt in range(50):
+        try:
+            return os.replace(new, old)
+        except PermissionError:
+            if attempt == 49:
+                raise
+            time.sleep(0.1)
+
+
+def _walk_step(step):
+    """Hand one step to the long-running session (walk_server.py) and wait for it. -> {ok, output} or {error}"""
+    if not _running.acquire(blocking=False):
+        return {"error": "Another exercise is still running. Wait for it to finish."}
+    try:
+        CONTROL.mkdir(parents=True, exist_ok=True)
+        number = uuid.uuid4().hex
+        (CONTROL / "request.tmp").write_text(json.dumps({"id": number, "step": step, "folder": WALK}), encoding="utf-8")
+        _swap(CONTROL / "request.tmp", CONTROL / "request.json")
+        started = _compose("up", "-d", "spark-walk")
+        if started.returncode:
+            return {"ok": False, "output": (started.stdout + started.stderr)[-6000:]}
+        deadline = time.time() + 180
+        while time.time() < deadline:
+            answer = build._read_json(CONTROL / "response.json", {})
+            if answer.get("id") == number:
+                log.info("walk step %s -> ok=%s", step, answer["ok"])
+                return {"ok": answer["ok"], "output": "\n".join(l for l in answer["output"].splitlines() if not NOISE.search(l))}
+            time.sleep(0.4)
+            if time.time() > deadline - 170 and not _compose("ps", "-q", "--status", "running", "spark-walk").stdout.strip():
+                break
+        return {"ok": False, "output": "The Spark session did not answer.\n" + _compose("logs", "--tail", "30", "spark-walk").stdout[-4000:]}
+    except FileNotFoundError:
+        return {"error": "Docker was not found. Start Docker Desktop, then try again."}
+    except subprocess.TimeoutExpired:
+        return {"error": "That took too long and was stopped. Check that Docker Desktop is healthy."}
+    finally:
+        _running.release()
 
 
 def _log_files():
@@ -306,7 +352,7 @@ def walk():
 
 @bp.get("/api/learn/walk")
 def api_walk():
-    return jsonify(history=_history(), schema=_schema(), log_files=_log_files(), code=_walk_code(), ui=_walk_ui())
+    return jsonify(history=_history(), schema=_schema(), log_files=_log_files(), code=_walk_code())
 
 
 @bp.post("/api/learn/walk")
@@ -314,9 +360,8 @@ def api_walk_step():
     step = request.get_json(force=True).get("step")
     if step not in range(1, 10):
         abort(404, description="Unknown step.")
-    result = _spark("/opt/work/walk.py", "local[2]", str(step), WALK)
-    _remember_ui(f"walk:{step}", result)
-    return jsonify({**result, "history": _history(), "schema": _schema(), "log_files": _log_files(), "ui": _walk_ui()})
+    result = _walk_step(step)
+    return jsonify({**result, "history": _history(), "schema": _schema(), "log_files": _log_files()})
 
 
 @bp.post("/api/learn/walk/reset")
@@ -326,6 +371,9 @@ def api_walk_reset():
         return jsonify(error="A step is still running. Wait for it to finish.")
     try:
         shutil.rmtree(C.CLUSTER / "data" / WALK, ignore_errors=True)
+        shutil.rmtree(CONTROL, ignore_errors=True)
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            _compose("rm", "-sf", "spark-walk")          # a fresh session next time, so the Spark UI starts empty too
     finally:
         _running.release()
     left = _history()
