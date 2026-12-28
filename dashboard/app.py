@@ -18,6 +18,7 @@ from flask import Flask, abort, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 import applog
+import books
 import build
 import config as C
 import learn
@@ -49,6 +50,7 @@ def _guard():
     request.environ["dash.token"] = TOKEN
 
 
+app.register_blueprint(books.bp)
 app.register_blueprint(build.bp)
 app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Books</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson">
+  <h1>Books</h1>
+  <p>Free from the companies that sponsor them. To read one here: get the PDF, save it as <code>book.pdf</code> in the folder shown, then press F5.</p>
+  {% for b in books %}
+  <div class="card" style="margin-bottom:12px">
+    <h2>{{ b.title }}</h2>
+    <p>{{ b.about }}</p>
+    <p>{% if b.have %}<a href="/books/{{ b.folder }}" target="_blank"><b>Open my copy</b></a>{% else %}<a href="{{ b.url }}" target="_blank" rel="noreferrer"><b>Get it from {{ b.by }}</b></a>{% endif %}</p>
+    {% if not b.have %}<div class="sub">Save it as <code>books/{{ b.folder }}/book.pdf</code></div>{% endif %}
+  </div>
+  {% endfor %}
+</main>
+</body>
+</html>
