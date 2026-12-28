@@ -246,15 +246,15 @@ const card = f => `<div class="file ${f.state}"><b>${short(f.name)}</b><em>${BAD
 function drawWalk() {
   const done = history_.length, h = history_[shownAt - 1], next = OPS[done];
   const group = (title, states) => { const fs = h.files.filter(f => states.includes(f.state)).sort((a, b) => a.rows[0][0] - b.rows[0][0]); return fs.length ? `<h2>${title} (${fs.length})</h2><div class="files">${fs.map(card).join('')}</div>` : ''; };
-  main.innerHTML = `<h1>Watch a table change</h1><p class="sub">One button at a time. Most take a few seconds. The first and last take longer.</p>
+  main.innerHTML = `<h1>Watch a table change</h1><p class="sub">Click any step to read about it. <b>Green</b> = done, <b>red</b> = not run yet, <b>blue</b> = the one you are looking at. The big blue button runs the next step.</p>
     ${whereBox('Your practice table is in', DATA + 'walk/customers/')}
     <p class="sub">Look in <b>walk</b>. The <b>ex01</b> folder next to it belongs to the big exercise in the Delta Lake lessons, and Reset here does not touch it.</p>
     ${done ? `<p><button class="ghost" data-reset="walk" ${busy ? 'disabled' : ''}>↺ Reset: delete the practice table and start from scratch</button></p>` : ''}
-    <div class="ops">${OPS.map((o, i) => `<button class="${i === shownAt - 1 ? '' : 'ghost'}" data-show="${i + 1}" ${i < done ? '' : 'disabled'}>${i < done ? '✓ ' : ''}${i + 1}. ${o[0]}</button>`).join('')}</div>
+    <div class="ops">${OPS.map((o, i) => `<button class="${i === shownAt - 1 ? 'here' : i < done ? 'did' : 'todo'}" data-show="${i + 1}" >${i < done ? '✓ ' : ''}${i + 1}. ${o[0]}</button>`).join('')}</div>
     ${next ? `<button class="big" data-step="${done + 1}" ${busy ? 'disabled' : ''}>${busy ? 'Running… leave this page open' : `▶ Do step ${done + 1}: ${next[0]}`}</button>`
            : '<a class="btn" href="/learn/delta">All done. Back to the lesson</a>'}
     ${problem ? `<pre class="out">${esc(problem)}</pre>` : ''}
-    ${h ? `<h1 style="margin-top:28px">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
+    ${h ? `<h1 class="step-title">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
       <details><summary>What do rows(), write(), read() and T mean?</summary><pre class="out">T = "/data/walk/customers"     # the table's folder\n\n${esc(code.helpers)}</pre></details><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
       <div class="lookbox"><b>👀 One Spark UI for all the steps</b><ol><li><a class="btn" target="sparkwalk" href="http://localhost:4050/SQL/">Open the Spark UI</a> once, and leave that tab open.</li>
@@ -263,18 +263,23 @@ function drawWalk() {
       ${schemaCard()}${folder(h)}
       <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
           ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
-      ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}${quiz(shownAt)}` : ''}
+      ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}${quiz(shownAt)}` : preview(shownAt, done)}
     `;
+}
+// a step that has not been run yet: what it will do, before there is anything to show
+function preview(n, done) {
+  return `<h1 class="step-title">Step ${n}: ${OPS[n - 1][0]}</h1><p><b>Not run yet.</b> ${n === done + 1 ? 'Press the blue button above to run it.' : `Steps run in order. <button class="ghost" data-show="${done + 1}">Go to step ${done + 1}, the next one</button>`}</p>
+    <h2>The PySpark code it will run</h2><pre class="out">${esc(code.steps[n - 1] || OPS[n - 1][1])}</pre>`;
 }
 
 main.addEventListener('click', async e => {
   const d = e.target.dataset;
   if (main.dataset.view !== 'walk') return;
-  if (d.show) { shownAt = +d.show; drawWalk(); }
+  if (d.show) { shownAt = +d.show; drawWalk(); main.querySelector('.step-title').scrollIntoView({behavior: 'smooth'}); }
   if (d.reset && confirm('Delete the practice table and start again from step 1?')) {
     const r = await post('/api/learn/walk/reset', {});
     if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
-    problem = r.error || ''; shownAt = history_.length; Object.keys(picked).forEach(k => delete picked[k]); drawWalk();
+    problem = r.error || ''; shownAt = history_.length || 1; Object.keys(picked).forEach(k => delete picked[k]); drawWalk();
   }
   if (d.pick !== undefined) { picked[shownAt] = +d.pick; drawWalk(); }
   if (d.step && !busy) {
@@ -284,13 +289,13 @@ main.addEventListener('click', async e => {
     busy = false;
     if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
     problem = r.error || (r.ok ? '' : 'IT FAILED. Copy this and ask Claude.\n\n' + r.output);
-    shownAt = history_.length; drawWalk();
+    shownAt = history_.length || 1; drawWalk();
   }
 });
 
 (async () => {
   if (main.dataset.view === 'start') return start();
-  if (main.dataset.view === 'walk') { const w = await get('/api/learn/walk'); history_ = w.history; schema = w.schema; logFiles = w.log_files; code = w.code; shownAt = history_.length; return drawWalk(); }
+  if (main.dataset.view === 'walk') { const w = await get('/api/learn/walk'); history_ = w.history; schema = w.schema; logFiles = w.log_files; code = w.code; shownAt = history_.length || 1; return drawWalk(); }
   steps = (await get('/api/learn/' + track)).steps;
   at = Math.max(0, steps.findIndex(s => !s.done));
   draw();
