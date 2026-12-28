@@ -27,6 +27,7 @@ import playground
 import problems
 import resources
 import runner
+import sqlref
 import store
 
 applog.setup()
@@ -56,6 +57,7 @@ app.register_blueprint(build.bp)
 app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)
 app.register_blueprint(resources.bp)
+app.register_blueprint(sqlref.bp)
 
 
 def _problem(key):

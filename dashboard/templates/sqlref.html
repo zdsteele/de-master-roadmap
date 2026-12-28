@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL syntax</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson">
+  <h1>SQL syntax (PostgreSQL)</h1>
+  <p>What an interview is likely to use. Every example runs on the practice tables from the SQL problems.</p>
+  <input id="find" placeholder="Search, for example: window, upsert, date" style="width:100%; box-sizing:border-box">
+  <p>{% for name, tip, items in sections %}<a href="#s{{ loop.index }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% for name, tip, items in sections %}
+  <section id="s{{ loop.index }}">
+    <h2>{{ name }}</h2>
+    <p class="sub">{{ tip }}</p>
+    {% for what, sql in items %}
+    <div class="ex"><p><b>{{ what }}</b></p><pre class="out">{{ sql }}</pre></div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <p id="none" style="display:none">Nothing matches. Try a shorter word.</p>
+</main>
+<script>
+document.getElementById('find').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  let any = false;
+  document.querySelectorAll('main section').forEach(s => {
+    const title = s.querySelector('h2').textContent.toLowerCase().includes(q);
+    let shown = 0;
+    s.querySelectorAll('.ex').forEach(x => { const on = title || x.textContent.toLowerCase().includes(q); x.style.display = on ? '' : 'none'; shown += on; });
+    s.style.display = shown ? '' : 'none';
+    any = any || shown;
+  });
+  document.getElementById('none').style.display = any ? 'none' : '';
+};
+</script>
+</body>
+</html>
