@@ -67,8 +67,8 @@ def download(ref):
     with zipfile.ZipFile(archive) as z:
         z.extractall(folder)                      # zipfile drops '..' and leading slashes, so files stay inside the folder
     archive.unlink()
-    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
-        print(f"{path.stat().st_size / 1e6:9.1f} MB  /data/external/kaggle/{path.relative_to(DATA).as_posix()}")
+    (folder / ".complete").touch()                # only a finished download gets this
+    return sorted(p for p in folder.rglob("*") if p.is_file() and p.name != ".complete")
 
 
 if __name__ == "__main__":
@@ -77,6 +77,7 @@ if __name__ == "__main__":
     if command == "search" and rest:
         search(rest)
     elif command == "download" and len(rest) == 1:
-        download(rest[0])
+        for path in download(rest[0]):
+            print(f"{path.stat().st_size / 1e6:9.1f} MB  /data/external/kaggle/{path.relative_to(DATA).as_posix()}")
     else:
         sys.exit(__doc__)

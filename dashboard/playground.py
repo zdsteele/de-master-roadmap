@@ -13,6 +13,7 @@ from flask import Blueprint, abort, jsonify, render_template, request
 
 import build
 import config as C
+import kaggle_data                                    # tools/ is on the path (config.py)
 import learn
 
 bp = Blueprint("playground", __name__)
@@ -29,12 +30,15 @@ TRAINS = C.CLUSTER / "data" / "external" / "japan_stations"
 # Japan's Ministry of Land, Infrastructure, Transport and Tourism, "National Land Numerical Information": riders per station per day (CC BY 4.0)
 TRAINS_URL = "https://nlftp.mlit.go.jp/ksj/gml/data/S12/S12-25/S12-25_GML.zip"
 YEARS = range(2011, 2025)
+KAGGLE = {"tokyo": "chetanism/foursquare-nyc-and-tokyo-checkin-dataset",        # needs your own token in secrets/ (tools/kaggle_data.py)
+          "property": "nishiodens/japan-real-estate-transaction-prices"}
 SECONDS = 300                                         # a run is stopped after this long
 _running = threading.Lock()
 
 
 def have():
-    return {"taxi": all((TAXI / name).is_file() for name in TAXI_FILES), "trains": (TRAINS / "station_riders.csv").is_file()}
+    return {"taxi": all((TAXI / name).is_file() for name in TAXI_FILES), "trains": (TRAINS / "station_riders.csv").is_file(),
+            **{name: (kaggle_data.DATA / ref.split("/")[1] / ".complete").is_file() for name, ref in KAGGLE.items()}}
 
 
 def download_taxi():
@@ -147,13 +151,15 @@ def api_restart():
 
 @bp.post("/api/playground/download/<name>")
 def api_download(name):
-    get = {"taxi": download_taxi, "trains": download_trains}.get(name)
+    get = {"taxi": download_taxi, "trains": download_trains}.get(name) or (name in KAGGLE and (lambda: kaggle_data.download(KAGGLE[name])))
     if not get:
         abort(404, description="Unknown dataset.")
 
     def job():
         try:
             get()
+        except SystemExit as error:                   # the Kaggle tool stops with a message: no token, or Kaggle refused
+            return {"error": str(error)}
         except (OSError, zipfile.BadZipFile, ValueError, KeyError, StopIteration) as error:
             log.warning("download %s failed: %s", name, error)
             return {"error": f"The download failed: {error}"}

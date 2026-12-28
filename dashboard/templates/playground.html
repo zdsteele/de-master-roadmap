@@ -20,6 +20,8 @@
     <button class="ghost" data-start="delta">Write a Delta table</button>
     <button class="ghost" data-start="taxi">Real data: NYC taxi trips</button>
     <button class="ghost" data-start="trains">Real data: Japan train stations</button>
+    <button class="ghost" data-start="tokyo">Real data: people around Tokyo</button>
+    <button class="ghost" data-start="property">Real data: Japan property sales</button>
     <button class="ghost" data-start="file">My own CSV file</button>
   </div>
   <div class="sub" id="hint"></div>
@@ -43,7 +45,8 @@
 <script>
 const $ = id => document.getElementById(id);
 let TOKEN = document.querySelector('meta[name=dash-token]').content, HAVE = {}, CM = null, picked = '';
-const DOWNLOAD = {taxi: '⬇ Download the taxi data (about 48 MB)', trains: '⬇ Download the station data (about 7 MB)'};
+const DOWNLOAD = {taxi: '⬇ Download the taxi data (about 48 MB)', trains: '⬇ Download the station data (about 7 MB)',
+  tokyo: '⬇ Download the Tokyo check-ins from Kaggle (about 100 MB)', property: '⬇ Download the property sales from Kaggle (about 1 GB)'};
 
 const START = {
   made: {hint: 'You choose the size. Try changing 1_000_000 to 20_000_000 and compare the run time.', code:
@@ -105,6 +108,44 @@ w = Window.partitionBy("operator").orderBy("year")
 (yearly.withColumn("change_pct", F.round((F.col("riders") / F.lag("riders").over(w) - 1) * 100, 1))
        .where(F.col("operator") == "東京地下鉄")        # Tokyo Metro
        .orderBy("year").show(20))
+`},
+  tokyo: {hint: 'About 570,000 real Foursquare check-ins in Tokyo, 2012 to 2013, each with a hidden user number. Kaggle lists no licence: for your own practice only.', code:
+`from pyspark.sql import functions as F, Window
+
+raw = spark.read.option("header", True).csv("/data/external/kaggle/foursquare-nyc-and-tokyo-checkin-dataset/dataset_TSMC2014_TKY.csv")
+
+# the time is text such as "Tue Apr 03 18:00:09 +0000 2012": drop the weekday, then read it and shift to Japan time
+checkins = (raw.withColumn("utc", F.to_timestamp(F.substring("utcTimestamp", 5, 40), "MMM dd HH:mm:ss Z yyyy"))
+               .withColumn("japan_time", F.from_utc_timestamp("utc", "Asia/Tokyo")))
+
+print("check-ins:", checkins.count(), " people:", checkins.select("userId").distinct().count())
+checkins.groupBy("venueCategory").count().orderBy(F.desc("count")).show(10, truncate=False)
+
+# follow one person: where did they go, and how many minutes since the place before?
+w = Window.partitionBy("userId").orderBy("utc")
+(checkins.where(F.col("userId") == "868")
+         .withColumn("minutes_since_last", F.round((F.col("utc").cast("long") - F.lag("utc").over(w).cast("long")) / 60))
+         .select("japan_time", "venueCategory", "minutes_since_last")
+         .orderBy("japan_time")
+         .show(15, truncate=False))
+`},
+  property: {hint: 'Government records of property sales in all 47 prefectures, 2005 to 2019, about 1 GB of CSV. Source: MLIT, via Kaggle (CC BY 4.0).', code:
+`from pyspark.sql import functions as F
+
+folder = "/data/external/kaggle/japan-real-estate-transaction-prices/trade_prices"
+sales = spark.read.option("header", True).csv(folder)        # 47 files, read as one table; every column is text
+
+print("sales:", sales.count(), " partitions:", sales.rdd.getNumPartitions())
+
+# how uneven is it? Tokyo against the rest (this is skew)
+sales.groupBy("Prefecture").count().orderBy(F.desc("count")).show(8)
+
+(sales.where(F.col("Type") == "Pre-owned Condominiums, etc.")
+      .groupBy("Prefecture", "Year")
+      .agg(F.count("*").alias("sales"), F.percentile_approx(F.col("TradePrice").cast("long"), 0.5).alias("median_yen"))
+      .where(F.col("Prefecture") == "Tokyo")
+      .orderBy("Year")
+      .show(20))
 `},
   file: {hint: 'First copy your file into 05_lakehouse/stage1_cluster/data/ on your computer. Spark sees that folder as /data.', code:
 `# 1. copy sales.csv into  05_lakehouse/stage1_cluster/data/
