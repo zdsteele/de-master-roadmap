@@ -1,7 +1,7 @@
 """The progress database: ONE SQLite file, .progress/progress.db, shared by the dashboard and the test harnesses (stdlib only, nothing to install).
 
     runs      every test run: when, which problem, PASS/FAIL/TODO, how it was started    (written by 01_dsa/harness.py, 02_sql/run_sql.py, the dashboard)
-    ratings   how a solve went (1 peeked, 2 hint, 3 alone)
+    ratings   how a solve went (1 peeked, 2 hint, 3 alone, 4 easy for me)
     flags     'this one gave me a hard time' + your note
     mastered  problems you marked as mastered (when), reviewed on a much longer schedule
     pins      when the dashboard first saw each '# @review' comment, and whether you dismissed it

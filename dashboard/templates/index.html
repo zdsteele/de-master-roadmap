@@ -30,7 +30,7 @@
     </div>
     <div class="stack">
       <div class="card"><h2>Reviews due</h2><div id="queue"></div>
-        <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow. At most 5 a day; Easy problems you solved cleanly are not reviewed.</div></div>
+        <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow. At most 5 a day. Click “easy for me” and that problem stops coming back.</div></div>
       <div class="card"><h2>By difficulty</h2><div id="byDiff"></div></div>
     </div>
   </div>
@@ -197,7 +197,7 @@ function render() {
   columns('daily', d.daily.map(x => x.solved), d.daily.map(x => x.date.slice(5)), {w: 640, h: 230, label: 'Solved per day', every: 4, min: 3, line: d.daily.map(x => x.cumulative)});
 
   const q = d.queue;
-  $('queue').innerHTML = (q.reviews.length ? `<table><tbody>${q.reviews.map(r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}${r.pin ? ` · <span class="why">📌 ${esc(r.pin)}</span> <a href="#" data-unpin="${esc(r.key)}" data-title="${esc(r.title)}">remove flag</a>` : r.struggle.length ? ` · <span class="why">${esc(r.struggle[0])}</span>` : ''}</div></td>
+  $('queue').innerHTML = (q.reviews.length ? `<table><tbody>${q.reviews.map(r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}${r.pin ? ` · <span class="why">📌 ${esc(r.pin)}</span> <a href="#" data-unpin="${esc(r.key)}" data-title="${esc(r.title)}">remove flag</a>` : r.struggle.length ? ` · <span class="why">${esc(r.struggle[0])}</span>` : ''}${r.pin ? '' : ` · <a href="#" data-easy="${esc(r.key)}" title="Stop reviewing this one. To undo, change its rating under All problems.">easy for me</a>`}</div></td>
       <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${q.more ? "Today's reviews are done. 🎉" : 'No reviews due. 🎉'}</div>`)
     + `<div class="sub" style="margin-top:6px">Reviews done today: ${q.done_today} of ${q.cap}.${q.more ? ` ${q.more} more can wait for another day.` : ''}</div>`;
   const got = q.new_today, goal = q.new_goal, reached = got >= goal;
@@ -222,7 +222,7 @@ function table() {
   const opt = (p, v, t) => `<option value="${v}" ${p.rating === v || (!p.rating && v === 0) ? 'selected' : ''}>${t}</option>`;
   $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${p.struggle.length ? ` <span class="why" title="${esc(p.struggle.join(' · '))}">⚑</span>` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
     <td class="s-${p.status}">${p.status}</td><td class="sub">${p.before_tracking ? 'before tracking' : fmt(p.first_pass)}</td><td class="num">${p.failed_attempts == null ? '' : p.failed_attempts}</td>
-    <td>${p.solved ? `<select data-key="${esc(p.key)}">${opt(p, 0, '—')}${opt(p, 3, 'alone')}${opt(p, 2, 'hint')}${opt(p, 1, 'peeked')}</select>` : ''}</td>
+    <td>${p.solved ? `<select data-key="${esc(p.key)}">${opt(p, 0, '—')}${opt(p, 4, 'easy for me')}${opt(p, 3, 'alone')}${opt(p, 2, 'hint')}${opt(p, 1, 'peeked')}</select>` : ''}</td>
     <td class="sub ${p.review_due && p.review_due <= today() ? 'overdue' : ''}">${p.review_due ? p.review_due : (p.solved && p.review_done ? 'done' : '')}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No matches.</td></tr>';
 }
 
@@ -240,6 +240,13 @@ $('refreshSpark').onclick = () => load(true, true);
 $('rows').addEventListener('change', async e => {
   if (!e.target.dataset.key) return;
   DATA = await (await post('/api/mark', {key: e.target.dataset.key, rating: +e.target.value})).json();
+  render();
+});
+document.addEventListener('click', async e => {        // "easy for me" on a due review: rating 4, so it stops coming back
+  const a = e.target.closest('[data-easy]');
+  if (!a) return;
+  e.preventDefault();
+  DATA = await (await post('/api/mark', {key: a.dataset.easy, rating: 4})).json();
   render();
 });
 document.addEventListener('click', async e => {
@@ -368,7 +375,7 @@ function renderReference(notes) {                              // handbook techn
 function renderMeta(m) {
   P.meta = m;
   const opt = (v, t) => `<option value="${v}" ${(m.rating || 0) === v ? 'selected' : ''}>${t}</option>`;
-  $('pRate').innerHTML = m.status === 'PASS' ? `<select id="rateSel">${opt(0, '— how did it go? —')}${opt(3, 'solved it alone')}${opt(2, 'needed a hint')}${opt(1, 'peeked at the answer')}</select>` : '<span class="sub">Pass the tests, then rate how it went.</span>';
+  $('pRate').innerHTML = m.status === 'PASS' ? `<select id="rateSel">${opt(0, '— how did it go? —')}${opt(4, 'easy for me (stop reviewing)')}${opt(3, 'solved it alone')}${opt(2, 'needed a hint')}${opt(1, 'peeked at the answer')}</select>` : '<span class="sub">Pass the tests, then rate how it went.</span>';
   if ($('rateSel')) $('rateSel').onchange = async e => { DATA = await (await post('/api/mark', {key: P.key, rating: +e.target.value})).json(); refreshMeta(); };
   $('pHard').checked = m.flag; $('pMastered').checked = m.mastered; $('pMastered').disabled = m.status !== 'PASS' && !m.mastered; if (document.activeElement !== $('pNote')) $('pNote').value = m.note;
   $('pWhy').textContent = m.struggle.length ? 'On your struggled-with list: ' + m.struggle.join(' · ') : '';

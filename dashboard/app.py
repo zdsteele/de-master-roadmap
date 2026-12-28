@@ -93,7 +93,7 @@ def api_refresh():
 
 @app.post("/api/mark")
 def api_mark():
-    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone), `hard` (bool), `note` (str), `mastered` (bool: long review schedule),
+    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone, 4 easy for me), `hard` (bool), `note` (str), `mastered` (bool: long review schedule),
     `dismiss_pin` (true: stop counting its '# @review' comment; the comment itself stays in your file)."""
     body = request.get_json(force=True)
     key = str(body.get("key", ""))
@@ -101,8 +101,8 @@ def api_mark():
         return jsonify(error="unknown problem"), 400
     log.info("mark %s: %s", key, ", ".join(f"{k}={repr(body[k])[:60]}" for k in ("rating", "hard", "note", "mastered", "dismiss_pin") if k in body))
     if "rating" in body:
-        if body["rating"] not in (0, 1, 2, 3):
-            return jsonify(error="rating must be 0-3"), 400
+        if body["rating"] not in (0, 1, 2, 3, 4):
+            return jsonify(error="rating must be 0-4"), 400
         store.set_rating(key, body["rating"])
     if "hard" in body or "note" in body:
         store.set_flag(key, body.get("hard"), body.get("note"))

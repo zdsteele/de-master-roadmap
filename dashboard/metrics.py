@@ -9,7 +9,7 @@ Only RECORDED facts are used; nothing is inferred from how long an editor was op
   your markers    '# @review [date]' above a problem pulls its review forward and pins it first in Today's queue; '# @hard' = struggled-with.
                   A '# @review' pin ends when you solve the problem after the dashboard first saw it (that PASS counts as a review) or you
                   click "remove flag". The comment itself stays (the dashboard never edits your comments).
-  review due      solved cleanly: 7 and 30 days, and Easy ones not at all. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
+  review due      solved cleanly: 7 and 30 days; rated 'easy for me': none. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
                   (terminal or the Run button) on/after the due date counts: PASS moves it up a step, FAIL is a lapse (due again next day,
                   and the problem moves to the short schedule). A PASS later the SAME day as a lapse counts as recovering it: the lapse
                   stays on record, but the review advances instead of repeating.
@@ -40,7 +40,7 @@ def _marker_date(review):
         return dt.date.today()
 
 
-def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, diff=None):
+def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
     """rows = chronological log rows for ONE problem (may be empty). marks = the '# @review' / '# @hard' comments above it in your .py file.
     mastered_ts = when you marked it mastered: it then follows the long MASTERED_DAYS schedule counted from that day."""
     marks = marks or {}
@@ -81,8 +81,9 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, d
                 lapses += 1
                 stage, due, lapse_day = -1, t + dt.timedelta(days=1), t.date()
 
-    if diff == "Easy" and not struggling and not lapses and not mastered_at:
-        due = None                                                   # an easy one you solved cleanly is finished: no reviews
+    easy = rating == 4 and bool(first_pass)                          # you said it is easy for you: no more reviews
+    if easy:
+        due = None
 
     # a '# @review' comment can only bring the review forward: due = the earlier of the schedule and your marker
     solved_since = any(after_seen(r) for r in real)                   # you solved it after pinning it: the pin has done its job
@@ -93,7 +94,7 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, d
             pin = "# @review in your file"
 
     reasons = []
-    if mastered_at:
+    if mastered_at or easy:
         pass                                                         # mastered: old struggles no longer count (a failed review since then still does)
     elif marked_hard:
         reasons.append("# @hard in your file")
@@ -103,9 +104,9 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, d
         reasons.append("peeked at the answer")
     elif rating == 2 and not mastered_at:
         reasons.append("needed a hint")
-    if lapses:
+    if lapses and not easy:
         reasons.append(f"failed {lapses} review" + ("s" if lapses > 1 else ""))
-    score = 2 * lapses if mastered_at else (3 if flagged else 0) + {1: 2, 2: 1}.get(rating, 0) + 2 * lapses
+    score = 0 if easy else 2 * lapses if mastered_at else (3 if flagged else 0) + {1: 2, 2: 1}.get(rating, 0) + 2 * lapses
     return {"status": status, "mastered": bool(mastered_at), "first_pass": first_pass["ts"] if first_pass else None,
             "failed_attempts": pass_i,                                   # your failing runs before the first pass (None until you pass)
             "before_tracking": status == "PASS" and first_pass is None,  # passes, but only ever seen by a Refresh: time unknown
@@ -127,7 +128,7 @@ def practice_state(it):
     rows = store.read_log(it)
     rating = (store.ratings().get(key) or {}).get("rating")
     hard = store.flags().get(key) or {}
-    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key), it["diff"])
+    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key))
     own = [r for r in rows if r.get("mode") != "refresh"]
     return {"status": m["status"], "rating": rating, "flag": bool(hard.get("flag")), "mastered": m["mastered"], "note": hard.get("note", ""),
             "struggle": m["struggle"], "review_due": m["review_due"], "pin": m["pin"], "attempts": store.list_attempts(it),
@@ -204,7 +205,7 @@ def stats():
     for it in items:
         rating = (ratings.get(it["key"]) or {}).get("rating")
         h = hard.get(it["key"]) or {}
-        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"]), it["diff"]))
+        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"])))
         it.update(solved=it["status"] == "PASS", rating=rating, flag=bool(h.get("flag")), note=h.get("note", ""))
 
     today = dt.date.today()

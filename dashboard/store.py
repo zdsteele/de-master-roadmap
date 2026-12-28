@@ -114,7 +114,7 @@ def set_mastered(key, on):
 
 
 def set_rating(key, rating):
-    """1 = peeked at the answer, 2 = needed a hint, 3 = solved alone, 0 = clear."""
+    """1 = peeked at the answer, 2 = needed a hint, 3 = solved alone, 4 = easy for me (no more reviews), 0 = clear."""
     with db() as con:
         if rating:
             con.execute("INSERT OR REPLACE INTO ratings (key, rating, ts) VALUES (?, ?, ?)", (key, rating, now()))
