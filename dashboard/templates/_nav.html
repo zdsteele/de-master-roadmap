@@ -34,6 +34,7 @@
     <a href="/learn/multimodal" data-nav="multimodal">Coming later</a>
     <a href="/logs" data-nav="logs">Logs</a>
   </details>
+  <button type="button" class="theme" id="theme"></button>
   <span>Profile: <b>{{ profile }}</b></span>
 </nav>
 <script>(() => { let shown = null; const mark = () => { const p = location.pathname, here = p === '/' ? 'start' : p.startsWith('/learn/') ? p.split('/')[2] : p === '/build' ? (location.hash === '#prompts' ? 'prompts' : 'exercises') : p.slice(1);
@@ -41,3 +42,7 @@
   const open = document.querySelector('.side a.on')?.closest('details');          // only the subject you are on is open; click another to peek
   if (open && open !== shown) document.querySelectorAll('.side details').forEach(d => d.open = d === open); shown = open || shown; };
   mark(); addEventListener('hashchange', mark); addEventListener('click', () => setTimeout(mark)); })();</script>
+<script>(() => { const root = document.documentElement, button = document.getElementById('theme');
+  const show = dark => { dark ? root.dataset.theme = 'dark' : delete root.dataset.theme; button.textContent = dark ? '☀ Light (paper)' : '☾ Dark (night)'; };
+  show(localStorage.theme === 'dark');
+  button.onclick = () => { localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; show(localStorage.theme === 'dark'); }; })();</script>

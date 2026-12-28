@@ -1,6 +1,11 @@
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#667085; --line:#e4e7ec; --accent:#2f6fed; --ok:#12a150; --warn:#d97706; --bad:#d92d20;
-          --easy:#12a150; --medium:#d97706; --hard:#d92d20; --track:#eceff3; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1318; --card:#171c23; --ink:#e8ecf1; --mute:#93a0b0; --line:#262d37; --accent:#6ea0ff; --ok:#3ccf7c; --warn:#f0a54a; --bad:#ff6b5f; --easy:#3ccf7c; --medium:#f0a54a; --hard:#ff6b5f; --track:#242b35; } }
+  /* "Paper and ink": warm paper, navy ink, serif headings. The side menu's button switches to the dark version (data-theme="dark"). */
+  :root { --bg:#f8f5ee; --card:#fffdf8; --ink:#22262f; --mute:#69655c; --line:#ded7c6; --accent:#1f3a68; --on-accent:#fff; --ok:#2f6b45; --warn:#8a5a0c; --bad:#8c2f2f;
+          --easy:#2f6b45; --medium:#8a5a0c; --hard:#8c2f2f; --track:#efeadd; --todo-bg:#f4e4e1; --todo-ink:#8c2f2f; --todo-line:#d9b4ae; color-scheme:light;
+          --serif:"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  :root[data-theme=dark] { --bg:#141619; --card:#1b1e22; --ink:#e7e2d7; --mute:#a29c90; --line:#30343a; --accent:#93add6; --on-accent:#111827; --ok:#86b894; --warn:#d0a660; --bad:#d3847b;
+          --easy:#86b894; --medium:#d0a660; --hard:#d3847b; --track:#262a30; --todo-bg:#40282a; --todo-ink:#f0d5d8; --todo-line:#6d4146; color-scheme:dark; }
+  h1, h2, h3, .side a.brand, a.now b, .hero-num { font-family:var(--serif); }
+  .lesson { font-family:var(--serif); } .lesson button, .lesson input, .lesson select, .lesson textarea, .lesson table { font-family:system-ui, -apple-system, "Segoe UI", sans-serif; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
@@ -8,7 +13,7 @@
   header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--line); }
   h1 { font-size:22px; margin:0; } .sub { color:var(--mute); font-size:13px; }
   .btns { display:flex; gap:8px; flex-wrap:wrap; }
-  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; font-size:14px; cursor:pointer; }
+  button { background:var(--accent); color:var(--on-accent); border:0; border-radius:8px; padding:9px 16px; font-size:14px; cursor:pointer; }
   button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
   button:disabled { opacity:.6; cursor:wait; }
   .grid { display:grid; gap:14px; } .kpis { grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:14px; }
@@ -101,23 +106,24 @@
   body { padding-left:200px; }
   .side { position:fixed; top:0; bottom:0; left:0; width:200px; overflow:auto; background:var(--card); border-right:1px solid var(--line); padding:10px 10px; display:flex; flex-direction:column; gap:0; } .side > * { flex-shrink:0; }
   .side a { color:var(--ink); padding:3px 12px; border-radius:6px; font-size:13.5px; line-height:1.35; } .side a:hover { background:var(--track); text-decoration:none; }
-  .side a.on { background:var(--accent); color:#fff; font-weight:600; } .side a.brand { font-weight:800; font-size:16px; line-height:1.2; margin-bottom:4px; }
+  .side a.on { background:var(--accent); color:var(--on-accent); font-weight:600; } .side a.brand { font-weight:800; font-size:16px; line-height:1.2; margin-bottom:4px; }
   .side summary { cursor:pointer; color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.08em; padding:9px 12px; margin-top:3px; border-top:1px solid var(--line); }
   .side summary:hover, .side details[open] summary { color:var(--ink); } .side details a { display:block; padding-left:22px; }
   .side span { margin-top:auto; padding:6px 12px; color:var(--mute); font-size:13px; }
+  .side button.theme { margin-top:auto; background:transparent; color:var(--mute); border:1px solid var(--line); font-size:12.5px; padding:5px 8px; } .side button.theme + span { margin-top:0; }
   /* start page and lessons */
   .lesson { max-width:820px; margin:0 auto; padding:28px 24px 80px; font-size:16px; } .lesson h1 { font-size:26px; margin:0 0 10px; } .lesson h2 { font-size:15px; color:var(--mute); margin:28px 0 8px; }
   a.now { display:flex; flex-direction:column; gap:6px; padding:24px; border:2px solid var(--accent); border-radius:14px; background:var(--card); color:var(--ink); }
-  a.now b { font-size:24px; } a.now small, a.now span { color:var(--mute); } a.now i { align-self:flex-start; margin-top:8px; font-style:normal; font-weight:700; background:var(--accent); color:#fff; padding:10px 22px; border-radius:8px; } a.now:hover { text-decoration:none; background:var(--track); }
+  a.now b { font-size:24px; } a.now small, a.now span { color:var(--mute); } a.now i { align-self:flex-start; margin-top:8px; font-style:normal; font-weight:700; background:var(--accent); color:var(--on-accent); padding:10px 22px; border-radius:8px; } a.now:hover { text-decoration:none; background:var(--track); }
   a.pick { display:grid; grid-template-columns:180px 1fr; gap:12px; padding:12px 14px; margin-top:6px; background:var(--card); border:1px solid var(--line); border-radius:10px; color:var(--ink); } a.pick span { color:var(--mute); } a.pick:hover { border-color:var(--accent); text-decoration:none; }
   .stepbar { display:flex; gap:8px; margin-bottom:18px; } .stepbar select { flex:1; min-width:0; }
   .task { display:grid; grid-template-columns:44px minmax(0,1fr); gap:14px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:14px; }
   .task.here { border:2px solid var(--accent); } .task.did { opacity:.6; }
   .task .n { width:40px; height:40px; border-radius:50%; background:var(--track); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
-  .task.here .n { background:var(--accent); color:#fff; } .task.did .n { background:var(--ok); color:#fff; }
+  .task.here .n { background:var(--accent); color:var(--on-accent); } .task.did .n { background:var(--ok); color:var(--on-accent); }
   .task p { margin:6px 0 12px; } .task .what > em { display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
   .task textarea { width:100%; margin-bottom:8px; } .task details p { font-size:15px; } .finish { display:flex; justify-content:flex-end; margin-top:12px; }
-  a.btn { display:inline-block; background:var(--accent); color:#fff; border-radius:8px; padding:9px 16px; font-size:14px; } a.btn:hover { text-decoration:none; opacity:.9; }
+  a.btn { display:inline-block; background:var(--accent); color:var(--on-accent); border-radius:8px; padding:9px 16px; font-size:14px; } a.btn:hover { text-decoration:none; opacity:.9; }
   button.big { display:block; width:100%; margin-top:18px; padding:14px; font-size:16px; }
   .lessonbody { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:6px 0; overflow-x:auto; }
   .lessonbody.md h2 { display:block; font-size:17px; margin:22px 0 8px; }       /* .md hides h2 elsewhere; lessons need their section headings */
@@ -125,9 +131,9 @@
   /* watch a table change */
   .ops { display:flex; flex-wrap:wrap; gap:6px; } .ops button { padding:6px 10px; font-size:13px; }
   .step-title { margin-top:28px; }
-  .ops button.did { background:#1f6f43; border:1px solid #2f9e62; color:#fff; }
-  .ops button.todo { background:#5a2d33; border:1px solid #8a4a52; color:#f0d5d8; }
-  .ops button.here { background:var(--accent, #6ea0ff); border:1px solid transparent; color:#0b1220; font-weight:600; }
+  .ops button.did { background:var(--ok); border:1px solid var(--ok); color:var(--on-accent); }
+  .ops button.todo { background:var(--todo-bg); border:1px solid var(--todo-line); color:var(--todo-ink); }
+  .ops button.here { background:var(--accent); border:1px solid transparent; color:var(--on-accent); font-weight:600; }
   .files { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
   .file { background:var(--card); border:2px solid var(--line); border-radius:10px; padding:10px; } .file em { display:block; font-style:normal; font-size:11px; font-weight:700; color:var(--mute); margin:2px 0 6px; }
   .file table { font:13px Consolas, "Courier New", monospace; } .file td { padding:1px 6px; border:0; }
