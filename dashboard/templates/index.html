@@ -29,7 +29,7 @@
       <div class="card" id="challenge"></div>
     </div>
     <div class="stack">
-      <div class="card"><h2>Reviews due</h2><div id="queue"></div>
+      <div class="card"><h2>Today's reviews</h2><div id="queue"></div>
         <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow. At most 5 a day. Click “easy for me” and that problem comes back only after 3, 6 and 12 months.</div></div>
       <div class="card"><h2>By difficulty</h2><div id="byDiff"></div></div>
     </div>
@@ -198,8 +198,8 @@ function render() {
 
   const q = d.queue;
   $('queue').innerHTML = (q.reviews.length ? `<table><tbody>${q.reviews.map(r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}${r.pin ? ` · <span class="why">📌 ${esc(r.pin)}</span> <a href="#" data-unpin="${esc(r.key)}" data-title="${esc(r.title)}">remove flag</a>` : r.struggle.length ? ` · <span class="why">${esc(r.struggle[0])}</span>` : ''}${r.pin ? '' : ` · <a href="#" data-easy="${esc(r.key)}" title="Review this one rarely: after 3, 6 and 12 months. To undo, change its rating under All problems.">easy for me</a>`}</div></td>
-      <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${q.more ? "Today's reviews are done. 🎉" : 'No reviews due. 🎉'}</div>`)
-    + `<div class="sub" style="margin-top:6px">Reviews done today: ${q.done_today} of ${q.cap}.${q.more ? ` ${q.more} more can wait for another day.` : ''}</div>`;
+      <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${q.done_today >= q.cap ? "Done for today. 🎉" : 'No reviews due today. 🎉'}</div>`)
+    + `<div class="sub" style="margin-top:6px">${q.reviews.length ? `${q.reviews.length} to do today. ` : ''}You have done ${q.done_today} today (the daily limit is ${q.cap}).${q.more ? ` ${q.more} others are waiting: not for today.` : ''}</div>`;
   const got = q.new_today, goal = q.new_goal, reached = got >= goal;
   $('newCard').classList.toggle('reached', reached);
   $('newCard').innerHTML = `<div class="hero-top"><div><h2>New problems today</h2><div class="hero-num"><span>${got}</span> / ${goal}</div></div>
@@ -226,13 +226,16 @@ function schedule() {
   const solved = DATA.problems.filter(p => p.first_pass || p.review_due);
   const byDate = (a, b) => (a.review_due || '').localeCompare(b.review_due || '') || a.title.localeCompare(b.title);
   const due = p => p.review_due && p.review_due <= today();
+  const todays = new Set(DATA.queue.reviews.map(r => r.key));          // the ones in the "Today's reviews" card; any other due problem waits
   const groups = [
-    ['due', 'Due now', solved.filter(due), 'Nothing is due.'],
+    ['today', 'To do today', solved.filter(p => due(p) && todays.has(p.key)), 'Nothing left for today.'],
+    ['waiting', 'Waiting (over the daily limit, not for today)', solved.filter(p => due(p) && !todays.has(p.key)), 'Nothing is waiting.'],
     ['soon', 'Coming up', solved.filter(p => p.review_due && !due(p) && p.rating !== 4), 'Nothing is scheduled.'],
     ['easy', 'Easy for you (comes back rarely)', solved.filter(p => p.rating === 4 && p.review_due && !due(p)), 'None yet. Choose “easy for me” on a problem.'],
     ['never', 'Will not come back', solved.filter(p => !p.review_due), 'None yet. Tick “I’ve mastered this” on a problem’s page and it lands here.'],
   ];
-  const when = p => p.review_due ? `${esc(p.review_due)} <span class="sub">· ${inDays(p.review_due)}</span>` : p.mastered ? `<span class="sub">mastered · </span><a href="#" data-unmaster="${esc(p.key)}">undo</a>` : '<span class="sub">finished all its reviews</span>';
+  const when = p => due(p) ? (todays.has(p.key) ? 'today' : `<span class="sub">a later day · was due ${esc(p.review_due)}</span>`)
+    : p.review_due ? `${esc(p.review_due)} <span class="sub">· ${inDays(p.review_due)}</span>` : p.mastered ? `<span class="sub">mastered · </span><a href="#" data-unmaster="${esc(p.key)}">undo</a>` : '<span class="sub">finished all its reviews</span>';
   $('schedule').innerHTML = groups.map(([id, name, rows, empty]) => `<details data-group="${id}" ${openGroups.has(id) ? 'open' : ''}><summary><b>${name}</b> <span class="sub">(${rows.length})</span></summary>${rows.length
     ? `<div class="scroll"><table><thead><tr><th>Problem</th><th>Set</th><th>Diff</th><th>${id === 'never' ? 'Why' : 'Next review'}</th><th>How it went</th></tr></thead><tbody>${rows.sort(byDate).map(p =>
         `<tr><td>${link(p, p.title)}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td><td>${when(p)}</td><td>${rateSelect(p)}</td></tr>`).join('')}</tbody></table></div>`
