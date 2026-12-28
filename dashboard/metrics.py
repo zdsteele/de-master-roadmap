@@ -237,22 +237,18 @@ def stats():
     return {
         "total": len(items), "solved": sum(it["solved"] for it in items),
         "dsa": kind("DSA"), "sql": kind("SQL"), "pyspark": kind("PySpark"),
-        "failing": sum(it["status"] == "FAIL" for it in items),
         "this_week": sum(1 for it in solved if it["first_pass"][:10] >= (today - dt.timedelta(days=6)).isoformat()),
-        "streak": _streak(solved, today), "due_count": len(due),
+        "streak": _streak(solved, today),
         "before_tracking": sum(it["before_tracking"] for it in items),
         "by_set": [{"name": s, "solved": v[0], "total": v[1]} for s, v in by_set.items()],           # dicts keep first-seen (catalog) order
         "by_diff": [{"name": d, "solved": by_diff[d][0], "total": by_diff[d][1]} for d in ("Easy", "Medium", "Hard") if d in by_diff],
         "daily": _daily(solved, today),
-        "hours": [Counter(_parse(it["first_pass"]).hour for it in solved).get(h, 0) for h in range(24)],
-        "recent": [pick(it, *link, "first_pass", "failed_attempts") for it in reversed(solved[-10:])],
         "queue": {"reviews": [pick(it, *link, "review_due", "struggle", "pin") for it in shown], "more": len(due) - len(shown),
                   "done_today": done_today, "cap": C.REVIEW_CAP,
                   "new": [pick(it, *link) for it in new_next], "new_today": got, "new_goal": goal, "mix": mix},
         "core": [sum(it["solved"] for it in core), len(core)],
         "challenge": {"pool": [pick(it, *link, "status") for it in challenge], "shown": C.CHALLENGE_SHOWN,
                       "solved": sum(it["solved"] for it in hards), "total": len(hards)},
-        "struggled": [pick(it, *link, "struggle", "note", "status", "flag") for it in sorted((i for i in items if i["struggle"]), key=lambda i: (-i["score"], i["title"]))],
         "problems": [{k: v for k, v in it.items() if k not in _INTERNAL} for it in items],
         "log_started": log[0]["ts"] if log else None, "last_run": log[-1]["ts"] if log else None,
     }
