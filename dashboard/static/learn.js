@@ -287,6 +287,7 @@ main.addEventListener('click', async e => {
     e.preventDefault(); busy = true; problem = ''; drawWalk();
     const r = await post('/api/learn/walk', {step: +d.step});
     busy = false;
+    if (r.error && r.error.startsWith('The dashboard restarted')) { alert('The app restarted, so this page was out of date. It will reload now. Then press the blue button again.'); return location.reload(); }
     if (r.history) { history_ = r.history; schema = r.schema; logFiles = r.log_files; }
     problem = r.error || (r.ok ? '' : 'IT FAILED. Copy this and ask Claude.\n\n' + r.output);
     shownAt = history_.length || 1; drawWalk();
