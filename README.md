@@ -17,6 +17,8 @@ For PySpark, build the Spark image once: `cd 05_lakehouse/stage1_cluster` then `
 
 **Spark playground** (in the side menu) is for writing your own PySpark: press Run, see the output, then open its Spark UI. It offers made-up data, a Delta table, your own CSV, and two public datasets it downloads on request into `05_lakehouse/stage1_cluster/data/external/` (never committed): New York City yellow taxi trips ([NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)) and riders per station in Japan ([MLIT National Land Numerical Information](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html), CC BY 4.0). To free its memory: `docker compose rm -sf spark-play`.
 
+**Books** and **Resources** (in the side menu) list free books and free material for each data engineering skill.
+
 **Later: cloud storage.** If local disk stops being enough, the plan is to let the playground read from cloud storage (S3 or Azure). Not built yet; `05_lakehouse/stage1_cluster/work/s2_01_s3_delta.py` already practises the S3 path against a local stand-in (MinIO).
 
 **Kaggle datasets:** paste your Kaggle API token into `secrets/kaggle_token.txt` (the `secrets/` folder is never committed or packaged), then `python tools/kaggle_data.py search <words>` and `python tools/kaggle_data.py download <owner>/<dataset>`. Files land in the Spark data folder.

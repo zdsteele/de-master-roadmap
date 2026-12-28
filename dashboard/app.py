@@ -25,6 +25,7 @@ import learn
 import metrics
 import playground
 import problems
+import resources
 import runner
 import store
 
@@ -54,6 +55,7 @@ app.register_blueprint(books.bp)
 app.register_blueprint(build.bp)
 app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)
+app.register_blueprint(resources.bp)
 
 
 def _problem(key):

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resources</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson">
+  <h1>Data engineering resources</h1>
+  <p>Free material for each skill a senior data engineer is expected to have. You do not need to read it all: pick one skill, use one link, then practise.</p>
+  {% for skill, senior, here, links in areas %}
+  <div class="card" style="margin-bottom:12px">
+    <h2>{{ skill }}</h2>
+    <p><b>Senior means:</b> {{ senior }}</p>
+    {% if here %}<div class="sub">Practise in this app: {{ here }}</div>{% endif %}
+    <ul>{% for name, url, what in links %}<li><a href="{{ url }}" target="_blank" rel="noreferrer">{{ name }}</a>: {{ what }}</li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+</main>
+</body>
+</html>
