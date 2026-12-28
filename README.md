@@ -43,7 +43,7 @@ After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project
 | `01_dsa/` | 128 DSA problems with tests |
 | `02_sql/` | 20 SQL interview problems, seed data and a grader (PostgreSQL 17) |
 | `03_pyspark/` | 34 PySpark problems graded on real Spark |
-| `04_spark_mastery/` | Spark internals: 11 lessons, 10 labs |
+| `04_spark_mastery/` | Spark internals: 12 lessons, 10 labs |
 | `05_lakehouse/` | Spark cluster, Delta, MinIO, catalog, streaming; failure-mode labs and a study path |
 | `06_databricks_cert/` | exam topic map and quiz |
 | `07_data_modeling/` | method and 4 exercises with model answers |

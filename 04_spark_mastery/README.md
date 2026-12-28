@@ -23,6 +23,7 @@ A course on how Apache Spark works underneath, using the local cluster in [`../0
 | 09 | [Storage: Parquet, Delta and file layout](09_storage_and_delta.md) | lab09 |
 | 10 | [Structured Streaming](10_structured_streaming.md) | lab10 |
 | 11 | [Tuning playbook, and what Databricks hides](11_tuning_and_databricks.md) | — |
+| 12 | [Cluster sizing: nodes and executors](12_cluster_sizing.md) | — |
 
 ## A note on timings
 The data is small and every "node" shares one computer. Treat timings as hints, run them more than once (the first run includes JVM warm-up), and trust **plans, task counts and shuffle metrics** more than seconds.
