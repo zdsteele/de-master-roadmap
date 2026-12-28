@@ -113,11 +113,12 @@
   .task.here { border:2px solid var(--accent); } .task.did { opacity:.6; }
   .task .n { width:40px; height:40px; border-radius:50%; background:var(--track); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
   .task.here .n { background:var(--accent); color:#fff; } .task.did .n { background:var(--ok); color:#fff; }
-  .task p { margin:6px 0 12px; } .task em { display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
+  .task p { margin:6px 0 12px; } .task .what > em { display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
   .task textarea { width:100%; margin-bottom:8px; } .task details p { font-size:15px; } .finish { display:flex; justify-content:flex-end; margin-top:12px; }
   a.btn { display:inline-block; background:var(--accent); color:#fff; border-radius:8px; padding:9px 16px; font-size:14px; } a.btn:hover { text-decoration:none; opacity:.9; }
   button.big { display:block; width:100%; margin-top:18px; padding:14px; font-size:16px; }
   .lessonbody { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:6px 0; overflow-x:auto; }
+  .lessonbody.md h2 { display:block; font-size:17px; margin:22px 0 8px; }       /* .md hides h2 elsewhere; lessons need their section headings */
   @media (max-width:760px) { body { padding-left:0; } .side { position:static; width:auto; flex-direction:row; flex-wrap:wrap; } .side div, .side span { display:none; } a.pick { grid-template-columns:1fr; } }
   /* watch a table change */
   .ops { display:flex; flex-wrap:wrap; gap:6px; } .ops button { padding:6px 10px; font-size:13px; }
