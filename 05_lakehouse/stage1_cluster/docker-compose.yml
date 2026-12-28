@@ -60,6 +60,14 @@ services:
     command: /opt/spark/bin/spark-submit --master local[2] --conf spark.driver.host=spark-walk /opt/work/walk_server.py
     ports: ["127.0.0.1:4050:4040"]
 
+  # One long-running Spark session for the dashboard's "Spark playground" page. Its UI: http://localhost:4060  (this computer only)
+  spark-play:
+    <<: *spark
+    container_name: spark-play
+    hostname: spark-play
+    command: /opt/spark/bin/spark-submit --master local[2] --conf spark.driver.host=spark-play /opt/work/play_server.py
+    ports: ["127.0.0.1:4060:4040"]
+
   # Separate exercise: Spark Connect (gRPC :15002). Start with:  docker compose --profile connect up -d spark-connect
   spark-connect:
     <<: *spark

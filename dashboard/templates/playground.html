@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dash-token" content="{{ token }}">
+<title>Spark playground</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson">
+  <h1>Spark playground</h1>
+  <p>Write any PySpark and press <b>Run</b>. <code>spark</code> is already running, so you do not need to set anything up.</p>
+
+  <h2>1. Pick a starting point</h2>
+  <div class="toolbar">
+    <button class="ghost" data-start="made">Make my own data</button>
+    <button class="ghost" data-start="delta">Write a Delta table</button>
+    <button class="ghost" data-start="taxi">Real data: NYC taxi trips</button>
+    <button class="ghost" data-start="trains">Real data: Japan train stations</button>
+    <button class="ghost" data-start="file">My own CSV file</button>
+  </div>
+  <div class="sub" id="hint"></div>
+  <div class="toolbar" id="getData" style="display:none"><button id="download"></button></div>
+
+  <h2>2. Write and run</h2>
+  <div id="editorHost"></div>
+  <div class="toolbar" style="margin-top:10px">
+    <button id="run">▶ Run</button><span class="sub">Ctrl+Enter</span>
+    <button id="restart" class="ghost" title="Throws away the Spark session. The next Run starts a clean one, with an empty Spark UI.">Restart Spark</button>
+    <span id="status" style="font-weight:600"></span>
+  </div>
+  <pre class="out" id="out">Your output shows here.</pre>
+
+  <h2>3. See what Spark did</h2>
+  <p>After a run, open the <a href="http://localhost:4060/SQL/" target="sparkplay">Spark UI</a> (press F5 there after each run). Your runs are labelled <b>RUN 1</b>, <b>RUN 2</b>…
+    Click one and read its boxes from top to bottom: <b>Exchange</b> means a shuffle.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let TOKEN = document.querySelector('meta[name=dash-token]').content, HAVE = {}, CM = null, picked = '';
+const DOWNLOAD = {taxi: '⬇ Download the taxi data (about 48 MB)', trains: '⬇ Download the station data (about 7 MB)'};
+
+const START = {
+  made: {hint: 'You choose the size. Try changing 1_000_000 to 20_000_000 and compare the run time.', code:
+`from pyspark.sql import functions as F
+
+# one million rows, made up on the spot
+df = (spark.range(1_000_000)
+      .withColumn("city", F.concat(F.lit("city_"), (F.col("id") % 10).cast("string")))
+      .withColumn("amount", F.round(F.rand(seed=1) * 100, 2)))
+
+df.show(5)
+df.groupBy("city").agg(F.count("*").alias("orders"), F.round(F.sum("amount"), 2).alias("total")).orderBy("city").show()
+`},
+  delta: {hint: 'Writes a table into the cluster’s data folder, changes it, and shows its history.', code:
+`from pyspark.sql import functions as F
+from delta.tables import DeltaTable
+
+path = "/data/playground/customers"
+
+spark.range(10).withColumn("plan", F.lit("free")).write.format("delta").mode("overwrite").save(path)
+
+table = DeltaTable.forPath(spark, path)
+table.update(condition="id < 3", set={"plan": F.lit("pro")})
+
+spark.read.format("delta").load(path).orderBy("id").show()
+table.history().select("version", "operation").show()
+`},
+  taxi: {hint: 'About 3 million real yellow-taxi rides from January 2024 (New York City TLC public data).', code:
+`from pyspark.sql import functions as F
+
+trips = spark.read.parquet("/data/external/taxi/yellow_tripdata_2024-01.parquet")
+zones = spark.read.option("header", True).csv("/data/external/taxi/taxi_zone_lookup.csv")
+
+trips.printSchema()
+print("rides:", trips.count())
+
+# which pickup zones earn the most? a join, then a group by
+(trips.join(zones, trips.PULocationID == zones.LocationID)
+      .groupBy("Borough", "Zone")
+      .agg(F.count("*").alias("rides"), F.round(F.sum("total_amount")).alias("revenue"))
+      .orderBy(F.desc("revenue"))
+      .show(10, truncate=False))
+`},
+  trains: {hint: 'Riders per day at every station in Japan, 2011 to 2024. Small, but great for group by, window and pivot practice. Source: MLIT National Land Numerical Information (CC BY 4.0), converted to CSV.', code:
+`from pyspark.sql import functions as F, Window
+
+riders = spark.read.option("header", True).option("inferSchema", True).csv("/data/external/japan_stations/station_riders.csv")
+riders.printSchema()
+
+# the busiest stations in Japan in 2024, adding up every company that stops there (station names are in Japanese)
+# note: the file records each company's total under ONE of its lines, so add up by station, not by line
+(riders.where(F.col("year") == 2024)
+       .groupBy("station").agg(F.sum("riders_per_day").alias("riders_per_day"))
+       .orderBy(F.desc("riders_per_day")).show(10))
+
+# how did each operator's riders change from year to year?
+yearly = riders.groupBy("operator", "year").agg(F.sum("riders_per_day").alias("riders"))
+w = Window.partitionBy("operator").orderBy("year")
+(yearly.withColumn("change_pct", F.round((F.col("riders") / F.lag("riders").over(w) - 1) * 100, 1))
+       .where(F.col("operator") == "東京地下鉄")        # Tokyo Metro
+       .orderBy("year").show(20))
+`},
+  file: {hint: 'First copy your file into 05_lakehouse/stage1_cluster/data/ on your computer. Spark sees that folder as /data.', code:
+`# 1. copy sales.csv into  05_lakehouse/stage1_cluster/data/
+# 2. change the name below
+df = spark.read.option("header", True).option("inferSchema", True).csv("/data/sales.csv")
+
+df.printSchema()
+df.show(10)
+`},
+};
+
+const code = () => CM ? CM.getValue() : $('plain').value;
+const setCode = t => CM ? CM.setValue(t) : ($('plain').value = t);
+
+// the server makes a new token each time it restarts: read the new one and retry, so your code is never lost
+async function post(url, body) {
+  const send = () => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Dash-Token': TOKEN}, body: JSON.stringify(body || {})});
+  let r = await send();
+  if (r.status === 403) {
+    const m = (await (await fetch('/playground', {cache: 'no-store'})).text()).match(/<meta name="dash-token" content="([^"]+)"/);
+    if (m) { TOKEN = m[1]; r = await send(); }
+  }
+  return r.json();
+}
+
+async function busy(label, job) {
+  const buttons = [$('run'), $('restart'), $('download')];
+  buttons.forEach(b => b.disabled = true);
+  $('status').textContent = label;
+  try { await job(); }
+  catch { $('status').textContent = 'Could not reach the dashboard. Is it still running?'; }
+  buttons.forEach(b => b.disabled = false);
+}
+
+const run = () => $('run').disabled || busy('Running… the first run takes longer while Spark starts.', async () => {
+  const r = await post('/api/playground/run', {code: code()});
+  $('out').textContent = r.error || r.output || '(finished, nothing was printed. Use .show() or print() to see something.)';
+  $('status').textContent = r.error ? 'Did not run' : r.ok ? `✓ RUN ${r.run} finished in ${r.seconds} s` : 'Failed: the reason is below';
+});
+
+function pick(name) {
+  const s = START[name];
+  if (code().trim() && !Object.values(START).some(o => o.code === code()) && !confirm('Replace the code in the editor?')) return;
+  setCode(s.code);
+  $('hint').textContent = s.hint;
+  picked = name;
+  $('getData').style.display = name in DOWNLOAD && !HAVE[name] ? '' : 'none';
+  $('download').textContent = DOWNLOAD[name] || '';
+}
+
+(async () => {
+  if (window.CodeMirror) CM = CodeMirror($('editorHost'), {mode: 'python', lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, lineWrapping: true,
+    extraKeys: {'Ctrl-Enter': run, 'Cmd-Enter': run, 'Tab': c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end')}});
+  else $('editorHost').innerHTML = '<textarea id="plain" spellcheck="false"></textarea>';
+  const state = await (await fetch('/api/playground')).json();
+  HAVE = state.have;
+  setCode(state.code || START.made.code);
+  document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => pick(b.dataset.start));
+  $('run').onclick = run;
+  $('restart').onclick = () => busy('Restarting…', async () => { const r = await post('/api/playground/restart'); $('status').textContent = r.error || 'Spark will start fresh on the next Run.'; });
+  $('download').onclick = () => busy('Downloading…', async () => {
+    const r = await post('/api/playground/download/' + picked);
+    HAVE[picked] = !r.error;
+    $('getData').style.display = r.error ? '' : 'none';
+    $('status').textContent = r.error || '✓ The data is ready. Press Run.';
+  });
+})();
+</script>
+</body>
+</html>

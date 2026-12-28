@@ -22,6 +22,7 @@ import build
 import config as C
 import learn
 import metrics
+import playground
 import problems
 import runner
 import store
@@ -50,6 +51,7 @@ def _guard():
 
 app.register_blueprint(build.bp)
 app.register_blueprint(learn.bp)
+app.register_blueprint(playground.bp)
 
 
 def _problem(key):
