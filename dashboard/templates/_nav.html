@@ -43,6 +43,6 @@
   if (open && open !== shown) document.querySelectorAll('.side details').forEach(d => d.open = d === open); shown = open || shown; };
   mark(); addEventListener('hashchange', mark); addEventListener('click', () => setTimeout(mark)); })();</script>
 <script>(() => { const root = document.documentElement, button = document.getElementById('theme');
-  const show = dark => { dark ? root.dataset.theme = 'dark' : delete root.dataset.theme; button.textContent = dark ? '☀ Light (paper)' : '☾ Dark (night)'; };
+  const show = dark => { dark ? root.dataset.theme = 'dark' : delete root.dataset.theme; button.textContent = dark ? '☀ Light' : '☾ Dark'; };
   show(localStorage.theme === 'dark');
   button.onclick = () => { localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; show(localStorage.theme === 'dark'); }; })();</script>

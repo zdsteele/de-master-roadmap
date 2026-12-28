@@ -1,6 +1,6 @@
-  /* "Paper and ink": warm paper, navy ink, serif headings. The side menu's button switches to the dark version (data-theme="dark"). */
-  :root { --bg:#f8f5ee; --card:#fffdf8; --ink:#22262f; --mute:#69655c; --line:#ded7c6; --accent:#1f3a68; --on-accent:#fff; --ok:#2f6b45; --warn:#8a5a0c; --bad:#8c2f2f;
-          --easy:#2f6b45; --medium:#8a5a0c; --hard:#8c2f2f; --track:#efeadd; --todo-bg:#f4e4e1; --todo-ink:#8c2f2f; --todo-line:#d9b4ae; color-scheme:light;
+  /* "Paper and ink": cool white paper, navy ink, serif headings. The side menu's button switches to the dark version (data-theme="dark"). */
+  :root { --bg:#f5f7fa; --card:#ffffff; --ink:#22262f; --mute:#5f6775; --line:#dde2ea; --accent:#1f3a68; --on-accent:#fff; --ok:#2f6b45; --warn:#8a5a0c; --bad:#8c2f2f;
+          --easy:#2f6b45; --medium:#8a5a0c; --hard:#8c2f2f; --track:#e9edf3; --todo-bg:#f4e4e1; --todo-ink:#8c2f2f; --todo-line:#d9b4ae; color-scheme:light;
           --serif:"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
   :root[data-theme=dark] { --bg:#141619; --card:#1b1e22; --ink:#e7e2d7; --mute:#a29c90; --line:#30343a; --accent:#93add6; --on-accent:#111827; --ok:#86b894; --warn:#d0a660; --bad:#d3847b;
           --easy:#86b894; --medium:#d0a660; --hard:#d3847b; --track:#262a30; --todo-bg:#40282a; --todo-ink:#f0d5d8; --todo-line:#6d4146; color-scheme:dark; }
