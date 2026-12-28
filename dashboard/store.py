@@ -105,7 +105,7 @@ def mastered():
 
 
 def set_mastered(key, on):
-    """'I know this one cold': it moves to the long review schedule (config.MASTERED_DAYS). Turning it off returns it to the normal schedule."""
+    """'I know this one cold': no more reviews. Turning it off returns it to the normal schedule."""
     with db() as con:
         if on:
             con.execute("INSERT OR REPLACE INTO mastered (key, ts) VALUES (?, ?)", (key, now()))
@@ -114,7 +114,7 @@ def set_mastered(key, on):
 
 
 def set_rating(key, rating):
-    """1 = peeked at the answer, 2 = needed a hint, 3 = solved alone, 4 = easy for me (no more reviews), 0 = clear."""
+    """1 = peeked at the answer, 2 = needed a hint, 3 = solved alone, 4 = easy for me (rare reviews), 0 = clear."""
     with db() as con:
         if rating:
             con.execute("INSERT OR REPLACE INTO ratings (key, rating, ts) VALUES (?, ?, ?)", (key, rating, now()))

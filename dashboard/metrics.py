@@ -9,7 +9,7 @@ Only RECORDED facts are used; nothing is inferred from how long an editor was op
   your markers    '# @review [date]' above a problem pulls its review forward and pins it first in Today's queue; '# @hard' = struggled-with.
                   A '# @review' pin ends when you solve the problem after the dashboard first saw it (that PASS counts as a review) or you
                   click "remove flag". The comment itself stays (the dashboard never edits your comments).
-  review due      solved cleanly: 7 and 30 days; rated 'easy for me': none. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
+  review due      solved cleanly: 7 and 30 days; rated 'easy for me': 90, 180, 365; mastered: none. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
                   (terminal or the Run button) on/after the due date counts: PASS moves it up a step, FAIL is a lapse (due again next day,
                   and the problem moves to the short schedule). A PASS later the SAME day as a lapse counts as recovering it: the lapse
                   stays on record, but the review advances instead of repeating.
@@ -40,9 +40,9 @@ def _marker_date(review):
         return dt.date.today()
 
 
-def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
+def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, rated_ts=None):
     """rows = chronological log rows for ONE problem (may be empty). marks = the '# @review' / '# @hard' comments above it in your .py file.
-    mastered_ts = when you marked it mastered: it then follows the long MASTERED_DAYS schedule counted from that day."""
+    mastered_ts = when you marked it mastered: no more reviews. rated_ts = when you rated it: an 'easy for me' rating starts the long EASY_DAYS schedule."""
     marks = marks or {}
     marked_hard = bool(marks.get("hard"))
     flagged = bool(flagged) or marked_hard
@@ -56,20 +56,21 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
     attempts = [r for r in real if r["status"] in ("FAIL", "PASS")]
     pass_i = next((i for i, r in enumerate(attempts) if r["status"] == "PASS"), None)
     mastered_at = _parse(mastered_ts) if mastered_ts and first_pass else None      # only a problem you have actually passed can be mastered
-    struggling = (bool(flagged) or rating in (1, 2)) and not mastered_at
+    easy_at = _parse(rated_ts) if rating == 4 and rated_ts and first_pass and not mastered_at else None
+    struggling = (bool(flagged) or rating in (1, 2)) and not mastered_at and not easy_at
 
-    # review schedule: walk your deliberate single-problem runs after the first pass (after the day you mastered it, if you did)
+    # review schedule: walk your deliberate single-problem runs after the first pass (after the day you rated it easy, if you did)
     due, stage, lapses, lapse_day, reviewed_on = None, 0, 0, None, None
     if first_pass:
-        days = lambda: C.MASTERED_DAYS if (mastered_at and not lapses) else C.HARD_DAYS if (struggling or lapses) else C.REVIEW_DAYS
-        due = (mastered_at or _parse(first_pass["ts"])) + dt.timedelta(days=days()[0])
+        days = lambda: C.EASY_DAYS if (easy_at and not lapses) else C.HARD_DAYS if (struggling or lapses) else C.REVIEW_DAYS
+        due = (easy_at or _parse(first_pass["ts"])) + dt.timedelta(days=days()[0])
         for r in real[real.index(first_pass) + 1:]:
             if due is None:
                 break
             if r.get("mode") != "single" or r["status"] not in ("PASS", "FAIL"):
                 continue
             t = _parse(r["ts"])
-            if mastered_at and t < mastered_at:                      # what happened before you called it mastered is history, not a review
+            if easy_at and t < easy_at:                              # what happened before you called it easy is history, not a review
                 continue
             if t.date() < due.date() and not (r["status"] == "PASS" and t.date() == lapse_day) and not after_seen(r):   # an early run is practice, not a review
                 continue                                             # ...except a PASS on the day you lapsed (recovered in the same sitting) or one after you pinned it
@@ -81,9 +82,8 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
                 lapses += 1
                 stage, due, lapse_day = -1, t + dt.timedelta(days=1), t.date()
 
-    easy = rating == 4 and bool(first_pass)                          # you said it is easy for you: no more reviews
-    if easy:
-        due = None
+    if mastered_at:                                                  # finished: no more reviews (a '# @review' comment can still bring it back)
+        due, lapses = None, 0
 
     # a '# @review' comment can only bring the review forward: due = the earlier of the schedule and your marker
     solved_since = any(after_seen(r) for r in real)                   # you solved it after pinning it: the pin has done its job
@@ -94,8 +94,8 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
             pin = "# @review in your file"
 
     reasons = []
-    if mastered_at or easy:
-        pass                                                         # mastered: old struggles no longer count (a failed review since then still does)
+    if mastered_at or easy_at:
+        pass                                                         # mastered or easy: old struggles no longer count (a failed easy review since then still does)
     elif marked_hard:
         reasons.append("# @hard in your file")
     elif flagged:
@@ -104,9 +104,9 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
         reasons.append("peeked at the answer")
     elif rating == 2 and not mastered_at:
         reasons.append("needed a hint")
-    if lapses and not easy:
+    if lapses:
         reasons.append(f"failed {lapses} review" + ("s" if lapses > 1 else ""))
-    score = 0 if easy else 2 * lapses if mastered_at else (3 if flagged else 0) + {1: 2, 2: 1}.get(rating, 0) + 2 * lapses
+    score = 2 * lapses if mastered_at or easy_at else (3 if flagged else 0) + {1: 2, 2: 1}.get(rating, 0) + 2 * lapses
     return {"status": status, "mastered": bool(mastered_at), "first_pass": first_pass["ts"] if first_pass else None,
             "failed_attempts": pass_i,                                   # your failing runs before the first pass (None until you pass)
             "before_tracking": status == "PASS" and first_pass is None,  # passes, but only ever seen by a Refresh: time unknown
@@ -126,9 +126,10 @@ def practice_state(it):
     """What the practice page shows next to the editor for one problem."""
     key = it["key"]
     rows = store.read_log(it)
-    rating = (store.ratings().get(key) or {}).get("rating")
+    rated = store.ratings().get(key) or {}
+    rating = rated.get("rating")
     hard = store.flags().get(key) or {}
-    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key))
+    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key), rated.get("ts"))
     own = [r for r in rows if r.get("mode") != "refresh"]
     return {"status": m["status"], "rating": rating, "flag": bool(hard.get("flag")), "mastered": m["mastered"], "note": hard.get("note", ""),
             "struggle": m["struggle"], "review_due": m["review_due"], "pin": m["pin"], "attempts": store.list_attempts(it),
@@ -203,9 +204,10 @@ def stats():
     for r in log:
         by_key[f"{r['file']}::{r['name']}"].append(r)
     for it in items:
-        rating = (ratings.get(it["key"]) or {}).get("rating")
+        rated = ratings.get(it["key"]) or {}
+        rating = rated.get("rating")
         h = hard.get(it["key"]) or {}
-        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"])))
+        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"]), rated.get("ts")))
         it.update(solved=it["status"] == "PASS", rating=rating, flag=bool(h.get("flag")), note=h.get("note", ""))
 
     today = dt.date.today()

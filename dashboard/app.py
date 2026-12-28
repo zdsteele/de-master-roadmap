@@ -93,7 +93,7 @@ def api_refresh():
 
 @app.post("/api/mark")
 def api_mark():
-    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone, 4 easy for me), `hard` (bool), `note` (str), `mastered` (bool: long review schedule),
+    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone, 4 easy for me), `hard` (bool), `note` (str), `mastered` (bool: no more reviews),
     `dismiss_pin` (true: stop counting its '# @review' comment; the comment itself stays in your file)."""
     body = request.get_json(force=True)
     key = str(body.get("key", ""))

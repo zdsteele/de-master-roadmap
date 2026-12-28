@@ -31,7 +31,7 @@ HANDBOOK_TOPICS = {                                    # which notes show on the
 }
 
 PORT = 5055
-REVIEW_DAYS = [7, 30]                                  # solved cleanly: days until each review (ones you rate 'easy for me' are not reviewed)
+REVIEW_DAYS = [7, 30]                                  # solved cleanly: days until each review (see EASY_DAYS for the ones you rate 'easy for me')
 HARD_DAYS = [1, 3, 7, 14, 30]                          # problems you struggled with
 REVIEW_CAP = 5                                         # most reviews offered in one day (about 25 minutes); the rest wait
 DAILY_NEW = {"DSA": 3, "SQL": 3, "PySpark": 3}          # new problems to first-solve each day, per kind (shown in Today's queue)
@@ -41,7 +41,7 @@ CHALLENGE_DIFFS = ("Hard",)                            # these never appear in t
 CHALLENGE_SHOWN = 3                                    # how many of that pool the front page offers at a time
 _SETTINGS = json.loads((HOME / "settings.json").read_text(encoding="utf-8")) if (HOME / "settings.json").is_file() else {}
 AWAY = _SETTINGS.get("away", [])   # trips / holidays as [first day, last day] in profiles/<name>/settings.json: these never break the streak
-MASTERED_DAYS = [90, 180, 365]                         # problems you marked as mastered (counted from the day you marked it)
+EASY_DAYS = [90, 180, 365]                             # problems you rated 'easy for me' (counted from the day you rated it); mastered ones get no reviews
 SPARK_CONTAINER = "spark-master"                        # the container the PySpark runs go through (docker compose up -d spark-master)
 SPARK_HARNESS_DIR = f"/opt/profiles/{PROFILE}/03_pyspark"   # where that container sees the profile's 03_pyspark/
 RUN_TIMEOUT_SPARK = 180                                # seconds: Spark needs ~20 s just to start
