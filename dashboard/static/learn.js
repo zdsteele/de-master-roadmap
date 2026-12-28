@@ -15,12 +15,12 @@ async function start() {
   const d = await get('/api/start'), t = d.tracks.delta, s = d.tracks.spark;
   const row = (href, title, text) => `<a class="pick" href="${href}"><b>${title}</b><span>${esc(text)}</span></a>`;
   main.innerHTML = `<h1>Do this now</h1>
-    <a class="now" href="/learn/delta"><small>Delta Lake · step ${t.number} of ${t.total}</small><b>${esc(t.title)}</b>
+    <a class="now" href="/learn/delta"><small>Delta Lake · lesson ${t.number} of ${t.total}</small><b>${esc(t.title)}</b>
       <span>${t.ticked} of ${t.tasks} tasks done</span><i>${t.ticked ? 'Keep going →' : 'Start →'}</i></a>
     <h2>Or pick something else</h2>
     ${row('/code', 'Code problems', d.new_goal ? `${d.new_today} of ${d.new_goal} new problems solved today` : "No new problems due today. Reviews and extra practice")}
     ${row('/learn/sql', 'SQL', `Question ${d.tracks.sql.number} of ${d.tracks.sql.total}: ${d.tracks.sql.title}`)}
-    ${row('/learn/model', 'Data modeling', `Step ${d.tracks.model.number} of ${d.tracks.model.total}: ${d.tracks.model.title}`)}
+    ${row('/learn/model', 'Data modeling', `Lesson ${d.tracks.model.number} of ${d.tracks.model.total}: ${d.tracks.model.title}`)}
     ${row('/learn/tuning', 'Spark tuning', `Problem ${d.tracks.tuning.number} of ${d.tracks.tuning.total}: ${d.tracks.tuning.title}`)}
     ${row('/learn/spark', 'Spark deep dive', `Lesson ${s.number} of ${s.total}: ${s.title}`)}
     ${d.prompts ? row('/build#prompts', 'Pipeline design', d.prompts) : ''}
@@ -112,18 +112,18 @@ function draw() {
   const step = steps[at], here = step.tasks.findIndex(t => !t.done);
   const count = step.tasks.filter(t => t.done).length;
   main.innerHTML = `<div class="stepbar"><button class="ghost" data-go="${at - 1}" ${at ? '' : 'disabled'}>← Back</button>
-      <select id="pick">${steps.map((s, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${s.done ? '✓ ' : ''}Step ${i + 1}: ${esc(s.title)}</option>`).join('')}</select>
+      <select id="pick">${steps.map((s, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${s.done ? '✓ ' : ''}Lesson ${i + 1}: ${esc(s.title)}</option>`).join('')}</select>
       <button class="ghost" data-go="${at + 1}" ${at < steps.length - 1 ? '' : 'disabled'}>Next →</button></div>
-    <h1>Step ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
+    <h1>Lesson ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
     <div class="track big"><div class="fill" style="width:${100 * count / step.tasks.length}%"></div></div>
-    <p class="sub">${count} of ${step.tasks.length} done. Do them top to bottom.</p>`
+    <p class="sub">This lesson has ${step.tasks.length} tasks, numbered below. ${count} done. Do them top to bottom.</p>`
     + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
         <div class="n">${t.done ? '✓' : i + 1}</div>
         <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${where(t)}${body(t)}
           <div class="finish"><button class="${t.done ? 'ghost' : ''}" data-tick="${t.id}">${t.done ? 'Undo' : 'Done ✓'}</button></div></div>
       </section>`).join('')
-    + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this step over</button></p>` : '')
-    + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Step ${at + 1} finished. Go to step ${at + 2} →</button>` : '');
+    + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this lesson over</button></p>` : '')
+    + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Lesson ${at + 1} finished. Go to lesson ${at + 2} →</button>` : '');
 }
 
 const find = id => steps.flatMap(s => s.tasks).find(t => t.id === id);
@@ -131,7 +131,7 @@ const find = id => steps.flatMap(s => s.tasks).find(t => t.id === id);
 main.addEventListener('click', async e => {
   const d = e.target.dataset;
   if (d.go !== undefined) { at = +d.go; draw(); scrollTo(0, 0); }
-  if (d.restart && confirm('Untick every task in this step and clear the answers you typed for it?')) {
+  if (d.restart && confirm('Untick every task in this lesson and clear the answers you typed for it?')) {
     Object.values(timers).forEach(clearTimeout);
     const r = await post('/api/learn/reset', {step: d.restart});
     if (r.error) return alert(r.error);
