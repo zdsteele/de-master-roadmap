@@ -219,7 +219,7 @@ function quiz(n) {
     + choices.map((c, i) => `<button class="ghost ${mine === i ? (i === right ? 'right' : 'wrong') : ''}" data-pick="${i}">${esc(c)}</button>`).join('')
     + (mine === undefined ? '' : `<p>${mine === right ? '<b class="s-PASS">Right.</b> ' + esc(why) : '<b class="s-FAIL">Not that one.</b> Look at the cards and try again.'}</p>`) + '</div>';
 }
-let schema = [], logFiles = [], code = {helpers: '', steps: []};
+let schema = [], logFiles = [], code = {steps: []};
 const MARK = {new: '← NEW in this step', removed: '← removed from the table by this step (still on disk)', dead: '(old, not in the table)', live: ''};
 function folder(h) {
   const line = (indent, name, cls, note) => `<div class="${cls}">${indent}${esc(name)}${note ? `   <b>${note}</b>` : ''}</div>`;
@@ -255,7 +255,7 @@ function drawWalk() {
            : '<a class="btn" href="/learn/delta">All done. Back to the lesson</a>'}
     ${problem ? `<pre class="out">${esc(problem)}</pre>` : ''}
     ${h ? `<h1 class="step-title">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
-      <details><summary>What do rows(), write(), read() and T mean?</summary><pre class="out">T = "/data/walk/customers"     # the table's folder\n\n${esc(code.helpers)}</pre></details><p>${esc(OPS[shownAt - 1][2])}</p>
+      <p class="sub">T is the table's folder: "/data/walk/customers"</p><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
       <div class="lookbox"><b>👀 One Spark UI for all the steps</b><ol><li><a class="btn" target="sparkwalk" href="http://localhost:4050/SQL/">Open the Spark UI</a> once, and leave that tab open.</li>
         <li>After each step, press <b>F5</b> in that tab. A new query named <b>STEP ${shownAt}</b> appears. Click it. Skip the ones marked IGNORE.</li></ol>
@@ -269,7 +269,7 @@ function drawWalk() {
 // a step that has not been run yet: what it will do, before there is anything to show
 function preview(n, done) {
   return `<h1 class="step-title">Step ${n}: ${OPS[n - 1][0]}</h1><p><b>Not run yet.</b> ${n === done + 1 ? 'Press the blue button above to run it.' : `Steps run in order. <button class="ghost" data-show="${done + 1}">Go to step ${done + 1}, the next one</button>`}</p>
-    <h2>The PySpark code it will run</h2><pre class="out">${esc(code.steps[n - 1] || OPS[n - 1][1])}</pre>`;
+    <h2>The PySpark code it will run</h2><pre class="out">${esc(code.steps[n - 1] || OPS[n - 1][1])}</pre><p class="sub">T is the table's folder: "/data/walk/customers"</p>`;
 }
 
 main.addEventListener('click', async e => {

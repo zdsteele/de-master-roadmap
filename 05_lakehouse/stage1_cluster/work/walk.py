@@ -30,48 +30,52 @@ spark = get_spark("walk", **{"spark.databricks.delta.formatCheck.enabled": "fals
                              "spark.databricks.delta.retentionDurationCheck.enabled": "false"})
 
 
-def rows(start, end, parts):
-    return spark.range(start, end, 1, parts).withColumn("name", F.concat(F.lit("c"), F.col("id").cast("string"))).withColumn("plan", F.lit("free"))
-
-
-def write(df, mode="append"):
-    df.write.format("delta").mode(mode).save(T)
-
-
-def read(version):
-    return spark.read.format("delta").option("versionAsOf", version).load(T)
-
-
 spark.sparkContext.setJobDescription(f"STEP {step}: your operation")       # the label shown in the Spark UI
 answer = ""
 if step == 1:
-    write(rows(0, 10, 3), "overwrite")
+    df = (spark.range(0, 10, 1, 3)    # ids 0 to 9, split 3 ways, so 3 files
+        .withColumn("name", F.concat(F.lit("c"), F.col("id").cast("string")))
+        .withColumn("plan", F.lit("free")))
+    df.write.format("delta").mode("overwrite").save(T)
 elif step == 2:
-    write(rows(10, 20, 3))
+    df = (spark.range(10, 20, 1, 3)    # ids 10 to 19, again split 3 ways
+        .withColumn("name", F.concat(F.lit("c"), F.col("id").cast("string")))
+        .withColumn("plan", F.lit("free")))
+    df.write.format("delta").mode("append").save(T)
 elif step == 3:
-    spark.sql(f"UPDATE delta.`{T}` SET plan = 'pro' WHERE id < 5")
+    # same as SQL:  UPDATE customers SET plan = 'pro' WHERE id < 5
+    table = DeltaTable.forPath(spark, T)
+    table.update(condition="id < 5", set={"plan": F.lit("pro")})
 elif step == 4:
-    spark.sql(f"DELETE FROM delta.`{T}` WHERE id >= 18")
+    # same as SQL:  DELETE FROM customers WHERE id >= 18
+    table = DeltaTable.forPath(spark, T)
+    table.delete("id >= 18")
 elif step == 5:
     updates = spark.createDataFrame([(3, "c3-renamed", "enterprise"), (100, "new100", "free")], "id long, name string, plan string")
-    (DeltaTable.forPath(spark, T).alias("t")
+    table = DeltaTable.forPath(spark, T)
+    (table.alias("t")
         .merge(updates.alias("s"), "t.id = s.id")
         .whenMatchedUpdateAll()          # same id: change the row
         .whenNotMatchedInsertAll()       # new id: add the row
         .execute())
 elif step == 6:
-    for i in (200, 201, 202):
-        write(rows(i, i + 1, 1))
+    for i in (200, 201, 202):          # three separate writes of one row each
+        df = (spark.range(i, i + 1, 1, 1)
+            .withColumn("name", F.concat(F.lit("c"), F.col("id").cast("string")))
+            .withColumn("plan", F.lit("free")))
+        df.write.format("delta").mode("append").save(T)
 elif step == 7:
-    spark.sql(f"OPTIMIZE delta.`{T}`")
+    # same as SQL:  OPTIMIZE customers
+    DeltaTable.forPath(spark, T).optimize().executeCompaction()
 elif step == 8:
-    old = read(1)
+    old = spark.read.format("delta").option("versionAsOf", 1).load(T)
     pro = old.filter("plan = 'pro'").count()
     answer = f"Reading version 1: {old.count()} rows, {pro} on pro. The update never happened in this version."
 elif step == 9:
-    spark.sql(f"VACUUM delta.`{T}` RETAIN 0 HOURS")
+    # same as SQL:  VACUUM customers RETAIN 0 HOURS      (never use 0 on a real table)
+    DeltaTable.forPath(spark, T).vacuum(0)
     try:
-        read(1).collect()
+        spark.read.format("delta").option("versionAsOf", 1).load(T).collect()
         answer = "Version 1 can still be read."
     except Exception:
         answer = "Reading version 1 now FAILS: VACUUM deleted the files it needs."

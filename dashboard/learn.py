@@ -282,13 +282,12 @@ def _schema():
 
 
 def _walk_code():
-    """The real PySpark in walk.py: the shared helpers, and the block each button runs."""
+    """The real PySpark in walk.py: the block each button runs."""
     text = (C.CLUSTER / "work" / "walk.py").read_text(encoding="utf-8")
-    helpers = text[text.index("def rows("):text.index("spark.sparkContext.setJobDescription")].strip()
     steps = []
     for block in re.findall(r"^(?:el)?if step == \d:\n((?:[ ]{4}.*\n|\n)+)", text[text.index('answer = ""'):], re.M):
         steps.append("\n".join(line[4:] for line in block.rstrip().splitlines()))
-    return {"helpers": helpers, "steps": [s for s in steps]}
+    return {"steps": steps}
 
 
 CONTROL = C.CLUSTER / "data" / "walk_control"
