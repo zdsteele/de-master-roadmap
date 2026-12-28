@@ -30,7 +30,7 @@
     </div>
     <div class="stack">
       <div class="card"><h2>Reviews due</h2><div id="queue"></div>
-        <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow.</div></div>
+        <div class="sub" style="margin-top:8px">A review is a re-run of a solved problem on/after its due date. Pass = it moves up a step; fail = it comes back tomorrow. At most 5 a day; Easy problems you solved cleanly are not reviewed.</div></div>
       <div class="card"><h2>By difficulty</h2><div id="byDiff"></div></div>
     </div>
   </div>
@@ -72,7 +72,7 @@
       <div class="card" style="margin-bottom:14px"><h2>How it went</h2>
         <div id="pRate"></div>
         <label style="display:block;margin-top:10px"><input type="checkbox" id="pHard" style="padding:0"> This one gave me a hard time</label>
-        <label style="display:block;margin-top:6px" title="Review it every 3 / 6 / 12 months instead of 3 / 10 / 30 days. Untick to go back."><input type="checkbox" id="pMastered" style="padding:0"> I've mastered this — show it rarely</label>
+        <label style="display:block;margin-top:6px" title="Review it every 3 / 6 / 12 months instead of after days or weeks. Untick to go back."><input type="checkbox" id="pMastered" style="padding:0"> I've mastered this — show it rarely</label>
         <textarea id="pNote" rows="3" placeholder="What went wrong? (e.g. mixed up row and column, forgot the empty case)" style="width:100%;margin-top:8px"></textarea>
         <div class="sub" id="pWhy" style="margin-top:6px"></div>
         <div class="sub" id="pPin" style="margin-top:6px"></div>
@@ -198,8 +198,8 @@ function render() {
 
   const q = d.queue;
   $('queue').innerHTML = (q.reviews.length ? `<table><tbody>${q.reviews.map(r => `<tr><td>${link(r, r.title)}<div class="sub">${esc(r.set)}${r.pin ? ` · <span class="why">📌 ${esc(r.pin)}</span> <a href="#" data-unpin="${esc(r.key)}" data-title="${esc(r.title)}">remove flag</a>` : r.struggle.length ? ` · <span class="why">${esc(r.struggle[0])}</span>` : ''}</div></td>
-      <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No reviews due. 🎉</div>')
-    + (q.more ? `<div class="sub">+${q.more} more due — filter “Due for review” in All problems.</div>` : '');
+      <td><span class="pill ${r.diff}">${r.diff}</span></td><td class="${r.review_due < today() ? 'overdue' : ''}" style="white-space:nowrap">due ${r.review_due}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${q.more ? "Today's reviews are done. 🎉" : 'No reviews due. 🎉'}</div>`)
+    + `<div class="sub" style="margin-top:6px">Reviews done today: ${q.done_today} of ${q.cap}.${q.more ? ` ${q.more} more can wait for another day.` : ''}</div>`;
   const got = q.new_today, goal = q.new_goal, reached = got >= goal;
   $('newCard').classList.toggle('reached', reached);
   $('newCard').innerHTML = `<div class="hero-top"><div><h2>New problems today</h2><div class="hero-num"><span>${got}</span> / ${goal}</div></div>

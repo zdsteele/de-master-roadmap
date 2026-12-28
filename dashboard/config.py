@@ -31,8 +31,9 @@ HANDBOOK_TOPICS = {                                    # which notes show on the
 }
 
 PORT = 5055
-REVIEW_DAYS = [3, 10, 30]                              # normal problems: days until each review
+REVIEW_DAYS = [7, 30]                                  # solved cleanly: days until each review (Easy ones are not reviewed at all)
 HARD_DAYS = [1, 3, 7, 14, 30]                          # problems you struggled with
+REVIEW_CAP = 5                                         # most reviews offered in one day (about 25 minutes); the rest wait
 DAILY_NEW = {"DSA": 3, "SQL": 3, "PySpark": 3}          # new problems to first-solve each day, per kind (shown in Today's queue)
 SPILL_TO = "DSA"                                       # when a kind has fewer unsolved problems than its goal, the rest of its goal moves to this kind
 BONUS_SHOWN = 5                                        # once today's goal is reached, the queue offers this many bonus problems to pick from

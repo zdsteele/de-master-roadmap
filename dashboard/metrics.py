@@ -9,10 +9,11 @@ Only RECORDED facts are used; nothing is inferred from how long an editor was op
   your markers    '# @review [date]' above a problem pulls its review forward and pins it first in Today's queue; '# @hard' = struggled-with.
                   A '# @review' pin ends when you solve the problem after the dashboard first saw it (that PASS counts as a review) or you
                   click "remove flag". The comment itself stays (the dashboard never edits your comments).
-  review due      normal problems: 3, 10, 30 days. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
+  review due      solved cleanly: 7 and 30 days, and Easy ones not at all. Struggled-with problems: 1, 3, 7, 14, 30 days. Only a deliberate single-problem run
                   (terminal or the Run button) on/after the due date counts: PASS moves it up a step, FAIL is a lapse (due again next day,
                   and the problem moves to the short schedule). A PASS later the SAME day as a lapse counts as recovering it: the lapse
                   stays on record, but the review advances instead of repeating.
+  daily limit     Today's queue offers at most config.REVIEW_CAP reviews a day; '# @review' pins always show.
   struggled with  any of: you flagged it; rating peeked/hint; you failed a review. (Failing runs alone never count: you may be printing/debugging.)
 """
 import datetime as dt
@@ -39,7 +40,7 @@ def _marker_date(review):
         return dt.date.today()
 
 
-def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
+def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None, diff=None):
     """rows = chronological log rows for ONE problem (may be empty). marks = the '# @review' / '# @hard' comments above it in your .py file.
     mastered_ts = when you marked it mastered: it then follows the long MASTERED_DAYS schedule counted from that day."""
     marks = marks or {}
@@ -58,7 +59,7 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
     struggling = (bool(flagged) or rating in (1, 2)) and not mastered_at
 
     # review schedule: walk your deliberate single-problem runs after the first pass (after the day you mastered it, if you did)
-    due, stage, lapses, lapse_day = None, 0, 0, None
+    due, stage, lapses, lapse_day, reviewed_on = None, 0, 0, None, None
     if first_pass:
         days = lambda: C.MASTERED_DAYS if (mastered_at and not lapses) else C.HARD_DAYS if (struggling or lapses) else C.REVIEW_DAYS
         due = (mastered_at or _parse(first_pass["ts"])) + dt.timedelta(days=days()[0])
@@ -72,12 +73,16 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
                 continue
             if t.date() < due.date() and not (r["status"] == "PASS" and t.date() == lapse_day) and not after_seen(r):   # an early run is practice, not a review
                 continue                                             # ...except a PASS on the day you lapsed (recovered in the same sitting) or one after you pinned it
+            reviewed_on = t.date()
             if r["status"] == "PASS":
                 stage += 1
                 due = t + dt.timedelta(days=days()[stage]) if stage < len(days()) else None
             else:                                                    # failed on a due day: lapse -> back to the start, due again tomorrow
                 lapses += 1
                 stage, due, lapse_day = -1, t + dt.timedelta(days=1), t.date()
+
+    if diff == "Easy" and not struggling and not lapses and not mastered_at:
+        due = None                                                   # an easy one you solved cleanly is finished: no reviews
 
     # a '# @review' comment can only bring the review forward: due = the earlier of the schedule and your marker
     solved_since = any(after_seen(r) for r in real)                   # you solved it after pinning it: the pin has done its job
@@ -105,6 +110,7 @@ def problem_metrics(rows, rating, flagged=False, marks=None, mastered_ts=None):
             "failed_attempts": pass_i,                                   # your failing runs before the first pass (None until you pass)
             "before_tracking": status == "PASS" and first_pass is None,  # passes, but only ever seen by a Refresh: time unknown
             "review_due": due.date().isoformat() if due else None, "review_done": bool(first_pass and due is None),
+            "reviewed_today": reviewed_on == dt.date.today(),
             "pin": pin, "pinned": bool(pin),
             "lapses": lapses, "struggle": reasons, "score": score}
 
@@ -121,7 +127,7 @@ def practice_state(it):
     rows = store.read_log(it)
     rating = (store.ratings().get(key) or {}).get("rating")
     hard = store.flags().get(key) or {}
-    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key))
+    m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key), it["diff"])
     own = [r for r in rows if r.get("mode") != "refresh"]
     return {"status": m["status"], "rating": rating, "flag": bool(hard.get("flag")), "mastered": m["mastered"], "note": hard.get("note", ""),
             "struggle": m["struggle"], "review_due": m["review_due"], "pin": m["pin"], "attempts": store.list_attempts(it),
@@ -129,7 +135,7 @@ def practice_state(it):
 
 
 # ---------------------------------------------------------------- whole dashboard
-_INTERNAL = ("kind", "marks", "pinned", "lapses", "score")        # per-problem facts the page never reads; kept out of the payload
+_INTERNAL = ("kind", "marks", "pinned", "lapses", "score", "reviewed_today")        # per-problem facts the page never reads; kept out of the payload
 
 
 def _tally(items, field):
@@ -198,7 +204,7 @@ def stats():
     for it in items:
         rating = (ratings.get(it["key"]) or {}).get("rating")
         h = hard.get(it["key"]) or {}
-        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"])))
+        it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"]), it["diff"]))
         it.update(solved=it["status"] == "PASS", rating=rating, flag=bool(h.get("flag")), note=h.get("note", ""))
 
     today = dt.date.today()
@@ -224,6 +230,9 @@ def stats():
     pick = lambda it, *keys: {k: it[k] for k in keys}
     link = ("title", "set", "diff", "key", "runnable")
     reviews = sorted(due, key=lambda it: (not it["pinned"], -it["score"], it["review_due"]))        # your # @review pins first, then struggled-with, then most overdue
+    done_today = sum(it["reviewed_today"] for it in items)
+    pinned = sum(it["pinned"] for it in reviews)
+    shown = reviews[:max(pinned, C.REVIEW_CAP - done_today)]          # pins sort first, so they are always among those shown
     return {
         "total": len(items), "solved": sum(it["solved"] for it in items),
         "dsa": kind("DSA"), "sql": kind("SQL"), "pyspark": kind("PySpark"),
@@ -236,7 +245,8 @@ def stats():
         "daily": _daily(solved, today),
         "hours": [Counter(_parse(it["first_pass"]).hour for it in solved).get(h, 0) for h in range(24)],
         "recent": [pick(it, *link, "first_pass", "failed_attempts") for it in reversed(solved[-10:])],
-        "queue": {"reviews": [pick(it, *link, "review_due", "struggle", "pin") for it in reviews[:5]], "more": max(0, len(due) - 5),
+        "queue": {"reviews": [pick(it, *link, "review_due", "struggle", "pin") for it in shown], "more": len(due) - len(shown),
+                  "done_today": done_today, "cap": C.REVIEW_CAP,
                   "new": [pick(it, *link) for it in new_next], "new_today": got, "new_goal": goal, "mix": mix},
         "core": [sum(it["solved"] for it in core), len(core)],
         "challenge": {"pool": [pick(it, *link, "status") for it in challenge], "shown": C.CHALLENGE_SHOWN,
