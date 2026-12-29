@@ -268,19 +268,31 @@ def _python_env():
     return dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONUNBUFFERED="1", PYTHONPATH=str(C.DSA) + os.pathsep + os.environ.get("PYTHONPATH", ""))
 
 
-def _nothing_printed(it, src):
-    """What to say when the code ran but showed nothing: a line to copy that calls the function."""
-    msg = "Your code ran, but nothing was printed. \"Run code\" only shows what you print().\n"
+def _example_args(it):
+    """The first test case's arguments, when the test calls your function directly (not through a helper that builds lists or trees). Else None."""
     try:
         r = subprocess.run([sys.executable, "-c", _FIRST_CASE, str(problems.path_of(it)), it["name"], it["func"]], capture_output=True, timeout=C.RUN_TIMEOUT, env=_python_env())
         found = [l[2:] for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("@@")]
         args = ast.literal_eval(found[0]) if found else None
     except (subprocess.TimeoutExpired, ValueError, SyntaxError):
-        args = None
-    call = f"print({it['func']}({', '.join(map(repr, args))}))" if args is not None else ""
-    if call and len(call) <= 300:
-        return msg + f"\nAdd this line under your function (not indented), then press Run code again:\n\n{call}\n"
-    msg += "\nAdd a print(...) line under your function (not indented) that calls it with your own values.\n"
+        return None
+    return args if args is not None and len(repr(args)) <= 300 else None
+
+
+def _calls(src, func):
+    """Does anything outside the function itself mention it, i.e. does your code call it? (True when the code can't be parsed: let Python report that.)"""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return True
+    rest = [n for n in tree.body if not (isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == func)]
+    return any(isinstance(x, ast.Name) and x.id == func for n in rest for x in ast.walk(n))
+
+
+def _nothing_printed(it, src):
+    """What to say when the code ran but showed nothing and could not be called for you."""
+    msg = ("Your code ran, but nothing was printed. A print() INSIDE a function only shows when something calls the function.\n"
+           "Add a line under your function (not indented) that calls it with your own values.\n")
     if "ListNode" in src:
         msg += "Linked lists: build_list([1, 2, 3]) makes one, and to_list(head) turns it back into a list you can print.\n"
     if "TreeNode" in src:
@@ -289,15 +301,22 @@ def _nothing_printed(it, src):
 
 
 def run_code(it, source):
-    """Run the editor's text as a script, with the problem file's imports and helpers loaded. No tests, nothing recorded. -> {status, output}"""
+    """Run the editor's text as a script, with the problem file's imports and helpers loaded. No tests, nothing recorded. -> {status, output}
+    If nothing in it calls your function, it is called once with the first test case, so a print() inside it shows."""
     if it["kind"] != "DSA":
         return {"status": "ERROR", "output": "Run code is for the DSA problems."}
     text, lines, tree, node = problems.read_source(it)
     src = source.replace("\r\n", "\n").rstrip()
     above = lines[:min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1]        # nothing after the function, so the tests never start
+    code, note = above + src.split("\n"), ""
+    args = None if problems.norm(src) == problems.norm(problems.stub(node, lines)) or _calls(src, it["func"]) else _example_args(it)
+    if args is not None:
+        call = f"{it['func']}({', '.join(map(repr, args))})"
+        note = f"Nothing in your code called the function, so it was called for you with the first test case:\n    {call}\n\n"
+        code += ["", f"print('returned:', repr({call}))"]
     with tempfile.TemporaryDirectory(prefix="dsa_code_") as d:
         script = Path(d) / it["file"]
-        script.write_text("\n".join(above + src.split("\n")), encoding="utf-8")
+        script.write_text("\n".join(code), encoding="utf-8")
         try:
             r = subprocess.run([sys.executable, "-u", str(script)], cwd=d, capture_output=True, timeout=C.RUN_TIMEOUT, env=_python_env(), stdin=subprocess.DEVNULL)
             out, err, status = r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace"), "ERROR" if r.returncode else "RAN"
@@ -309,7 +328,7 @@ def run_code(it, source):
     output = (out + err).replace("\r\n", "\n")
     if status == "RAN" and not output.strip():
         output = _nothing_printed(it, src)
-    return {"status": status, "output": output[-20000:]}
+    return {"status": status, "output": (note + output)[-20000:]}
 
 
 # ---------------------------------------------------------------- Save button
