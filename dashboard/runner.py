@@ -42,6 +42,11 @@ def _split_code(src, func):
         bad = src.split("\n")[e.lineno - 1].strip() if e.lineno else ""
         raise BadCode(f"SyntaxError: {e.msg} (line {e.lineno})\n    {bad}") from None
     defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+    # print() calls and other experiments UNDER the function are for "Run code": the tests, Save and Complexity leave them out
+    below = [n for n in tree.body if defs and n.lineno > defs[0].end_lineno and not isinstance(n, _IMPORT + (ast.FunctionDef, ast.ClassDef))]
+    if below:
+        src = "\n".join(src.split("\n")[:below[0].lineno - 1])
+        tree = ast.parse(src)
     imports = [n for n in tree.body if isinstance(n, _IMPORT)]
     if len(defs) != 1 or defs[0].name != func or len(defs) + len(imports) != len(tree.body):
         raise BadCode(f"This editor holds exactly one definition, `{func}` (the tests call it by that name), plus optional import lines.\n"
@@ -165,7 +170,7 @@ def _run_python(it, source):
     output = re.sub(r'(File "your code", line )(\d+)', lambda m: m.group(1) + str(int(m.group(2)) - delta if inside(int(m.group(2))) else m.group(2)), output)
 
     status = status or _verdict(output)
-    if problems.norm(src) != problems.norm(problems.stub(node, lines)):   # an untouched blank editor isn't an attempt
+    if problems.norm(body) != problems.norm(problems.stub(node, lines)):   # an untouched blank editor isn't an attempt
         store.save_attempt(it, src, status)
     return {"status": status, "output": output[-20000:]}
 
@@ -248,6 +253,65 @@ def run_attempt(it, source):
         return {"status": "ERROR", "output": f"{e}\n\nNothing was run."}
 
 
+# ---------------------------------------------------------------- Run code button
+_FIRST_CASE = """import sys, runpy, harness
+def run(*problems):
+    t = next(x for x in problems if x.name == sys.argv[2])
+    if getattr(t.fn, '__name__', '') == sys.argv[3]:
+        print('@@' + repr(t.cases[0][0]))
+harness.run = run
+runpy.run_path(sys.argv[1], run_name='__main__')
+"""
+
+
+def _python_env():
+    return dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONUNBUFFERED="1", PYTHONPATH=str(C.DSA) + os.pathsep + os.environ.get("PYTHONPATH", ""))
+
+
+def _nothing_printed(it, src):
+    """What to say when the code ran but showed nothing: a line to copy that calls the function."""
+    msg = "Your code ran, but nothing was printed. \"Run code\" only shows what you print().\n"
+    try:
+        r = subprocess.run([sys.executable, "-c", _FIRST_CASE, str(problems.path_of(it)), it["name"], it["func"]], capture_output=True, timeout=C.RUN_TIMEOUT, env=_python_env())
+        found = [l[2:] for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("@@")]
+        args = ast.literal_eval(found[0]) if found else None
+    except (subprocess.TimeoutExpired, ValueError, SyntaxError):
+        args = None
+    call = f"print({it['func']}({', '.join(map(repr, args))}))" if args is not None else ""
+    if call and len(call) <= 300:
+        return msg + f"\nAdd this line under your function (not indented), then press Run code again:\n\n{call}\n"
+    msg += "\nAdd a print(...) line under your function (not indented) that calls it with your own values.\n"
+    if "ListNode" in src:
+        msg += "Linked lists: build_list([1, 2, 3]) makes one, and to_list(head) turns it back into a list you can print.\n"
+    if "TreeNode" in src:
+        msg += "Trees: build_tree([1, 2, 3]) makes one, and tree_to_level(root) turns it back into a list you can print.\n"
+    return msg
+
+
+def run_code(it, source):
+    """Run the editor's text as a script, with the problem file's imports and helpers loaded. No tests, nothing recorded. -> {status, output}"""
+    if it["kind"] != "DSA":
+        return {"status": "ERROR", "output": "Run code is for the DSA problems."}
+    text, lines, tree, node = problems.read_source(it)
+    src = source.replace("\r\n", "\n").rstrip()
+    above = lines[:min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1]        # nothing after the function, so the tests never start
+    with tempfile.TemporaryDirectory(prefix="dsa_code_") as d:
+        script = Path(d) / it["file"]
+        script.write_text("\n".join(above + src.split("\n")), encoding="utf-8")
+        try:
+            r = subprocess.run([sys.executable, "-u", str(script)], cwd=d, capture_output=True, timeout=C.RUN_TIMEOUT, env=_python_env(), stdin=subprocess.DEVNULL)
+            out, err, status = r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace"), "ERROR" if r.returncode else "RAN"
+        except subprocess.TimeoutExpired as e:
+            out, err, status = (e.stdout or b"").decode("utf-8", "replace")[-5000:], f"\n[TIMEOUT] stopped after {C.RUN_TIMEOUT}s. Infinite loop?", "TIMEOUT"
+        # tracebacks: say "your code" and number lines the way the editor does
+        err = re.sub(r'(File "your code", line )(\d+)', lambda m: m.group(1) + str(int(m.group(2)) - len(above) if int(m.group(2)) > len(above) else m.group(2)),
+                     err.replace(str(script), "your code"))
+    output = (out + err).replace("\r\n", "\n")
+    if status == "RAN" and not output.strip():
+        output = _nothing_printed(it, src)
+    return {"status": status, "output": output[-20000:]}
+
+
 # ---------------------------------------------------------------- Save button
 def _write_text(path, text):
     """Replace a file's content atomically, keeping its own line endings."""
@@ -272,7 +336,7 @@ def _save_python(it, source, base):
     current, stub = problems.function_source(lines, node), problems.stub(node, lines)
     if problems.norm(base) != problems.norm(current):
         raise _changed()
-    if problems.norm(src) == problems.norm(stub):
+    if problems.norm(body) == problems.norm(stub):
         raise BadCode("That's the blank starting code. Saving it would erase what is in the file. Nothing was saved.")
     new_text = _copy_with(text, lines, tree, node, body, imports)
     new_node = problems.top(ast.parse(new_text), it["func"])

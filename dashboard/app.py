@@ -164,6 +164,16 @@ def api_run():
     return jsonify({**result, "meta": metrics.practice_state(it), "stats": metrics.stats()})
 
 
+@app.post("/api/exec")
+def api_exec():
+    """The Run code button: run the editor's code and show what it prints. No tests, nothing recorded."""
+    body = request.get_json(force=True)
+    it = _problem(str(body.get("key", "")))
+    result = runner.run_code(it, str(body.get("source", "")))
+    log.info("run code %s -> %s", it["key"], result["status"])
+    return jsonify(result)
+
+
 @app.post("/api/complexity")
 def api_complexity():
     """The Complexity button: measure the editor's code on growing inputs. -> {error} or {time, space, label, sizes, ...} (see complexity.analyse)."""

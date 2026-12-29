@@ -86,9 +86,10 @@
       <div class="card"><h2>Your runs (recorded)</h2><div id="pRuns"></div></div>
     </div>
     <div class="card">
-      <h2>Your attempt — Run tests never touches your files; Save does (after asking)</h2>
+      <h2>Your attempt — running never touches your files; Save does (after asking)</h2>
       <div class="toolbar">
         <button id="run">▶ Run tests</button><span class="sub">Ctrl+Enter</span>
+        <button id="exec" class="ghost" style="display:none" title="Runs your code as it is and shows what you print(). No tests, nothing recorded. Put your print lines under the function. Ctrl+Shift+Enter.">▷ Run code</button>
         <button id="save" class="ghost" title="Writes the code in the editor into your file, in place of this problem's function (SQL: its answer in sql_problems.sql). It asks first, and the version it replaces is kept in the progress database (backups table).">Save to file</button>
         <button id="cxBtn" class="ghost" title="Times your code on bigger and bigger inputs and measures its memory, then draws the curves and works out the time and space complexity. DSA problems in files 01-03 for now. Takes up to about 40 seconds.">⏱ Complexity</button>
         <button id="blank" class="ghost">Start blank</button>
@@ -336,7 +337,7 @@ function ensureEditor() {
   if (CM) return;
   if (window.CodeMirror) {
     const cm = CodeMirror($('editorHost'), {mode: 'python', lineNumbers: true, indentUnit: 4, indentWithTabs: false, viewportMargin: Infinity, lineWrapping: true,
-      extraKeys: {'Ctrl-Enter': runIt, 'Cmd-Enter': runIt, 'Enter': smartEnter, 'Backspace': smartBackspace, 'Tab': c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end'), 'Shift-Tab': c => c.indentSelection('subtract')}});
+      extraKeys: {'Ctrl-Enter': runIt, 'Cmd-Enter': runIt, 'Shift-Ctrl-Enter': execIt, 'Shift-Cmd-Enter': execIt, 'Enter': smartEnter, 'Backspace': smartBackspace, 'Tab': c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end'), 'Shift-Tab': c => c.indentSelection('subtract')}});
     cm.on('change', onEdit); CM = cm;
   } else {                                                    // CDN unreachable: a plain textarea still works
     const ta = document.createElement('textarea'); ta.spellcheck = false; $('editorHost').appendChild(ta);
@@ -379,6 +380,7 @@ async function openProblem(key) {
   lastPass = null;
   P = await res.json();                                       // P.source = the solution in your file (only shown on request); the editor starts from the blank stub
   $('pTitle').textContent = P.title; $('pSub').innerHTML = `<span class="pill ${P.diff}">${P.diff}</span> ${P.lc ? `LC ${P.lc} · ` : ''}${esc(P.set)} · <code>${esc(whereOf(P))}</code>${outLink(P)}${P.de_rank ? ` · ${deRank(P)} (${esc(P.de_tier)})` : ''}`;
+  $('exec').style.display = P.kind === 'DSA' ? '' : 'none';
   $('pStatement').innerHTML = P.sections.map(s => `<div class="sec">${s.label ? `<div class="lab">${esc(s.label)}</div>` : ''}<div>${inlineCode(s.text)}</div></div>`).join('');
   $('pImports').textContent = P.kind === 'SQL' ? '' : 'Already imported in this file: ' + P.imports.join(' · ') + '. Need another import? Type it above the function.';
   renderReference(P.reference);
@@ -456,6 +458,15 @@ async function runIt() {
   running = false; $('run').disabled = false;
 }
 $('run').onclick = () => runIt();
+async function execIt() {                                      // run the code and show its print() output: no tests, nothing recorded
+  if (running || !P || P.kind !== 'DSA') return; running = true; $('run').disabled = $('exec').disabled = true; hideWarn(); $('pResult').textContent = ''; $('out').textContent = 'Running…';
+  try {
+    const res = await post('/api/exec', {key: P.key, source: CM.getValue()}), j = await res.json();
+    $('out').textContent = res.ok ? j.output : j.error || 'Request failed';
+  } catch (e) { $('out').textContent = 'Could not reach the server: ' + e; }
+  running = false; $('run').disabled = $('exec').disabled = false;
+}
+$('exec').onclick = () => execIt();
 
 // ---- Complexity: measured curves for time and space
 const fmtTime = s => s < 1e-6 ? (s * 1e9).toFixed(0) + ' ns' : s < 1e-3 ? (s * 1e6).toFixed(1) + ' µs' : s < 1 ? (s * 1e3).toFixed(1) + ' ms' : s.toFixed(2) + ' s';
