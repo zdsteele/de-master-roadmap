@@ -1,6 +1,7 @@
 """20 Extra Heaps and Graphs  (7 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
@@ -13,17 +14,17 @@ class MedianFinder:
     Example. add 1, add 2, median → 1.5, add 3, median → 2
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         raise NotImplementedError
 
-    def add_num(self, x):
+    def add_num(self, x: int) -> None:
         raise NotImplementedError
 
-    def find_median(self):
+    def find_median(self) -> float:
         raise NotImplementedError
 
 
-def frequency_sort(s):
+def frequency_sort(s: str) -> str:
     """Sort Characters By Frequency — LC 451 · Medium
     Task. Group identical characters together, most frequent first. Ties: smaller character first.
     Input. `s`, a string.
@@ -33,7 +34,7 @@ def frequency_sort(s):
     raise NotImplementedError
 
 
-def is_bipartite(graph):
+def is_bipartite(graph: List[List[int]]) -> bool:
     """Is Graph Bipartite? — LC 785 · Medium
     Task. graph[u] lists the neighbours of u. Can the nodes be split into two groups so every edge
         crosses between them?
@@ -45,7 +46,7 @@ def is_bipartite(graph):
     raise NotImplementedError
 
 
-def snakes_and_ladders(board):
+def snakes_and_ladders(board: List[List[int]]) -> int:
     """Snakes and Ladders — LC 909 · Medium
     Task. Squares are numbered 1..n*n from the bottom-left, alternating direction each row. Each
         move goes forward 1-6; a square holding a number (not -1) sends you there (once per move).
@@ -58,7 +59,7 @@ def snakes_and_ladders(board):
     raise NotImplementedError
 
 
-def bellman_ford(n, edges, src):
+def bellman_ford(n: int, edges: List[List[int]], src: int) -> List[int]:
     """Bellman-Ford Shortest Paths · Medium
     Task. edges are [u, v, weight], directed, weights may be negative. Return the shortest distance
         from src to every node (100000000 if unreachable), or [-1] if a negative cycle is reachable.
@@ -70,7 +71,7 @@ def bellman_ford(n, edges, src):
     raise NotImplementedError
 
 
-def has_cycle_undirected(n, edges):
+def has_cycle_undirected(n: int, edges: List[List[int]]) -> bool:
     """Detect a Cycle in an Undirected Graph · Medium
     Task. n nodes and undirected edges [u, v] with no duplicates or self-loops. Is there a cycle?
         Try Union-Find.
@@ -82,7 +83,7 @@ def has_cycle_undirected(n, edges):
     raise NotImplementedError
 
 
-def minimum_spanning_tree(n, edges):
+def minimum_spanning_tree(n: int, edges: List[List[int]]) -> int:
     """Minimum Spanning Tree (Prim / Kruskal) · Medium
     Task. edges are [u, v, weight], undirected. Return the total weight of the cheapest set of edges
         connecting all n nodes, or -1 if impossible.

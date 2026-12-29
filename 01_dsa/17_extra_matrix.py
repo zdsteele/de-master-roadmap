@@ -1,10 +1,11 @@
 """17 Extra Matrix  (7 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def flood_fill(image, sr, sc, color):
+def flood_fill(image: List[List[int]], sr: int, sc: int, color: int) -> List[List[int]]:
     """Flood Fill — LC 733 · Easy
     Task. Repaint the cell (sr, sc) and every cell connected to it up/down/left/right with the same
         starting color. Return the image.
@@ -16,7 +17,7 @@ def flood_fill(image, sr, sc, color):
     raise NotImplementedError
 
 
-def matrix_block_sum(mat, k):
+def matrix_block_sum(mat: List[List[int]], k: int) -> List[List[int]]:
     """Matrix Block Sum — LC 1314 · Medium
     Task. answer[i][j] = sum of all cells within k rows and k columns of (i, j). Use prefix sums.
     Input. `mat`, a list of rows of numbers. `k`, how far the block reaches.
@@ -26,7 +27,7 @@ def matrix_block_sum(mat, k):
     raise NotImplementedError
 
 
-def boolean_matrix(mat):
+def boolean_matrix(mat: List[List[int]]) -> List[List[int]]:
     """Boolean Matrix · Medium
     Task. For every cell that holds 1, turn its whole row and whole column into 1s (based on the
         original matrix). Return the matrix.
@@ -37,7 +38,7 @@ def boolean_matrix(mat):
     raise NotImplementedError
 
 
-def row_with_max_ones(mat):
+def row_with_max_ones(mat: List[List[int]]) -> int:
     """Row With Most 1s · Medium
     Task. Every row is sorted (0s then 1s). Return the index of the first row with the most 1s, or
         -1 if there are none. Target O(rows + cols).
@@ -48,7 +49,7 @@ def row_with_max_ones(mat):
     raise NotImplementedError
 
 
-def count_set_bits(n):
+def count_set_bits(n: int) -> int:
     """Count Set Bits From 1 to N · Medium
     Task. Return the total number of 1 bits in the binary forms of all numbers from 1 to n. Aim for
         O(log n).
@@ -59,7 +60,7 @@ def count_set_bits(n):
     raise NotImplementedError
 
 
-def matrix_median(mat):
+def matrix_median(mat: List[List[int]]) -> int:
     """Median in a Row-Wise Sorted Matrix · Hard
     Task. Each row is sorted and rows x cols is odd. Return the median of all values without sorting
         everything.
@@ -70,7 +71,7 @@ def matrix_median(mat):
     raise NotImplementedError
 
 
-def count_squares(matrix):
+def count_squares(matrix: List[List[int]]) -> int:
     """Count Square Submatrices With All Ones — LC 1277 · Medium
     Task. Count every square block, of any size, that contains only 1s.
     Input. `matrix`, a list of rows of 0s and 1s.

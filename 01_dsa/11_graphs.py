@@ -5,12 +5,13 @@ cycle detection. BFS (deque) = shortest path in UNWEIGHTED graphs, multi-source 
 Topological sort = Kahn (indegree queue) or DFS post-order. Weighted: Dijkstra (heap, no negative
 edges), Prim/Kruskal for MST. Always track `visited` BEFORE enqueue to avoid duplicates.
 """
+from typing import List, Optional
 from collections import deque, defaultdict  # noqa: F401
 import heapq  # noqa: F401
 from harness import T, run
 
 
-def valid_path(n, edges, source, destination):
+def valid_path(n: int, edges: List[List[int]], source: int, destination: int) -> bool:
     """Find if Path Exists in Graph — LC 1971 · Easy
     Task. A graph has nodes numbered 0 to n-1 and undirected edges (each edge works in both
         directions). Decide whether you can walk from `source` to `destination` by following edges.
@@ -25,7 +26,7 @@ def valid_path(n, edges, source, destination):
     raise NotImplementedError
 
 
-def num_islands(grid):
+def num_islands(grid: List[List[str]]) -> int:
     """Number of Islands — LC 200 · Medium
     Task. The grid is a map: `"1"` is land and `"0"` is water. An island is a group of land cells
         connected up, down, left or right (not diagonally). Count the islands.
@@ -37,7 +38,7 @@ def num_islands(grid):
     raise NotImplementedError
 
 
-def max_area_of_island(grid):
+def max_area_of_island(grid: List[List[int]]) -> int:
     """Max Area of Island — LC 695 · Medium
     Task. Same kind of map, but with the integers 1 (land) and 0 (water). Find the size (number of
         cells) of the largest island, where cells are connected up, down, left or right.
@@ -49,7 +50,7 @@ def max_area_of_island(grid):
     raise NotImplementedError
 
 
-def can_finish(num_courses, prerequisites):
+def can_finish(num_courses: int, prerequisites: List[List[int]]) -> bool:
     """Course Schedule — LC 207 · Medium
     Task. You must take `num_courses` courses, numbered 0 to num_courses-1. A pair `[a, b]` means
         you have to take course `b` BEFORE course `a`. Decide whether it is possible to finish every
@@ -63,7 +64,7 @@ def can_finish(num_courses, prerequisites):
     raise NotImplementedError
 
 
-def find_order(num_courses, prerequisites):
+def find_order(num_courses: int, prerequisites: List[List[int]]) -> List[int]:
     """Course Schedule II — LC 210 · Medium
     Task. Same setup as Course Schedule, but now produce an actual valid order in which to take all
         the courses (every course comes after the courses it requires).
@@ -76,7 +77,7 @@ def find_order(num_courses, prerequisites):
     raise NotImplementedError
 
 
-def pacific_atlantic(heights):
+def pacific_atlantic(heights: List[List[int]]) -> List[List[int]]:
     """Pacific Atlantic Water Flow — LC 417 · Medium
     Task. The grid holds the height of each cell. Rain on a cell flows to a neighbouring cell (up,
         down, left, right) that is the same height or LOWER. The Pacific ocean touches the top row
@@ -96,7 +97,7 @@ class Node:
         self.neighbors = neighbors if neighbors is not None else []
 
 
-def clone_graph(node):
+def clone_graph(node: Optional["Node"]) -> Optional["Node"]:
     """Clone Graph — LC 133 · Medium
     Task. Make a deep copy of a connected undirected graph: brand-new node objects with the same
         values and the same connections. The copy must not contain any of the original nodes.
@@ -110,7 +111,7 @@ def clone_graph(node):
     raise NotImplementedError
 
 
-def oranges_rotting(grid):
+def oranges_rotting(grid: List[List[int]]) -> int:
     """Rotting Oranges — LC 994 · Medium
     Task. Grid cells: 0 = empty, 1 = fresh orange, 2 = rotten orange. Every minute each rotten
         orange makes its fresh neighbours (up, down, left, right) rotten. How many minutes pass
@@ -125,7 +126,7 @@ def oranges_rotting(grid):
     raise NotImplementedError
 
 
-def min_cost_connect_points(points):
+def min_cost_connect_points(points: List[List[int]]) -> int:
     """Min Cost to Connect All Points — LC 1584 · Medium
     Task. Connect all the points so that you can get from any point to any other along the
         connections, at the lowest total cost. Connecting two points costs the Manhattan distance
@@ -137,7 +138,7 @@ def min_cost_connect_points(points):
     raise NotImplementedError
 
 
-def network_delay_time(times, n, k):
+def network_delay_time(times: List[List[int]], n: int, k: int) -> int:
     """Network Delay Time — LC 743 · Medium
     Task. A network has nodes 1 to n. Each entry `[u, v, w]` is a one-way link from u to v that
         takes `w` time units. A signal is sent from node `k`. How long until EVERY node has received

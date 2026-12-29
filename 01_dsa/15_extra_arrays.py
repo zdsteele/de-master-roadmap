@@ -1,10 +1,11 @@
 """15 Extra Arrays  (9 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def max_product(nums):
+def max_product(nums: List[int]) -> int:
     """Maximum Product Subarray — LC 152 · Medium
     Task. Return the largest product of any non-empty run of neighbouring numbers.
     Input. `nums`, a list of integers (negatives and zeros allowed).
@@ -14,7 +15,7 @@ def max_product(nums):
     raise NotImplementedError
 
 
-def rotate(nums, k):
+def rotate(nums: List[int], k: int) -> List[int]:
     """Rotate Array — LC 189 · Medium
     Task. Move every element k places to the right, wrapping around. Return the list.
     Input. `nums`, a list; `k`, how many places to move right (can exceed the length).
@@ -24,7 +25,7 @@ def rotate(nums, k):
     raise NotImplementedError
 
 
-def equilibrium_index(nums):
+def equilibrium_index(nums: List[int]) -> int:
     """Equilibrium Index · Easy
     Task. Return the first index where the sum of everything to its left equals the sum of
         everything to its right, or -1.
@@ -35,7 +36,7 @@ def equilibrium_index(nums):
     raise NotImplementedError
 
 
-def count_inversions(nums):
+def count_inversions(nums: List[int]) -> int:
     """Count Inversions · Medium
     Task. Count the pairs i < j where nums[i] > nums[j]. Aim for O(n log n).
     Input. `nums`, a list of integers.
@@ -45,7 +46,7 @@ def count_inversions(nums):
     raise NotImplementedError
 
 
-def max_circular_sum(nums):
+def max_circular_sum(nums: List[int]) -> int:
     """Maximum Sum Circular Subarray — LC 918 · Medium
     Task. The array is a circle. Return the largest sum of a non-empty run that uses each element at
         most once.
@@ -56,7 +57,7 @@ def max_circular_sum(nums):
     raise NotImplementedError
 
 
-def merge_no_extra(a, b):
+def merge_no_extra(a: List[int], b: List[int]) -> List[List[int]]:
     """Merge Sorted Arrays Without Extra Space · Medium
     Task. a and b are sorted. Rearrange so that a holds the smallest len(a) values and b the rest,
         both sorted. Return [a, b]. Target O(1) extra space.
@@ -67,7 +68,7 @@ def merge_no_extra(a, b):
     raise NotImplementedError
 
 
-def find_duplicate(nums):
+def find_duplicate(nums: List[int]) -> int:
     """Find the Duplicate Number — LC 287 · Medium
     Task. nums holds n+1 numbers, each from 1 to n. Exactly one value repeats (maybe many times).
         Return it without changing the array, using O(1) extra space.
@@ -78,7 +79,7 @@ def find_duplicate(nums):
     raise NotImplementedError
 
 
-def wave_sort(nums):
+def wave_sort(nums: List[int]) -> List[int]:
     """Wave Array · Easy
     Task. Sort the numbers, then swap each neighbouring pair (1st with 2nd, 3rd with 4th, ...).
         Return the result: a >= b <= c >= d ...
@@ -89,7 +90,7 @@ def wave_sort(nums):
     raise NotImplementedError
 
 
-def minimum_operations(nums):
+def minimum_operations(nums: List[int]) -> int:
     """Minimum Operations to Make the Array Alternating — LC 2170 · Medium
     Task. One operation changes any element to any positive number. An alternating array has
         nums[i-2] == nums[i] and nums[i-1] != nums[i]. Return the fewest operations.

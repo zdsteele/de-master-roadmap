@@ -3,10 +3,11 @@ Theory: fixed window = add right, drop left, O(n). Variable window = expand righ
 shrink left WHILE the window is invalid; answer recorded each step. Needs a cheap
 validity check -> keep a counter/dict/set updated incrementally.
 """
+from typing import List
 from harness import T, run
 
 
-def find_max_average(nums, k):
+def find_max_average(nums: List[int], k: int) -> float:
     """Maximum Average Subarray I — LC 643 · Easy
     Task. Look at every group of exactly `k` neighbouring numbers (a window that slides along the
         list). Find the window with the highest average.
@@ -20,7 +21,7 @@ def find_max_average(nums, k):
     raise NotImplementedError
 
 
-def longest_ones(nums, k):
+def longest_ones(nums: List[int], k: int) -> int:
     """Max Consecutive Ones III — LC 1004 · Medium
     Task. `nums` contains only 0s and 1s. You are allowed to change at most `k` of the 0s into 1s.
         After the changes, how long can a row of consecutive 1s be? (Find the longest stretch that
@@ -34,7 +35,7 @@ def longest_ones(nums, k):
     raise NotImplementedError
 
 
-def length_of_longest_substring(s):
+def length_of_longest_substring(s: str) -> int:
     """Longest Substring Without Repeating Characters — LC 3 · Medium
     Task. Find the longest piece of the string (a substring = letters that are next to each other)
         in which no character appears twice.
@@ -47,7 +48,7 @@ def length_of_longest_substring(s):
     raise NotImplementedError
 
 
-def character_replacement(s, k):
+def character_replacement(s: str, k: int) -> int:
     """Longest Repeating Character Replacement — LC 424 · Medium
     Task. You may change up to `k` characters of the string into any uppercase letter you like.
         After the changes, what is the longest stretch of one repeated letter (a substring where all
@@ -61,7 +62,7 @@ def character_replacement(s, k):
     raise NotImplementedError
 
 
-def min_sub_array_len(target, nums):
+def min_sub_array_len(target: int, nums: List[int]) -> int:
     """Minimum Size Subarray Sum — LC 209 · Medium
     Task. Find the SHORTEST stretch of neighbouring numbers (a contiguous subarray) whose sum is at
         least `target`. All numbers are positive.
@@ -75,7 +76,7 @@ def min_sub_array_len(target, nums):
     raise NotImplementedError
 
 
-def check_inclusion(s1, s2):
+def check_inclusion(s1: str, s2: str) -> bool:
     """Permutation in String — LC 567 · Medium
     Task. Check whether some piece of `s2` (a substring, letters next to each other) is a
         rearrangement (permutation) of all the letters of `s1`.

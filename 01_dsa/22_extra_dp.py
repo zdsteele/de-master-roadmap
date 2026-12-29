@@ -1,10 +1,11 @@
 """22 Extra Dynamic Programming  (9 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def knapsack(weights, values, capacity):
+def knapsack(weights: List[int], values: List[int], capacity: int) -> int:
     """0/1 Knapsack · Medium
     Task. Choose items (each at most once) with total weight <= capacity and the largest total
         value. Return that value.
@@ -16,7 +17,7 @@ def knapsack(weights, values, capacity):
     raise NotImplementedError
 
 
-def word_break(s, word_dict):
+def word_break(s: str, word_dict: List[str]) -> bool:
     """Word Break — LC 139 · Medium
     Task. Can s be split into a sequence of words from word_dict? Words may be reused.
     Input. `s`, a string; `word_dict`, a list of allowed words.
@@ -26,7 +27,7 @@ def word_break(s, word_dict):
     raise NotImplementedError
 
 
-def num_decodings(s):
+def num_decodings(s: str) -> int:
     """Decode Ways — LC 91 · Medium
     Task. '1'..'26' stand for A..Z. In how many ways can the digit string s be decoded?
     Input. `s`, a string of digits.
@@ -36,7 +37,7 @@ def num_decodings(s):
     raise NotImplementedError
 
 
-def unique_paths_with_obstacles(obstacle_grid):
+def unique_paths_with_obstacles(obstacle_grid: List[List[int]]) -> int:
     """Unique Paths II — LC 63 · Medium
     Task. Moving only right or down from top-left to bottom-right, count the paths that avoid cells
         holding 1.
@@ -47,7 +48,7 @@ def unique_paths_with_obstacles(obstacle_grid):
     raise NotImplementedError
 
 
-def min_cost_to_cut(n, cuts):
+def min_cost_to_cut(n: int, cuts: List[int]) -> int:
     """Minimum Cost to Cut a Stick (Rod Cutting) — LC 1547 · Hard
     Task. A stick of length n must be cut at every position in cuts, in any order. Each cut costs
         the length of the piece being cut. Return the smallest total cost.
@@ -58,7 +59,7 @@ def min_cost_to_cut(n, cuts):
     raise NotImplementedError
 
 
-def subset_sum(nums, target):
+def subset_sum(nums: List[int], target: int) -> bool:
     """Subset Sum · Medium
     Task. Can some of the non-negative numbers (each used at most once) add up to exactly target?
     Input. `nums`, a list of non-negative integers; `target`, the sum to reach.
@@ -68,7 +69,7 @@ def subset_sum(nums, target):
     raise NotImplementedError
 
 
-def count_ways(n):
+def count_ways(n: int) -> int:
     """Count Ways to Cover a Distance · Easy
     Task. Using steps of length 1, 2 or 3, in how many ordered ways can you cover distance n?
     Input. `n`, the distance (0 or more).
@@ -78,7 +79,7 @@ def count_ways(n):
     raise NotImplementedError
 
 
-def min_path_sum(grid):
+def min_path_sum(grid: List[List[int]]) -> int:
     """Minimum Path Sum — LC 64 · Medium
     Task. Moving only right or down from top-left to bottom-right, return the smallest sum of the
         cells on the path.
@@ -89,7 +90,7 @@ def min_path_sum(grid):
     raise NotImplementedError
 
 
-def change(amount, coins):
+def change(amount: int, coins: List[int]) -> int:
     """Coin Change II — LC 518 · Medium
     Task. Count the combinations of coins (unlimited of each, order does not matter) that add up to
         amount.

@@ -3,10 +3,11 @@ Theory: & | ^ ~ << >>. x & (x-1) clears the lowest set bit. x ^ x = 0, x ^ 0 = x
 pairs). Python ints are unbounded: mask with 0xFFFFFFFF if you simulate 32-bit behaviour.
 bin(x), int(s, 2), divmod loops for other bases.
 """
+from typing import List
 from harness import T, run
 
 
-def convert_to_base7(num):
+def convert_to_base7(num: int) -> str:
     """Base 7 — LC 504 · Easy
     Task. Write the integer in base 7 (digits 0–6, where each position is worth 7 times the one to
         its right). Negative numbers get a minus sign in front.
@@ -18,7 +19,7 @@ def convert_to_base7(num):
     raise NotImplementedError
 
 
-def single_number(nums):
+def single_number(nums: List[int]) -> int:
     """Single Number — LC 136 · Easy
     Task. Every number in the list appears exactly twice, except one number that appears once. Find
         that single number, using O(n) time and only O(1) extra memory (hint: XOR).
@@ -29,7 +30,7 @@ def single_number(nums):
     raise NotImplementedError
 
 
-def hamming_weight(n):
+def hamming_weight(n: int) -> int:
     """Number of 1 Bits — LC 191 · Easy
     Task. Count how many bits are 1 when the number is written in binary.
     Input. `n` — a non-negative integer.
@@ -39,7 +40,7 @@ def hamming_weight(n):
     raise NotImplementedError
 
 
-def add_binary(a, b):
+def add_binary(a: str, b: str) -> str:
     """Add Binary — LC 67 · Easy
     Task. Add two numbers that are written as binary strings, and return the sum as a binary string.
         Try to do it digit by digit with a carry instead of converting with `int(x, 2)`.

@@ -1,10 +1,11 @@
 """18 Extra Stacks and Queues  (8 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def next_greater_element(nums1, nums2):
+def next_greater_element(nums1: List[int], nums2: List[int]) -> List[int]:
     """Next Greater Element I — LC 496 · Easy
     Task. nums1 is a subset of nums2 (all values distinct). For each x in nums1, give the first
         larger value to the right of x in nums2, or -1.
@@ -26,19 +27,19 @@ class MyQueue:
     Example. push(1), push(2), peek() → 1, pop() → 1, empty() → False
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         raise NotImplementedError
 
-    def push(self, x):
+    def push(self, x: int) -> None:
         raise NotImplementedError
 
-    def pop(self):
+    def pop(self) -> int:
         raise NotImplementedError
 
-    def peek(self):
+    def peek(self) -> int:
         raise NotImplementedError
 
-    def empty(self):
+    def empty(self) -> bool:
         raise NotImplementedError
 
 
@@ -52,23 +53,23 @@ class MyStack:
     Example. push(1), push(2), top() → 2, pop() → 2, empty() → False
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         raise NotImplementedError
 
-    def push(self, x):
+    def push(self, x: int) -> None:
         raise NotImplementedError
 
-    def pop(self):
+    def pop(self) -> int:
         raise NotImplementedError
 
-    def top(self):
+    def top(self) -> int:
         raise NotImplementedError
 
-    def empty(self):
+    def empty(self) -> bool:
         raise NotImplementedError
 
 
-def find_celebrity(mat):
+def find_celebrity(mat: List[List[int]]) -> int:
     """The Celebrity Problem · Medium
     Task. mat[i][j] = 1 means person i knows person j (the diagonal is 0). A celebrity is known by
         everyone else and knows nobody. Return their index or -1. Target O(n).
@@ -79,7 +80,7 @@ def find_celebrity(mat):
     raise NotImplementedError
 
 
-def stock_span(prices):
+def stock_span(prices: List[int]) -> List[int]:
     """Stock Span · Medium
     Task. For each day, count the consecutive days ending today (today included) with a price <=
         today's. Target O(n).
@@ -90,7 +91,7 @@ def stock_span(prices):
     raise NotImplementedError
 
 
-def max_sliding_window(nums, k):
+def max_sliding_window(nums: List[int], k: int) -> List[int]:
     """Sliding Window Maximum — LC 239 · Hard
     Task. Return the largest value in every window of k neighbouring numbers, left to right. Target
         O(n).
@@ -101,7 +102,7 @@ def max_sliding_window(nums, k):
     raise NotImplementedError
 
 
-def first_non_repeating(s):
+def first_non_repeating(s: str) -> str:
     """First Non-Repeating Character in a Stream · Medium
     Task. After each new character, record the first character so far that has appeared exactly
         once, or '#'. Return them joined as a string.
@@ -123,13 +124,13 @@ class LRUCache:
     Example. capacity 2: put(1,1), put(2,2), get(1) → 1, put(3,3), get(2) → -1
     """
 
-    def __init__(self, capacity):
+    def __init__(self, capacity: int) -> None:
         raise NotImplementedError
 
-    def get(self, key):
+    def get(self, key: int) -> int:
         raise NotImplementedError
 
-    def put(self, key, value):
+    def put(self, key: int, value: int) -> None:
         raise NotImplementedError
 
 

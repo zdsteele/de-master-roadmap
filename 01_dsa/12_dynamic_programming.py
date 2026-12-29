@@ -5,11 +5,12 @@ Theory: overlapping subproblems + optimal substructure. Recipe: (1) define state
 For each problem write BOTH versions once. 1-D (stairs, rob), 2-D grid (paths), sequence
 (LIS, LCS), unbounded knapsack (coin change).
 """
+from typing import List
 from functools import cache  # noqa: F401
 from harness import T, run
 
 
-def fib(n):
+def fib(n: int) -> int:
     """Fibonacci Number — LC 509 · Easy
     Task. Fibonacci numbers: F(0) = 0, F(1) = 1, and every later number is the sum of the two before
         it: F(n) = F(n−1) + F(n−2). So the sequence is 0, 1, 1, 2, 3, 5, 8, ...
@@ -20,7 +21,7 @@ def fib(n):
     raise NotImplementedError
 
 
-def climb_stairs(n):
+def climb_stairs(n: int) -> int:
     """Climbing Stairs — LC 70 · Easy
     Task. You are climbing a staircase with `n` steps. Each move is either 1 step or 2 steps. Count
         how many different sequences of moves get you exactly to the top.
@@ -31,7 +32,7 @@ def climb_stairs(n):
     raise NotImplementedError
 
 
-def min_cost_climbing_stairs(cost):
+def min_cost_climbing_stairs(cost: List[int]) -> int:
     """Min Cost Climbing Stairs — LC 746 · Easy
     Task. `cost[i]` is the price you pay when you STEP OFF stair i, and then you can climb either 1
         or 2 stairs. You may start on stair 0 or stair 1. The "top" is one position past the last
@@ -44,7 +45,7 @@ def min_cost_climbing_stairs(cost):
     raise NotImplementedError
 
 
-def rob(nums):
+def rob(nums: List[int]) -> int:
     """House Robber — LC 198 · Medium
     Task. Houses stand in a row; `nums[i]` is the money in house i. You cannot rob two houses that
         are next to each other. Find the most money you can take.
@@ -56,7 +57,7 @@ def rob(nums):
     raise NotImplementedError
 
 
-def unique_paths(m, n):
+def unique_paths(m: int, n: int) -> int:
     """Unique Paths — LC 62 · Medium
     Task. A robot stands at the top-left corner of an m × n grid and wants to reach the bottom-right
         corner. It can only move right or down. Count the different paths.
@@ -67,7 +68,7 @@ def unique_paths(m, n):
     raise NotImplementedError
 
 
-def max_sub_array(nums):
+def max_sub_array(nums: List[int]) -> int:
     """Maximum Subarray — LC 53 · Medium
     Task. Find the contiguous stretch of numbers (a subarray with at least one element) that has the
         largest sum.
@@ -79,7 +80,7 @@ def max_sub_array(nums):
     raise NotImplementedError
 
 
-def can_jump(nums):
+def can_jump(nums: List[int]) -> bool:
     """Jump Game — LC 55 · Medium
     Task. You start at index 0. `nums[i]` is the farthest you can jump forward from index i (shorter
         jumps are fine too). Can you reach the last index?
@@ -90,7 +91,7 @@ def can_jump(nums):
     raise NotImplementedError
 
 
-def coin_change(coins, amount):
+def coin_change(coins: List[int], amount: int) -> int:
     """Coin Change — LC 322 · Medium
     Task. You have unlimited coins of each denomination in `coins`. Find the fewest coins that add
         up to exactly `amount`.
@@ -103,7 +104,7 @@ def coin_change(coins, amount):
     raise NotImplementedError
 
 
-def length_of_lis(nums):
+def length_of_lis(nums: List[int]) -> int:
     """Longest Increasing Subsequence — LC 300 · Medium
     Task. A subsequence keeps the original order but may skip elements. Find the longest subsequence
         in which every number is strictly bigger than the one before it.
@@ -115,7 +116,7 @@ def length_of_lis(nums):
     raise NotImplementedError
 
 
-def longest_common_subsequence(text1, text2):
+def longest_common_subsequence(text1: str, text2: str) -> int:
     """Longest Common Subsequence — LC 1143 · Medium
     Task. A subsequence keeps the order of letters but may skip letters. Find the longest
         subsequence that appears in BOTH strings.

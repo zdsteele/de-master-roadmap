@@ -3,11 +3,12 @@ Theory: converging pointers (sorted input / symmetric structure), same-direction
 read/write pointers, and "sort then squeeze" (3Sum). Each step discards at least one
 candidate, so O(n) after sorting. Dedup by skipping equal neighbours.
 """
+from typing import List
 import itertools
 from harness import T, fuzz, run, same_unordered
 
 
-def sorted_squares(nums):
+def sorted_squares(nums: List[int]) -> List[int]:
     """Squares of a Sorted Array — LC 977 · Easy
     Task. `nums` is sorted from smallest to largest and may contain negative numbers. Square every
         number, and return the squares sorted from smallest to largest. (Squaring breaks the order:
@@ -22,7 +23,7 @@ def sorted_squares(nums):
     raise NotImplementedError
 
 
-def reverse_string(s):
+def reverse_string(s: List[str]) -> None:
     """Reverse String — LC 344 · Easy
     Task. Reverse a list of characters IN PLACE: swap the first with the last, the second with the
         second-to-last, and so on, changing the same list (no copy, O(1) extra memory).
@@ -34,7 +35,7 @@ def reverse_string(s):
     raise NotImplementedError
 
 
-def two_sum_ii(numbers, target):
+def two_sum_ii(numbers: List[int], target: int) -> List[int]:
     """Two Sum II — Input Array Is Sorted — LC 167 · Medium
     Task. Same as Two Sum, but the list is already SORTED, and positions are counted from 1 instead
         of 0. Find the two numbers that add up to `target` and report their positions. Exactly one
@@ -49,7 +50,7 @@ def two_sum_ii(numbers, target):
     raise NotImplementedError
 
 
-def is_palindrome(s):
+def is_palindrome(s: str) -> bool:
     """Valid Palindrome — LC 125 · Easy
     Task. First clean the text: make everything lowercase and throw away every character that is not
         a letter or digit (spaces, commas, colons...). Then check whether what is left reads the
@@ -63,7 +64,7 @@ def is_palindrome(s):
     raise NotImplementedError
 
 
-def three_sum(nums):
+def three_sum(nums: List[int]) -> List[List[int]]:
     """3Sum — LC 15 · Medium
     Task. Find every set of three DIFFERENT positions whose numbers add up to 0. Each set of three
         values should be listed only once (no duplicate triplets, even if the same values appear
@@ -79,7 +80,7 @@ def three_sum(nums):
     raise NotImplementedError
 
 
-def max_area(height):
+def max_area(height: List[int]) -> int:
     """Container With Most Water — LC 11 · Medium
     Task. Each number in `height` is a vertical line standing at x = its index. Pick two of the
         lines to form a container with the x-axis; the water it holds is (distance between the
@@ -92,7 +93,7 @@ def max_area(height):
     raise NotImplementedError
 
 
-def three_sum_closest(nums, target):
+def three_sum_closest(nums: List[int], target: int) -> int:
     """3Sum Closest — LC 16 · Medium
     Task. Choose three different numbers from the list so that their sum is as close as possible to
         `target`. Return that SUM (not the three numbers). The problem promises exactly one best
@@ -105,7 +106,7 @@ def three_sum_closest(nums, target):
     raise NotImplementedError
 
 
-def four_sum(nums, target):
+def four_sum(nums: List[int], target: int) -> List[List[int]]:
     """4Sum — LC 18 · Medium
     Task. Find every set of four DIFFERENT positions whose numbers add up to `target`. Each set of
         four values should be listed only once.
@@ -119,7 +120,7 @@ def four_sum(nums, target):
     raise NotImplementedError
 
 
-def trap(height):
+def trap(height: List[int]) -> int:
     """Trapping Rain Water — LC 42 · Hard
     Task. The list is an elevation map: each number is the height of a bar, every bar is 1 wide.
         After it rains, water collects in the dips between taller bars. A bar holds water up to the

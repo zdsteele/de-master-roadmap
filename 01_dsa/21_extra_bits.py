@@ -4,7 +4,7 @@ From a public 150-question interview list: the ones the earlier files did not ha
 from harness import run, T
 
 
-def is_power_of_two(n):
+def is_power_of_two(n: int) -> bool:
     """Power of Two — LC 231 · Easy
     Task. Is n a power of two? Do it without a loop.
     Input. `n`, an integer (may be zero or negative).
@@ -14,7 +14,7 @@ def is_power_of_two(n):
     raise NotImplementedError
 
 
-def get_sum(a, b):
+def get_sum(a: int, b: int) -> int:
     """Sum of Two Integers — LC 371 · Medium
     Task. Return a + b without using + or -. Values are between -1000 and 1000.
     Input. `a` and `b`, integers (may be negative).
@@ -24,7 +24,7 @@ def get_sum(a, b):
     raise NotImplementedError
 
 
-def number_of_steps(num):
+def number_of_steps(num: int) -> int:
     """Number of Steps to Reduce a Number to Zero — LC 1342 · Easy
     Task. If even, halve it; if odd, subtract 1. Return the number of steps to reach 0.
     Input. `num`, an integer, 0 or more.
@@ -34,7 +34,7 @@ def number_of_steps(num):
     raise NotImplementedError
 
 
-def is_sparse(n):
+def is_sparse(n: int) -> bool:
     """Sparse Number · Easy
     Task. A number is sparse if its binary form has no two neighbouring 1s. Is n sparse?
     Input. `n`, an integer, 0 or more.
@@ -44,7 +44,7 @@ def is_sparse(n):
     raise NotImplementedError
 
 
-def swap_odd_even_bits(n):
+def swap_odd_even_bits(n: int) -> int:
     """Swap Odd and Even Bits · Easy
     Task. Swap bit 0 with bit 1, bit 2 with bit 3, and so on (32-bit, non-negative). Return the
         result.
@@ -55,7 +55,7 @@ def swap_odd_even_bits(n):
     raise NotImplementedError
 
 
-def is_power_of_four(n):
+def is_power_of_four(n: int) -> bool:
     """Power of Four — LC 342 · Easy
     Task. Is n a power of four?
     Input. `n`, an integer (may be zero or negative).

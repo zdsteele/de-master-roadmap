@@ -4,10 +4,11 @@ un-choose). Draw the decision tree first: what is a "level", what are the branch
 you prune. Copy the path (path[:]) when recording a result. Complexity is usually exponential
 (2^n subsets, n! permutations) - say so out loud in interviews.
 """
+from typing import List
 from harness import T, run, same_unordered
 
 
-def subsets(nums):
+def subsets(nums: List[int]) -> List[List[int]]:
     """Subsets — LC 78 · Medium
     Task. List every possible subset of the numbers (every way to pick none, some or all of them),
         including the empty subset. The numbers are all different.
@@ -19,7 +20,7 @@ def subsets(nums):
     raise NotImplementedError
 
 
-def permute(nums):
+def permute(nums: List[int]) -> List[List[int]]:
     """Permutations — LC 46 · Medium
     Task. List every possible ordering (permutation) of the numbers. The numbers are all different.
     Input. `nums` — a list of distinct integers.
@@ -31,7 +32,7 @@ def permute(nums):
     raise NotImplementedError
 
 
-def combine(n, k):
+def combine(n: int, k: int) -> List[List[int]]:
     """Combinations — LC 77 · Medium
     Task. Choose `k` different numbers from `1, 2, ..., n`. List every possible choice. The order
         inside a choice does not matter, so `[1,2]` and `[2,1]` are the same choice and must appear
@@ -44,7 +45,7 @@ def combine(n, k):
     raise NotImplementedError
 
 
-def combination_sum(candidates, target):
+def combination_sum(candidates: List[int], target: int) -> List[List[int]]:
     """Combination Sum — LC 39 · Medium
     Task. Find every combination of the candidate numbers that adds up to `target`. You may use the
         same candidate as many times as you like. Two combinations are the same if they use the same
@@ -58,7 +59,7 @@ def combination_sum(candidates, target):
     raise NotImplementedError
 
 
-def letter_combinations(digits):
+def letter_combinations(digits: str) -> List[str]:
     """Letter Combinations of a Phone Number — LC 17 · Medium
     Task. Like an old phone keypad: 2=abc, 3=def, 4=ghi, 5=jkl, 6=mno, 7=pqrs, 8=tuv, 9=wxyz. Given
         some digits, list every text you could type by choosing one letter for each digit.
@@ -69,7 +70,7 @@ def letter_combinations(digits):
     raise NotImplementedError
 
 
-def generate_parenthesis(n):
+def generate_parenthesis(n: int) -> List[str]:
     """Generate Parentheses — LC 22 · Medium
     Task. List every correct (well-formed) string made of exactly `n` pairs of round brackets.
         Correct means every `(` is closed by a later `)` and you never close more than you opened.
@@ -80,7 +81,7 @@ def generate_parenthesis(n):
     raise NotImplementedError
 
 
-def jump_game_ii(nums):
+def jump_game_ii(nums: List[int]) -> int:
     """Jump Game II — LC 45 · Medium
     Task. You start at index 0. `nums[i]` is the farthest you can jump forward from position `i`
         (you may also jump any shorter distance). Find the smallest number of jumps needed to reach
@@ -93,7 +94,7 @@ def jump_game_ii(nums):
     raise NotImplementedError
 
 
-def exist(board, word):
+def exist(board: List[List[str]], word: str) -> bool:
     """Word Search — LC 79 · Medium
     Task. Can you spell `word` by walking through the grid of letters? Start at any cell, and each
         next letter must be in a cell directly above, below, left or right of the previous one (no

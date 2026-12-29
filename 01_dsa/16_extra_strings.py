@@ -1,10 +1,11 @@
 """16 Extra Strings  (13 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def longest_palindrome(s):
+def longest_palindrome(s: str) -> str:
     """Longest Palindromic Substring — LC 5 · Medium
     Task. Return the longest substring that reads the same both ways. If several have that length,
         return the one that starts first.
@@ -15,7 +16,7 @@ def longest_palindrome(s):
     raise NotImplementedError
 
 
-def min_window(s, t):
+def min_window(s: str, t: str) -> str:
     """Minimum Window Substring — LC 76 · Hard
     Task. Return the shortest substring of s containing every character of t, counting repeats. If
         several tie, the leftmost. '' if none.
@@ -26,7 +27,7 @@ def min_window(s, t):
     raise NotImplementedError
 
 
-def my_atoi(s):
+def my_atoi(s: str) -> int:
     """String to Integer (atoi) — LC 8 · Medium
     Task. Skip leading spaces, read an optional + or -, then digits until the first non-digit. No
         digits means 0. Clamp to the 32-bit signed range.
@@ -37,7 +38,7 @@ def my_atoi(s):
     raise NotImplementedError
 
 
-def str_str(haystack, needle):
+def str_str(haystack: str, needle: str) -> int:
     """Find the Index of the First Occurrence in a String — LC 28 · Easy
     Task. Return the first index where needle appears in haystack, or -1.
     Input. `haystack`, the string to search; `needle`, the string to find.
@@ -47,7 +48,7 @@ def str_str(haystack, needle):
     raise NotImplementedError
 
 
-def multiply(num1, num2):
+def multiply(num1: str, num2: str) -> str:
     """Multiply Strings — LC 43 · Medium
     Task. Two non-negative integers are given as strings. Return their product as a string, without
         converting the whole string to int.
@@ -58,7 +59,7 @@ def multiply(num1, num2):
     raise NotImplementedError
 
 
-def remove_duplicate_letters(s):
+def remove_duplicate_letters(s: str) -> str:
     """Remove Duplicate Letters — LC 316 · Medium
     Task. Delete characters so every letter appears exactly once. Among all possible results, return
         the alphabetically smallest.
@@ -69,7 +70,7 @@ def remove_duplicate_letters(s):
     raise NotImplementedError
 
 
-def reverse_words(s):
+def reverse_words(s: str) -> str:
     """Reverse Words in a String — LC 151 · Medium
     Task. Return the words in reverse order, separated by single spaces, with no leading or trailing
         spaces.
@@ -80,7 +81,7 @@ def reverse_words(s):
     raise NotImplementedError
 
 
-def count_and_say(n):
+def count_and_say(n: int) -> str:
     """Count and Say — LC 38 · Medium
     Task. Term 1 is '1'. Each next term describes the previous one as count+digit for every run.
         Return term n.
@@ -91,7 +92,7 @@ def count_and_say(n):
     raise NotImplementedError
 
 
-def compare_version(version1, version2):
+def compare_version(version1: str, version2: str) -> int:
     """Compare Version Numbers — LC 165 · Medium
     Task. Compare dot-separated versions piece by piece as integers (missing pieces are 0). Return
         -1, 0 or 1.
@@ -102,7 +103,7 @@ def compare_version(version1, version2):
     raise NotImplementedError
 
 
-def longest_happy_prefix(s):
+def longest_happy_prefix(s: str) -> str:
     """Longest Happy Prefix (KMP) — LC 1392 · Hard
     Task. Return the longest string that is both a prefix and a suffix of s, other than s itself (''
         if none). Aim for O(n).
@@ -113,7 +114,7 @@ def longest_happy_prefix(s):
     raise NotImplementedError
 
 
-def compress(chars):
+def compress(chars: List[str]) -> List[str]:
     """String Compression (Run-Length Encoding) — LC 443 · Medium
     Task. Replace each run of a repeated character with the character followed by the run length
         (nothing for a run of 1). Return the compressed list of characters. Target O(1) extra space.
@@ -124,7 +125,7 @@ def compress(chars):
     raise NotImplementedError
 
 
-def rotate_string(s, goal):
+def rotate_string(s: str, goal: str) -> bool:
     """Rotate String — LC 796 · Easy
     Task. Can s become goal by repeatedly moving its first character to the end?
     Input. `s` and `goal`, strings.
@@ -134,7 +135,7 @@ def rotate_string(s, goal):
     raise NotImplementedError
 
 
-def is_isomorphic(s, t):
+def is_isomorphic(s: str, t: str) -> bool:
     """Isomorphic Strings — LC 205 · Easy
     Task. Can the letters of s be renamed one-to-one to get t? Two different letters may not map to
         the same letter.

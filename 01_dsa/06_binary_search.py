@@ -4,10 +4,11 @@ Two templates: (a) exact match, lo<=hi; (b) "first index where predicate is True
 lo<hi, hi=mid / lo=mid+1. Condition-based search = binary search on the ANSWER
 (Koko, perfect square). Beware overflow in other languages: mid = lo + (hi-lo)//2.
 """
+from typing import Callable, List
 from harness import T, run
 
 
-def search(nums, target):
+def search(nums: List[int], target: int) -> int:
     """Binary Search — LC 704 · Easy
     Task. `nums` is sorted ascending with no repeats. Find where `target` is, using binary search
         (repeatedly check the middle and throw away half), so it runs in O(log n).
@@ -20,7 +21,7 @@ def search(nums, target):
     raise NotImplementedError
 
 
-def search_insert(nums, target):
+def search_insert(nums: List[int], target: int) -> int:
     """Search Insert Position — LC 35 · Easy
     Task. `nums` is sorted ascending with no repeats. If `target` is in the list, return its index.
         If not, return the index where it WOULD go to keep the list sorted. Use binary search (O(log
@@ -33,7 +34,7 @@ def search_insert(nums, target):
     raise NotImplementedError
 
 
-def first_bad_version(n, is_bad_version):
+def first_bad_version(n: int, is_bad_version: Callable[[int], bool]) -> int:
     """First Bad Version — LC 278 · Easy
     Task. Versions 1 to n of a product were released; from some version on, EVERY later version is
         bad too. You are given a function `is_bad_version(v)` that tells whether version `v` is bad,
@@ -48,7 +49,7 @@ def first_bad_version(n, is_bad_version):
     raise NotImplementedError
 
 
-def is_perfect_square(num):
+def is_perfect_square(num: int) -> bool:
     """Valid Perfect Square — LC 367 · Easy
     Task. Decide whether `num` is a perfect square (1, 4, 9, 16, ...) WITHOUT using `sqrt`, `pow` or
         `**0.5`. Hint: binary search for a number whose square equals `num`.
@@ -60,7 +61,7 @@ def is_perfect_square(num):
     raise NotImplementedError
 
 
-def search_matrix(matrix, target):
+def search_matrix(matrix: List[List[int]], target: int) -> bool:
     """Search a 2D Matrix — LC 74 · Medium
     Task. The matrix has two guarantees: every row is sorted left to right, and the first number of
         each row is bigger than the last number of the row above. So, read row by row, all m·n
@@ -76,7 +77,7 @@ def search_matrix(matrix, target):
     raise NotImplementedError
 
 
-def find_min(nums):
+def find_min(nums: List[int]) -> int:
     """Find Minimum in Rotated Sorted Array — LC 153 · Medium
     Task. A sorted list of unique numbers was rotated: some number of items were moved from the
         front to the back (`[0,1,2,4,5,6,7]` rotated becomes `[4,5,6,7,0,1,2]`). Find the smallest
@@ -88,7 +89,7 @@ def find_min(nums):
     raise NotImplementedError
 
 
-def search_rotated(nums, target):
+def search_rotated(nums: List[int], target: int) -> int:
     """Search in Rotated Sorted Array — LC 33 · Medium
     Task. Same kind of list as Find Minimum: a sorted list of unique numbers that was rotated at
         some point (e.g. `[4,5,6,7,0,1,2]`). Find where `target` is in O(log n).
@@ -100,7 +101,7 @@ def search_rotated(nums, target):
     raise NotImplementedError
 
 
-def min_eating_speed(piles, h):
+def min_eating_speed(piles: List[int], h: int) -> int:
     """Koko Eating Bananas — LC 875 · Medium
     Task. Koko has several piles of bananas and `h` hours. Each hour she picks ONE pile and eats up
         to `k` bananas from it (if the pile has fewer than `k`, she finishes it and wastes the rest

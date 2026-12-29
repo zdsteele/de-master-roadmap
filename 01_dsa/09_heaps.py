@@ -3,12 +3,13 @@ Theory: binary heap in an array; push/pop O(log n), peek O(1), heapify O(n).
 Python heapq is a MIN-heap: negate values for a max-heap. "Top K" => keep a size-K heap
 (O(n log k)). Tuples compare element-wise: (priority, tiebreak, payload).
 """
+from typing import List, Optional
 import heapq  # noqa: F401
-from harness import T, run, build_list, to_list
+from harness import T, run, build_list, to_list, ListNode
 from collections import Counter
 
 
-def last_stone_weight(stones):
+def last_stone_weight(stones: List[int]) -> int:
     """Last Stone Weight — LC 1046 · Easy
     Task. Each turn, take the two HEAVIEST stones and smash them together. If they weigh the same,
         both disappear. Otherwise the lighter one disappears and the heavier one shrinks by the
@@ -22,7 +23,7 @@ def last_stone_weight(stones):
     raise NotImplementedError
 
 
-def find_kth_largest(nums, k):
+def find_kth_largest(nums: List[int], k: int) -> int:
     """Kth Largest Element in an Array — LC 215 · Medium
     Task. Find the k-th largest number if the list were sorted from biggest to smallest. Duplicates
         count separately (in `[5,5,4]` the 2nd largest is 5).
@@ -33,7 +34,7 @@ def find_kth_largest(nums, k):
     raise NotImplementedError
 
 
-def top_k_frequent(nums, k):
+def top_k_frequent(nums: List[int], k: int) -> List[int]:
     """Top K Frequent Elements — LC 347 · Medium
     Task. Find the `k` values that appear most often in the list.
     Input. `nums` — a list of integers; `k` — how many values to return.
@@ -44,7 +45,7 @@ def top_k_frequent(nums, k):
     raise NotImplementedError
 
 
-def k_closest(points, k):
+def k_closest(points: List[List[int]], k: int) -> List[List[int]]:
     """K Closest Points to Origin — LC 973 · Medium
     Task. Each point is `[x, y]`. Find the `k` points closest to the origin (0, 0) using normal
         straight-line distance. (You can compare x² + y² and skip the square root.)
@@ -55,7 +56,7 @@ def k_closest(points, k):
     raise NotImplementedError
 
 
-def merge_k_lists(lists):
+def merge_k_lists(lists: List[Optional[ListNode]]) -> Optional[ListNode]:
     """Merge K Sorted Lists — LC 23 · Hard
     Task. You are given several sorted linked lists. Merge them all into ONE sorted linked list.
     Input. `lists` — a list of head nodes, one per sorted linked list (each node has `.val` and

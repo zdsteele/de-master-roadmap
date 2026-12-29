@@ -1,10 +1,11 @@
 """23 Extra Greedy  (13 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List
 from harness import run, T
 
 
-def activity_selection(start, end):
+def activity_selection(start: List[int], end: List[int]) -> int:
     """Activity Selection · Medium
     Task. One person, one activity at a time. An activity can begin only after the previous one has
         ended (next start > previous end). Return the most activities possible.
@@ -15,7 +16,7 @@ def activity_selection(start, end):
     raise NotImplementedError
 
 
-def job_scheduling(deadlines, profits):
+def job_scheduling(deadlines: List[int], profits: List[int]) -> List[int]:
     """Job Sequencing With Deadlines · Medium
     Task. Each job takes one time unit and earns its profit only if finished by its deadline. All
         profits are different. Return [jobs done, total profit] for the largest profit.
@@ -27,7 +28,7 @@ def job_scheduling(deadlines, profits):
     raise NotImplementedError
 
 
-def fractional_knapsack(values, weights, capacity):
+def fractional_knapsack(values: List[int], weights: List[int], capacity: int) -> float:
     """Fractional Knapsack · Medium
     Task. You may take any fraction of an item. Return the largest total value that fits, rounded to
         2 decimals.
@@ -39,7 +40,7 @@ def fractional_knapsack(values, weights, capacity):
     raise NotImplementedError
 
 
-def minimum_platforms(arrivals, departures):
+def minimum_platforms(arrivals: List[int], departures: List[int]) -> int:
     """Minimum Number of Platforms · Medium
     Task. Train i is at the station from arrivals[i] to departures[i], both ends included. Return
         the fewest platforms so no two trains share one.
@@ -50,7 +51,7 @@ def minimum_platforms(arrivals, departures):
     raise NotImplementedError
 
 
-def huffman_cost(freqs):
+def huffman_cost(freqs: List[int]) -> int:
     """Huffman Coding Length · Medium
     Task. Each symbol appears freqs[i] times. With the best prefix-free binary code, return the
         total number of bits needed (sum of frequency x code length). One symbol alone needs 0.
@@ -61,7 +62,7 @@ def huffman_cost(freqs):
     raise NotImplementedError
 
 
-def connect_ropes(ropes):
+def connect_ropes(ropes: List[int]) -> int:
     """Minimum Cost to Connect Ropes · Medium
     Task. Joining two ropes costs the sum of their lengths. Return the smallest total cost to make
         one rope.
@@ -72,7 +73,7 @@ def connect_ropes(ropes):
     raise NotImplementedError
 
 
-def candy(ratings):
+def candy(ratings: List[int]) -> int:
     """Candy — LC 135 · Hard
     Task. Every child gets at least one candy, and a child rated higher than a neighbour gets more
         than that neighbour. Return the fewest candies.
@@ -83,7 +84,7 @@ def candy(ratings):
     raise NotImplementedError
 
 
-def can_complete_circuit(gas, cost):
+def can_complete_circuit(gas: List[int], cost: List[int]) -> int:
     """Gas Station — LC 134 · Medium
     Task. Stations sit on a circle. Station i gives gas[i]; driving to the next costs cost[i].
         Return the start index that completes the loop with an empty tank, or -1. If it exists it is
@@ -95,7 +96,7 @@ def can_complete_circuit(gas, cost):
     raise NotImplementedError
 
 
-def lemonade_change(bills):
+def lemonade_change(bills: List[int]) -> bool:
     """Lemonade Change — LC 860 · Easy
     Task. Lemonade costs 5. Customers pay 5, 10 or 20 in order and you start with no money. Can you
         give everyone correct change?
@@ -106,7 +107,7 @@ def lemonade_change(bills):
     raise NotImplementedError
 
 
-def find_content_children(g, s):
+def find_content_children(g: List[int], s: List[int]) -> int:
     """Assign Cookies — LC 455 · Easy
     Task. Child i is content with a cookie of size >= g[i]. Each child gets at most one cookie.
         Return the most children you can content.
@@ -117,7 +118,7 @@ def find_content_children(g, s):
     raise NotImplementedError
 
 
-def maximum_units(box_types, truck_size):
+def maximum_units(box_types: List[List[int]], truck_size: int) -> int:
     """Maximum Units on a Truck — LC 1710 · Easy
     Task. box_types[i] = [number of boxes, units per box]. The truck holds truck_size boxes. Return
         the most units.
@@ -129,7 +130,7 @@ def maximum_units(box_types, truck_size):
     raise NotImplementedError
 
 
-def min_add_to_make_valid(s):
+def min_add_to_make_valid(s: str) -> int:
     """Minimum Add to Make Parentheses Valid — LC 921 · Medium
     Task. Return the fewest brackets you must insert to make s balanced.
     Input. `s`, a string of `(` and `)`.
@@ -139,7 +140,7 @@ def min_add_to_make_valid(s):
     raise NotImplementedError
 
 
-def partition_labels(s):
+def partition_labels(s: str) -> List[int]:
     """Partition Labels — LC 763 · Medium
     Task. Cut s into as many pieces as possible so that each letter appears in only one piece.
         Return the piece lengths.

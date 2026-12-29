@@ -4,10 +4,11 @@ vs BFS (queue, level by level). BST invariant: left < node < right for the WHOLE
 (not just children); in-order traversal of a BST is sorted. Trie = tree of chars.
 TreeNode / build_tree / tree_to_level live in harness.py. Inputs are LeetCode level-order lists.
 """
+from typing import List, Optional
 from harness import T, run, TreeNode, build_tree, tree_to_level, find_node
 
 
-def invert_tree(root):
+def invert_tree(root: Optional[TreeNode]) -> Optional[TreeNode]:
     """Invert Binary Tree — LC 226 · Easy
     Task. Mirror the tree: at every node, swap the left and right children (all the way down).
     Input. `root` — the root node of a binary tree. Each node has `.val`, `.left` and `.right`
@@ -21,7 +22,7 @@ def invert_tree(root):
     raise NotImplementedError
 
 
-def max_depth(root):
+def max_depth(root: Optional[TreeNode]) -> int:
     """Maximum Depth of Binary Tree — LC 104 · Easy
     Task. Find how deep the tree is: the number of nodes on the longest path from the root down to a
         leaf (a node with no children).
@@ -36,7 +37,7 @@ def max_depth(root):
     raise NotImplementedError
 
 
-def is_balanced(root):
+def is_balanced(root: Optional[TreeNode]) -> bool:
     """Balanced Binary Tree — LC 110 · Easy
     Task. A tree is balanced if, at EVERY node, the height of the left subtree and the height of the
         right subtree differ by at most 1.
@@ -52,7 +53,7 @@ def is_balanced(root):
     raise NotImplementedError
 
 
-def diameter_of_binary_tree(root):
+def diameter_of_binary_tree(root: Optional[TreeNode]) -> int:
     """Diameter of Binary Tree — LC 543 · Easy
     Task. The diameter is the length of the longest path between ANY two nodes of the tree, counted
         in edges (steps between nodes). The path does not have to go through the root.
@@ -68,7 +69,7 @@ def diameter_of_binary_tree(root):
     raise NotImplementedError
 
 
-def is_same_tree(p, q):
+def is_same_tree(p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
     """Same Tree — LC 100 · Easy
     Task. Check whether two trees are identical: the same shape AND the same value at every
         position.
@@ -81,7 +82,7 @@ def is_same_tree(p, q):
     raise NotImplementedError
 
 
-def is_symmetric(root):
+def is_symmetric(root: Optional[TreeNode]) -> bool:
     """Symmetric Tree — LC 101 · Easy
     Task. Check whether the tree is a mirror image of itself around its centre (the left half is the
         reverse of the right half, values included).
@@ -96,7 +97,7 @@ def is_symmetric(root):
     raise NotImplementedError
 
 
-def has_path_sum(root, target_sum):
+def has_path_sum(root: Optional[TreeNode], target_sum: int) -> bool:
     """Path Sum — LC 112 · Easy
     Task. Is there a path that starts at the root, goes down to a LEAF (a node with no children),
         and whose node values add up to `target_sum`?
@@ -109,7 +110,7 @@ def has_path_sum(root, target_sum):
     raise NotImplementedError
 
 
-def is_subtree(root, sub_root):
+def is_subtree(root: Optional[TreeNode], sub_root: Optional[TreeNode]) -> bool:
     """Subtree of Another Tree — LC 572 · Easy
     Task. Check whether `sub_root`'s tree appears somewhere inside `root`'s tree: some node of
         `root` whose whole subtree (all the way down to the leaves) is identical to `sub_root`.
@@ -121,7 +122,7 @@ def is_subtree(root, sub_root):
     raise NotImplementedError
 
 
-def level_order(root):
+def level_order(root: Optional[TreeNode]) -> List[List[int]]:
     """Binary Tree Level Order Traversal — LC 102 · Medium
     Task. List the node values level by level: first the root, then the root's children from left to
         right, then the next level, and so on.
@@ -138,7 +139,7 @@ def level_order(root):
     raise NotImplementedError
 
 
-def average_of_levels(root):
+def average_of_levels(root: Optional[TreeNode]) -> List[float]:
     """Average of Levels in Binary Tree — LC 637 · Easy
     Task. For each level of the tree (top to bottom), compute the average of the node values on that
         level.
@@ -153,7 +154,7 @@ def average_of_levels(root):
     raise NotImplementedError
 
 
-def kth_smallest(root, k):
+def kth_smallest(root: Optional[TreeNode], k: int) -> int:
     """Kth Smallest Element in a BST — LC 230 · Medium
     Task. The tree is a binary SEARCH tree (left values are smaller, right values are bigger). Find
         the k-th smallest value in it, counting from 1. (An in-order walk visits the values from
@@ -166,7 +167,7 @@ def kth_smallest(root, k):
     raise NotImplementedError
 
 
-def get_minimum_difference(root):
+def get_minimum_difference(root: Optional[TreeNode]) -> int:
     """Minimum Absolute Difference in BST — LC 530 · Easy
     Task. The tree is a binary SEARCH tree. Find the smallest absolute difference |a − b| between
         the values of any two different nodes.
@@ -181,7 +182,7 @@ def get_minimum_difference(root):
     raise NotImplementedError
 
 
-def is_valid_bst(root):
+def is_valid_bst(root: Optional[TreeNode]) -> bool:
     """Validate Binary Search Tree — LC 98 · Medium
     Task. Check whether the tree is a valid binary SEARCH tree: for EVERY node, all values in its
         left subtree are smaller than it and all values in its right subtree are bigger (strictly:
@@ -198,7 +199,7 @@ def is_valid_bst(root):
     raise NotImplementedError
 
 
-def lowest_common_ancestor(root, p, q):
+def lowest_common_ancestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:
     """Lowest Common Ancestor of a BST — LC 235 · Medium
     Task. In a binary SEARCH tree, find the lowest node that has both `p` and `q` below it (a node
         counts as below itself).
@@ -223,7 +224,7 @@ class Trie:
         prefix); `starts_with("app")` → `True`; `insert("app")`; `search("app")` → `True`.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         raise NotImplementedError
 
         raise NotImplementedError

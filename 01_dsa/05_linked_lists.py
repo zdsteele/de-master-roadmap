@@ -3,11 +3,12 @@ Theory: singly vs doubly linked; O(1) insert/delete given the node, O(n) access.
 Tricks: dummy head (removes head special-cases), slow/fast pointers (middle, cycle),
 reverse by re-pointing prev/cur/next.  ListNode / build_list / to_list live in harness.py.
 """
+from typing import Optional
 from harness import T, fuzz, run, ListNode, build_list, to_list
 from math import gcd  # handy for insert_gcd
 
 
-def delete_duplicates(head):
+def delete_duplicates(head: Optional[ListNode]) -> Optional[ListNode]:
     """Remove Duplicates from Sorted List — LC 83 · Easy
     Task. The linked list is sorted. Remove nodes so that every value appears only once.
     Input. `head` — the first node of a singly linked list. Each node has `.val` (its number) and
@@ -20,7 +21,7 @@ def delete_duplicates(head):
     raise NotImplementedError
 
 
-def insert_greatest_common_divisors(head):
+def insert_greatest_common_divisors(head: Optional[ListNode]) -> Optional[ListNode]:
     """Insert Greatest Common Divisors in Linked List — LC 2807 · Medium
     Task. Between every two neighbouring nodes, insert a new node whose value is the greatest common
         divisor (GCD) of those two neighbours' values. (Python has `math.gcd`.)
@@ -34,7 +35,7 @@ def insert_greatest_common_divisors(head):
     raise NotImplementedError
 
 
-def reverse_list(head):
+def reverse_list(head: Optional[ListNode]) -> Optional[ListNode]:
     """Reverse Linked List — LC 206 · Easy
     Task. Reverse the linked list: the last node becomes the first, and every `.next` arrow points
         the other way.
@@ -48,7 +49,7 @@ def reverse_list(head):
     raise NotImplementedError
 
 
-def merge_two_lists(l1, l2):
+def merge_two_lists(l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
     """Merge Two Sorted Lists — LC 21 · Easy
     Task. Both lists are sorted. Join them into ONE sorted list by relinking the existing nodes.
     Input. `l1`, `l2` — the head nodes of two sorted singly linked lists (either may be `None`).
@@ -59,7 +60,7 @@ def merge_two_lists(l1, l2):
     raise NotImplementedError
 
 
-def has_cycle(head):
+def has_cycle(head: Optional[ListNode]) -> bool:
     """Linked List Cycle — LC 141 · Easy
     Task. Decide whether the list has a cycle, meaning that following `.next` from the head
         eventually leads back to a node you have already visited (so you would loop forever).
@@ -74,7 +75,7 @@ def has_cycle(head):
     raise NotImplementedError
 
 
-def middle_node(head):
+def middle_node(head: Optional[ListNode]) -> Optional[ListNode]:
     """Middle of the Linked List — LC 876 · Easy
     Task. Find the middle node of the list. If the list has an even number of nodes there are two
         middles; return the SECOND one.
@@ -88,7 +89,7 @@ def middle_node(head):
     raise NotImplementedError
 
 
-def remove_nth_from_end(head, n):
+def remove_nth_from_end(head: Optional[ListNode], n: int) -> Optional[ListNode]:
     """Remove Nth Node From End of List — LC 19 · Medium
     Task. Delete the n-th node counting from the END of the list (n=1 is the last node). Try to do
         it in a single pass.
@@ -108,7 +109,7 @@ class RNode:
         self.val, self.next, self.random = x, next, random
 
 
-def copy_random_list(head):
+def copy_random_list(head: Optional["RNode"]) -> Optional["RNode"]:
     """Copy List with Random Pointer — LC 138 · Medium
     Task. Each node has the usual `.next`, plus a `.random` pointer that points to ANY node in the
         list (or is `None`). Make a deep copy: a brand-new list of brand-new nodes with the same

@@ -1,10 +1,11 @@
 """19 Extra Trees  (12 problems)
 From a public 150-question interview list: the ones the earlier files did not have.
 """
+from typing import List, Optional
 from harness import build_tree, run, T, tree_to_level, TreeNode
 
 
-def serialize_round_trip(root):
+def serialize_round_trip(root: Optional[TreeNode]) -> Optional[TreeNode]:
     """Serialize and Deserialize Binary Tree — LC 297 · Hard
     Task. Write serialize(root) -> str and deserialize(text) -> root inside this function (any
         format you like), and return deserialize(serialize(root)). The result must be the same tree.
@@ -17,7 +18,7 @@ def serialize_round_trip(root):
     raise NotImplementedError
 
 
-def build_tree_from_orders(preorder, inorder):
+def build_tree_from_orders(preorder: List[int], inorder: List[int]) -> Optional[TreeNode]:
     """Construct Binary Tree from Preorder and Inorder Traversal — LC 105 · Medium
     Task. Rebuild the binary tree (all values distinct) from its preorder and inorder lists. Return
         the root (TreeNode).
@@ -30,7 +31,7 @@ def build_tree_from_orders(preorder, inorder):
     raise NotImplementedError
 
 
-def boundary(root):
+def boundary(root: Optional[TreeNode]) -> List[int]:
     """Boundary of a Binary Tree · Medium
     Task. Return the values round the outside, anticlockwise: the root, the left edge (no leaves),
         all leaves left to right, then the right edge bottom-up (no leaves).
@@ -43,7 +44,7 @@ def boundary(root):
     raise NotImplementedError
 
 
-def right_side_view(root):
+def right_side_view(root: Optional[TreeNode]) -> List[int]:
     """Binary Tree Right Side View — LC 199 · Medium
     Task. Return the values you would see looking from the right: the last node of each level, top
         down.
@@ -56,7 +57,7 @@ def right_side_view(root):
     raise NotImplementedError
 
 
-def left_side_view(root):
+def left_side_view(root: Optional[TreeNode]) -> List[int]:
     """Left View of a Binary Tree · Easy
     Task. Return the first node of each level, top down.
     Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
@@ -68,7 +69,7 @@ def left_side_view(root):
     raise NotImplementedError
 
 
-def tree_to_dll(root):
+def tree_to_dll(root: Optional[TreeNode]) -> Optional[TreeNode]:
     """Binary Tree to Doubly Linked List · Medium
     Task. Relink the nodes into a doubly linked list in inorder, using .left as previous and .right
         as next. Return the head node.
@@ -81,7 +82,7 @@ def tree_to_dll(root):
     raise NotImplementedError
 
 
-def nodes_at_distance_k(root, k):
+def nodes_at_distance_k(root: Optional[TreeNode], k: int) -> List[int]:
     """Nodes at Distance K from the Root · Easy
     Task. Return the values of all nodes exactly k edges below the root, left to right.
     Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
@@ -93,7 +94,7 @@ def nodes_at_distance_k(root, k):
     raise NotImplementedError
 
 
-def zigzag_level_order(root):
+def zigzag_level_order(root: Optional[TreeNode]) -> List[List[int]]:
     """Binary Tree Zigzag Level Order Traversal — LC 103 · Medium
     Task. Return the values level by level, alternating direction: left-to-right, then
         right-to-left, and so on.
@@ -106,7 +107,7 @@ def zigzag_level_order(root):
     raise NotImplementedError
 
 
-def binary_tree_paths(root):
+def binary_tree_paths(root: Optional[TreeNode]) -> List[str]:
     """Binary Tree Paths — LC 257 · Easy
     Task. Return every root-to-leaf path as a string like '1->2->5', leftmost leaf first.
     Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
@@ -118,7 +119,7 @@ def binary_tree_paths(root):
     raise NotImplementedError
 
 
-def flatten(root):
+def flatten(root: Optional[TreeNode]) -> None:
     """Flatten Binary Tree to Linked List — LC 114 · Medium
     Task. Rearrange the tree in place into a chain along .right, in preorder, with every .left set
         to None. Return nothing; the root is checked.
@@ -131,7 +132,7 @@ def flatten(root):
     raise NotImplementedError
 
 
-def diagonal_order_tree(root):
+def diagonal_order_tree(root: Optional[TreeNode]) -> List[int]:
     """Diagonal Traversal of a Binary Tree · Medium
     Task. Nodes reached by going right stay on the same diagonal; going left starts the next one.
         Return diagonal by diagonal, each in preorder.
@@ -144,7 +145,7 @@ def diagonal_order_tree(root):
     raise NotImplementedError
 
 
-def bottom_view(root):
+def bottom_view(root: Optional[TreeNode]) -> List[int]:
     """Bottom View of a Binary Tree · Medium
     Task. For each vertical column (left child is -1, right is +1), give the lowest node; when two
         share the lowest spot, the one later in level order. Left to right.
