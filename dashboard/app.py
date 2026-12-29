@@ -142,7 +142,7 @@ def api_problem():
     view = problems.detail(it)         # statement, `source` = your code in the file (shown only on request), `stub` = what the editor starts with
     if view is None:
         abort(404, description=f"Could not find {it['func']} in {it['file']}.")
-    return jsonify({**{k: it[k] for k in ("key", "kind", "name", "title", "lc", "diff", "set", "file", "func", "link", "de_rank", "de_tier")}, **view, "meta": metrics.practice_state(it)})
+    return jsonify({**{k: it[k] for k in ("key", "kind", "name", "title", "lc", "diff", "set", "file", "func", "link", "de_rank", "de_tier", "de_total")}, **view, "meta": metrics.practice_state(it)})
 
 
 @app.get("/api/attempt")

@@ -121,6 +121,7 @@ def _build(signature):
     for it in items:
         it["link"] = links.get(it["key"], "")
         it["de_rank"], it["de_tier"] = ranks.get(it["name"], (None, "")) if it["kind"] == "DSA" else (None, "")
+        it["de_total"] = len(ranks)
     return items
 
 

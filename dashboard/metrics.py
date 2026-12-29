@@ -231,7 +231,7 @@ def stats():
     by_set, by_diff = _tally(items, "set"), _tally(items, "diff")
     kind = lambda k: [sum(i["solved"] for i in items if i["kind"] == k), sum(1 for i in items if i["kind"] == k)]
     pick = lambda it, *keys: {k: it[k] for k in keys}
-    link = ("title", "set", "diff", "key", "runnable")
+    link = ("title", "set", "diff", "key", "runnable", "de_rank", "de_tier", "de_total")
     reviews = sorted(due, key=lambda it: (not it["pinned"], -it["score"], it["review_due"]))        # your # @review pins first, then struggled-with, then most overdue
     done_today = sum(it["reviewed_today"] for it in items)
     pinned = sum(it["pinned"] for it in reviews)
