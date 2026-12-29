@@ -8,6 +8,8 @@ class MedianFinder:
     """Find Median from Data Stream — LC 295 · Hard
     Task. add_num(x) receives a number; find_median() returns the median of everything so far (the
         mean of the two middle values when the count is even). Target O(log n) per add.
+    Input. No setup values. The test calls `add_num(x)` and `find_median()` one after another.
+    Output. `find_median` returns a number (it may end in .5); `add_num` returns nothing.
     Example. add 1, add 2, median → 1.5, add 3, median → 2
     """
 
@@ -24,6 +26,8 @@ class MedianFinder:
 def frequency_sort(s):
     """Sort Characters By Frequency — LC 451 · Medium
     Task. Group identical characters together, most frequent first. Ties: smaller character first.
+    Input. `s`, a string.
+    Output. A string with the same characters, regrouped.
     Example. 'tree' → 'eert'
     """
     raise NotImplementedError
@@ -33,6 +37,9 @@ def is_bipartite(graph):
     """Is Graph Bipartite? — LC 785 · Medium
     Task. graph[u] lists the neighbours of u. Can the nodes be split into two groups so every edge
         crosses between them?
+    Input. `graph`, a list where `graph[u]` is the list of nodes joined to node `u` (nodes are
+        numbered from 0).
+    Output. `True` or `False`.
     Example. [[1,3],[0,2],[1,3],[0,2]] → True
     """
     raise NotImplementedError
@@ -43,6 +50,9 @@ def snakes_and_ladders(board):
     Task. Squares are numbered 1..n*n from the bottom-left, alternating direction each row. Each
         move goes forward 1-6; a square holding a number (not -1) sends you there (once per move).
         Return the fewest moves to reach n*n, or -1.
+    Input. `board`, an n x n list of rows; `-1` means an ordinary square, any other number is where
+        that square sends you.
+    Output. The fewest moves as an integer, or `-1`.
     Example. [[-1,-1],[-1,3]] → 1
     """
     raise NotImplementedError
@@ -52,6 +62,9 @@ def bellman_ford(n, edges, src):
     """Bellman-Ford Shortest Paths · Medium
     Task. edges are [u, v, weight], directed, weights may be negative. Return the shortest distance
         from src to every node (100000000 if unreachable), or [-1] if a negative cycle is reachable.
+    Input. `n`, the number of nodes (numbered from 0); `edges`, a list of `[u, v, weight]` going
+        from u to v; `src`, the start node.
+    Output. A list of n distances, or `[-1]`.
     Example. 3 nodes, [[0,1,5],[1,2,-2]], src 0 → [0,5,3]
     """
     raise NotImplementedError
@@ -61,6 +74,9 @@ def has_cycle_undirected(n, edges):
     """Detect a Cycle in an Undirected Graph · Medium
     Task. n nodes and undirected edges [u, v] with no duplicates or self-loops. Is there a cycle?
         Try Union-Find.
+    Input. `n`, the number of nodes (numbered from 0); `edges`, a list of `[u, v]` pairs, usable
+        both ways.
+    Output. `True` or `False`.
     Example. 3, [[0,1],[1,2],[2,0]] → True
     """
     raise NotImplementedError
@@ -70,6 +86,9 @@ def minimum_spanning_tree(n, edges):
     """Minimum Spanning Tree (Prim / Kruskal) · Medium
     Task. edges are [u, v, weight], undirected. Return the total weight of the cheapest set of edges
         connecting all n nodes, or -1 if impossible.
+    Input. `n`, the number of nodes (numbered from 0); `edges`, a list of `[u, v, weight]`, usable
+        both ways.
+    Output. The total weight as an integer, or `-1`.
     Example. 3, [[0,1,5],[1,2,3],[0,2,1]] → 4
     """
     raise NotImplementedError

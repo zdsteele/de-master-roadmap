@@ -7,6 +7,8 @@ from harness import run, T
 def is_power_of_two(n):
     """Power of Two — LC 231 · Easy
     Task. Is n a power of two? Do it without a loop.
+    Input. `n`, an integer (may be zero or negative).
+    Output. `True` or `False`.
     Example. 16 → True
     """
     raise NotImplementedError
@@ -15,6 +17,8 @@ def is_power_of_two(n):
 def get_sum(a, b):
     """Sum of Two Integers — LC 371 · Medium
     Task. Return a + b without using + or -. Values are between -1000 and 1000.
+    Input. `a` and `b`, integers (may be negative).
+    Output. Their sum.
     Example. 2, 3 → 5
     """
     raise NotImplementedError
@@ -23,6 +27,8 @@ def get_sum(a, b):
 def number_of_steps(num):
     """Number of Steps to Reduce a Number to Zero — LC 1342 · Easy
     Task. If even, halve it; if odd, subtract 1. Return the number of steps to reach 0.
+    Input. `num`, an integer, 0 or more.
+    Output. An integer: the number of steps.
     Example. 14 → 6
     """
     raise NotImplementedError
@@ -31,6 +37,8 @@ def number_of_steps(num):
 def is_sparse(n):
     """Sparse Number · Easy
     Task. A number is sparse if its binary form has no two neighbouring 1s. Is n sparse?
+    Input. `n`, an integer, 0 or more.
+    Output. `True` or `False`.
     Example. 5 (101) → True
     """
     raise NotImplementedError
@@ -40,6 +48,8 @@ def swap_odd_even_bits(n):
     """Swap Odd and Even Bits · Easy
     Task. Swap bit 0 with bit 1, bit 2 with bit 3, and so on (32-bit, non-negative). Return the
         result.
+    Input. `n`, an integer, 0 or more.
+    Output. An integer.
     Example. 23 (10111) → 43 (101011)
     """
     raise NotImplementedError
@@ -48,6 +58,8 @@ def swap_odd_even_bits(n):
 def is_power_of_four(n):
     """Power of Four — LC 342 · Easy
     Task. Is n a power of four?
+    Input. `n`, an integer (may be zero or negative).
+    Output. `True` or `False`.
     Example. 16 → True
     """
     raise NotImplementedError

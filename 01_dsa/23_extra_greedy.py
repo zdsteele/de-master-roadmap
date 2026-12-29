@@ -8,6 +8,8 @@ def activity_selection(start, end):
     """Activity Selection · Medium
     Task. One person, one activity at a time. An activity can begin only after the previous one has
         ended (next start > previous end). Return the most activities possible.
+    Input. `start` and `end`, lists where position i is activity i's start and end time.
+    Output. An integer: the number of activities.
     Example. start [1,3,0,5,8,5], end [2,4,6,7,9,9] → 4
     """
     raise NotImplementedError
@@ -17,6 +19,9 @@ def job_scheduling(deadlines, profits):
     """Job Sequencing With Deadlines · Medium
     Task. Each job takes one time unit and earns its profit only if finished by its deadline. All
         profits are different. Return [jobs done, total profit] for the largest profit.
+    Input. `deadlines` and `profits`, lists where position i describes job i. A deadline of 2 means
+        the job must run in time slot 1 or 2.
+    Output. A list of two integers, `[jobs_done, total_profit]`.
     Example. deadlines [4,1,1,1], profits [20,10,40,30] → [2,60]
     """
     raise NotImplementedError
@@ -26,6 +31,9 @@ def fractional_knapsack(values, weights, capacity):
     """Fractional Knapsack · Medium
     Task. You may take any fraction of an item. Return the largest total value that fits, rounded to
         2 decimals.
+    Input. `values` and `weights`, lists where position i describes item i; `capacity`, the most
+        weight you can carry.
+    Output. A number rounded to 2 decimals.
     Example. values [60,100,120], weights [10,20,30], capacity 50 → 240.0
     """
     raise NotImplementedError
@@ -35,6 +43,8 @@ def minimum_platforms(arrivals, departures):
     """Minimum Number of Platforms · Medium
     Task. Train i is at the station from arrivals[i] to departures[i], both ends included. Return
         the fewest platforms so no two trains share one.
+    Input. `arrivals` and `departures`, lists of times (900 means 9:00) where position i is train i.
+    Output. An integer: the number of platforms.
     Example. [900,940,950,1100,1500,1800], [910,1200,1120,1130,1900,2000] → 3
     """
     raise NotImplementedError
@@ -44,6 +54,8 @@ def huffman_cost(freqs):
     """Huffman Coding Length · Medium
     Task. Each symbol appears freqs[i] times. With the best prefix-free binary code, return the
         total number of bits needed (sum of frequency x code length). One symbol alone needs 0.
+    Input. `freqs`, a list of how often each symbol appears.
+    Output. An integer: the total bits.
     Example. [5,9,12,13,16,45] → 224
     """
     raise NotImplementedError
@@ -53,6 +65,8 @@ def connect_ropes(ropes):
     """Minimum Cost to Connect Ropes · Medium
     Task. Joining two ropes costs the sum of their lengths. Return the smallest total cost to make
         one rope.
+    Input. `ropes`, a list of rope lengths.
+    Output. An integer: the total cost (0 for a single rope).
     Example. [4,3,2,6] → 29
     """
     raise NotImplementedError
@@ -62,6 +76,8 @@ def candy(ratings):
     """Candy — LC 135 · Hard
     Task. Every child gets at least one candy, and a child rated higher than a neighbour gets more
         than that neighbour. Return the fewest candies.
+    Input. `ratings`, a list with one rating per child, in line order.
+    Output. An integer: the number of candies.
     Example. [1,0,2] → 5
     """
     raise NotImplementedError
@@ -72,6 +88,8 @@ def can_complete_circuit(gas, cost):
     Task. Stations sit on a circle. Station i gives gas[i]; driving to the next costs cost[i].
         Return the start index that completes the loop with an empty tank, or -1. If it exists it is
         unique.
+    Input. `gas` and `cost`, lists where position i belongs to station i.
+    Output. A station index (counting from 0), or `-1`.
     Example. [1,2,3,4,5], [3,4,5,1,2] → 3
     """
     raise NotImplementedError
@@ -81,6 +99,8 @@ def lemonade_change(bills):
     """Lemonade Change — LC 860 · Easy
     Task. Lemonade costs 5. Customers pay 5, 10 or 20 in order and you start with no money. Can you
         give everyone correct change?
+    Input. `bills`, a list of 5s, 10s and 20s in the order customers pay.
+    Output. `True` or `False`.
     Example. [5,5,5,10,20] → True
     """
     raise NotImplementedError
@@ -90,6 +110,8 @@ def find_content_children(g, s):
     """Assign Cookies — LC 455 · Easy
     Task. Child i is content with a cookie of size >= g[i]. Each child gets at most one cookie.
         Return the most children you can content.
+    Input. `g`, the size each child needs; `s`, the sizes of the cookies.
+    Output. An integer: the number of content children.
     Example. [1,2,3], [1,1] → 1
     """
     raise NotImplementedError
@@ -99,6 +121,9 @@ def maximum_units(box_types, truck_size):
     """Maximum Units on a Truck — LC 1710 · Easy
     Task. box_types[i] = [number of boxes, units per box]. The truck holds truck_size boxes. Return
         the most units.
+    Input. `box_types`, a list of `[number_of_boxes, units_per_box]`; `truck_size`, the most boxes
+        the truck holds.
+    Output. An integer: the total units.
     Example. [[1,3],[2,2],[3,1]], 4 → 8
     """
     raise NotImplementedError
@@ -107,6 +132,8 @@ def maximum_units(box_types, truck_size):
 def min_add_to_make_valid(s):
     """Minimum Add to Make Parentheses Valid — LC 921 · Medium
     Task. Return the fewest brackets you must insert to make s balanced.
+    Input. `s`, a string of `(` and `)`.
+    Output. An integer: how many brackets to add.
     Example. '())' → 1
     """
     raise NotImplementedError
@@ -116,6 +143,8 @@ def partition_labels(s):
     """Partition Labels — LC 763 · Medium
     Task. Cut s into as many pieces as possible so that each letter appears in only one piece.
         Return the piece lengths.
+    Input. `s`, a string of lowercase letters.
+    Output. A list of integers: the length of each piece, in order.
     Example. 'ababcbacadefegdehijhklij' → [9,7,8]
     """
     raise NotImplementedError

@@ -8,6 +8,9 @@ def flood_fill(image, sr, sc, color):
     """Flood Fill — LC 733 · Easy
     Task. Repaint the cell (sr, sc) and every cell connected to it up/down/left/right with the same
         starting color. Return the image.
+    Input. `image`, a list of rows of color numbers; `sr`, `sc`, the starting row and column;
+        `color`, the new color.
+    Output. The repainted grid.
     Example. [[1,1,1],[1,1,0],[1,0,1]], 1, 1, 2 → [[2,2,2],[2,2,0],[2,0,1]]
     """
     raise NotImplementedError
@@ -16,6 +19,8 @@ def flood_fill(image, sr, sc, color):
 def matrix_block_sum(mat, k):
     """Matrix Block Sum — LC 1314 · Medium
     Task. answer[i][j] = sum of all cells within k rows and k columns of (i, j). Use prefix sums.
+    Input. `mat`, a list of rows of numbers. `k`, how far the block reaches.
+    Output. A grid the same size as `mat`, holding the sums.
     Example. [[1,2,3],[4,5,6],[7,8,9]], 1 → [[12,21,16],[27,45,33],[24,39,28]]
     """
     raise NotImplementedError
@@ -25,6 +30,8 @@ def boolean_matrix(mat):
     """Boolean Matrix · Medium
     Task. For every cell that holds 1, turn its whole row and whole column into 1s (based on the
         original matrix). Return the matrix.
+    Input. `mat`, a list of rows of 0s and 1s.
+    Output. The updated grid.
     Example. [[1,0],[0,0]] → [[1,1],[1,0]]
     """
     raise NotImplementedError
@@ -34,6 +41,8 @@ def row_with_max_ones(mat):
     """Row With Most 1s · Medium
     Task. Every row is sorted (0s then 1s). Return the index of the first row with the most 1s, or
         -1 if there are none. Target O(rows + cols).
+    Input. `mat`, a list of rows of 0s and 1s, each row sorted.
+    Output. A row index (counting from 0), or `-1`.
     Example. [[0,1,1,1],[0,0,1,1],[1,1,1,1]] → 2
     """
     raise NotImplementedError
@@ -43,6 +52,8 @@ def count_set_bits(n):
     """Count Set Bits From 1 to N · Medium
     Task. Return the total number of 1 bits in the binary forms of all numbers from 1 to n. Aim for
         O(log n).
+    Input. `n`, a positive integer.
+    Output. An integer: the total count of 1 bits.
     Example. n=4 → 5
     """
     raise NotImplementedError
@@ -52,6 +63,8 @@ def matrix_median(mat):
     """Median in a Row-Wise Sorted Matrix · Hard
     Task. Each row is sorted and rows x cols is odd. Return the median of all values without sorting
         everything.
+    Input. `mat`, a list of rows, each sorted from small to large.
+    Output. One number: the median.
     Example. [[1,3,5],[2,6,9],[3,6,9]] → 5
     """
     raise NotImplementedError
@@ -60,6 +73,8 @@ def matrix_median(mat):
 def count_squares(matrix):
     """Count Square Submatrices With All Ones — LC 1277 · Medium
     Task. Count every square block, of any size, that contains only 1s.
+    Input. `matrix`, a list of rows of 0s and 1s.
+    Output. An integer: how many all-1 squares there are.
     Example. [[0,1,1,1],[1,1,1,1],[0,1,1,1]] → 15
     """
     raise NotImplementedError

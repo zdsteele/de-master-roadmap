@@ -8,6 +8,10 @@ def serialize_round_trip(root):
     """Serialize and Deserialize Binary Tree — LC 297 · Hard
     Task. Write serialize(root) -> str and deserialize(text) -> root inside this function (any
         format you like), and return deserialize(serialize(root)). The result must be the same tree.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. The root of an identical tree rebuilt from your text.
     Example. [1,2,3,None,None,4,5] → the same tree
     """
     raise NotImplementedError
@@ -17,6 +21,10 @@ def build_tree_from_orders(preorder, inorder):
     """Construct Binary Tree from Preorder and Inorder Traversal — LC 105 · Medium
     Task. Rebuild the binary tree (all values distinct) from its preorder and inorder lists. Return
         the root (TreeNode).
+    Input. `preorder` and `inorder`, the same tree's values listed in those two orders. Use the
+        `TreeNode` class to build nodes. Examples write the resulting tree level by level, with
+        `None` for a missing child.
+    Output. The root `TreeNode`.
     Example. [3,9,20,15,7], [9,3,15,20,7] → [3,9,20,None,None,15,7]
     """
     raise NotImplementedError
@@ -26,6 +34,10 @@ def boundary(root):
     """Boundary of a Binary Tree · Medium
     Task. Return the values round the outside, anticlockwise: the root, the left edge (no leaves),
         all leaves left to right, then the right edge bottom-up (no leaves).
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of values.
     Example. [1,2,3,4,5,6,7] → [1,2,4,5,6,7,3]
     """
     raise NotImplementedError
@@ -35,6 +47,10 @@ def right_side_view(root):
     """Binary Tree Right Side View — LC 199 · Medium
     Task. Return the values you would see looking from the right: the last node of each level, top
         down.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of values, one per level.
     Example. [1,2,3,None,5,None,4] → [1,3,4]
     """
     raise NotImplementedError
@@ -43,6 +59,10 @@ def right_side_view(root):
 def left_side_view(root):
     """Left View of a Binary Tree · Easy
     Task. Return the first node of each level, top down.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of values, one per level.
     Example. [1,2,3,None,5,None,4] → [1,2,5]
     """
     raise NotImplementedError
@@ -52,6 +72,10 @@ def tree_to_dll(root):
     """Binary Tree to Doubly Linked List · Medium
     Task. Relink the nodes into a doubly linked list in inorder, using .left as previous and .right
         as next. Return the head node.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. The first node of the linked list.
     Example. [10,12,15,25,30,36] → list 25,12,30,10,36,15
     """
     raise NotImplementedError
@@ -60,6 +84,10 @@ def tree_to_dll(root):
 def nodes_at_distance_k(root, k):
     """Nodes at Distance K from the Root · Easy
     Task. Return the values of all nodes exactly k edges below the root, left to right.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child. `k`, how far down (the root is 0).
+    Output. A list of values (empty if the tree is not that deep).
     Example. [1,2,3,4,5,None,8], k=2 → [4,5,8]
     """
     raise NotImplementedError
@@ -69,6 +97,10 @@ def zigzag_level_order(root):
     """Binary Tree Zigzag Level Order Traversal — LC 103 · Medium
     Task. Return the values level by level, alternating direction: left-to-right, then
         right-to-left, and so on.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of lists, one per level.
     Example. [3,9,20,None,None,15,7] → [[3],[20,9],[15,7]]
     """
     raise NotImplementedError
@@ -77,6 +109,10 @@ def zigzag_level_order(root):
 def binary_tree_paths(root):
     """Binary Tree Paths — LC 257 · Easy
     Task. Return every root-to-leaf path as a string like '1->2->5', leftmost leaf first.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of strings.
     Example. [1,2,3,None,5] → ['1->2->5','1->3']
     """
     raise NotImplementedError
@@ -86,6 +122,10 @@ def flatten(root):
     """Flatten Binary Tree to Linked List — LC 114 · Medium
     Task. Rearrange the tree in place into a chain along .right, in preorder, with every .left set
         to None. Return nothing; the root is checked.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. Nothing. Change the tree itself.
     Example. [1,2,5,3,4,None,6] → 1,2,3,4,5,6 down the right side
     """
     raise NotImplementedError
@@ -95,6 +135,10 @@ def diagonal_order_tree(root):
     """Diagonal Traversal of a Binary Tree · Medium
     Task. Nodes reached by going right stay on the same diagonal; going left starts the next one.
         Return diagonal by diagonal, each in preorder.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. One flat list of values.
     Example. [8,3,10,1,6,None,14,None,None,4,7,13] → [8,10,14,3,6,7,13,1,4]
     """
     raise NotImplementedError
@@ -104,6 +148,10 @@ def bottom_view(root):
     """Bottom View of a Binary Tree · Medium
     Task. For each vertical column (left child is -1, right is +1), give the lowest node; when two
         share the lowest spot, the one later in level order. Left to right.
+    Input. `root` is the top `TreeNode` of a binary tree (each node has `.val`, `.left`, `.right`),
+        or `None`. Examples write a tree as a list read level by level, with `None` for a missing
+        child.
+    Output. A list of values, one per column.
     Example. [20,8,22,5,3,None,25,None,None,10,14] → [5,10,3,14,25]
     """
     raise NotImplementedError

@@ -8,6 +8,8 @@ def longest_palindrome(s):
     """Longest Palindromic Substring — LC 5 · Medium
     Task. Return the longest substring that reads the same both ways. If several have that length,
         return the one that starts first.
+    Input. `s`, a string.
+    Output. A string: a piece of `s`.
     Example. 'babad' → 'bab'
     """
     raise NotImplementedError
@@ -17,6 +19,8 @@ def min_window(s, t):
     """Minimum Window Substring — LC 76 · Hard
     Task. Return the shortest substring of s containing every character of t, counting repeats. If
         several tie, the leftmost. '' if none.
+    Input. `s`, the string to search; `t`, the characters needed.
+    Output. A string: a piece of `s`, or `''`.
     Example. s='ADOBECODEBANC', t='ABC' → 'BANC'
     """
     raise NotImplementedError
@@ -26,6 +30,8 @@ def my_atoi(s):
     """String to Integer (atoi) — LC 8 · Medium
     Task. Skip leading spaces, read an optional + or -, then digits until the first non-digit. No
         digits means 0. Clamp to the 32-bit signed range.
+    Input. `s`, any string.
+    Output. An integer.
     Example. '   -42abc' → -42
     """
     raise NotImplementedError
@@ -34,6 +40,8 @@ def my_atoi(s):
 def str_str(haystack, needle):
     """Find the Index of the First Occurrence in a String — LC 28 · Easy
     Task. Return the first index where needle appears in haystack, or -1.
+    Input. `haystack`, the string to search; `needle`, the string to find.
+    Output. An index (counting from 0), or `-1`.
     Example. 'sadbutsad', 'sad' → 0
     """
     raise NotImplementedError
@@ -43,6 +51,8 @@ def multiply(num1, num2):
     """Multiply Strings — LC 43 · Medium
     Task. Two non-negative integers are given as strings. Return their product as a string, without
         converting the whole string to int.
+    Input. `num1` and `num2`, strings of digits.
+    Output. The product, as a string.
     Example. '123', '456' → '56088'
     """
     raise NotImplementedError
@@ -52,6 +62,8 @@ def remove_duplicate_letters(s):
     """Remove Duplicate Letters — LC 316 · Medium
     Task. Delete characters so every letter appears exactly once. Among all possible results, return
         the alphabetically smallest.
+    Input. `s`, a string of lowercase letters.
+    Output. The shortened string.
     Example. 'cbacdcbc' → 'acdb'
     """
     raise NotImplementedError
@@ -61,6 +73,8 @@ def reverse_words(s):
     """Reverse Words in a String — LC 151 · Medium
     Task. Return the words in reverse order, separated by single spaces, with no leading or trailing
         spaces.
+    Input. `s`, words separated by one or more spaces.
+    Output. A string.
     Example. '  hello world  ' → 'world hello'
     """
     raise NotImplementedError
@@ -70,6 +84,8 @@ def count_and_say(n):
     """Count and Say — LC 38 · Medium
     Task. Term 1 is '1'. Each next term describes the previous one as count+digit for every run.
         Return term n.
+    Input. `n`, which term you want (1 or more).
+    Output. That term, as a string of digits.
     Example. n=4 → '1211'
     """
     raise NotImplementedError
@@ -79,6 +95,8 @@ def compare_version(version1, version2):
     """Compare Version Numbers — LC 165 · Medium
     Task. Compare dot-separated versions piece by piece as integers (missing pieces are 0). Return
         -1, 0 or 1.
+    Input. `version1` and `version2`, strings such as `'1.0.2'`.
+    Output. `-1` if version1 is smaller, `1` if it is larger, `0` if equal.
     Example. '1.2', '1.10' → -1
     """
     raise NotImplementedError
@@ -88,6 +106,8 @@ def longest_happy_prefix(s):
     """Longest Happy Prefix (KMP) — LC 1392 · Hard
     Task. Return the longest string that is both a prefix and a suffix of s, other than s itself (''
         if none). Aim for O(n).
+    Input. `s`, a string.
+    Output. A string, possibly `''`.
     Example. 'ababab' → 'abab'
     """
     raise NotImplementedError
@@ -97,6 +117,8 @@ def compress(chars):
     """String Compression (Run-Length Encoding) — LC 443 · Medium
     Task. Replace each run of a repeated character with the character followed by the run length
         (nothing for a run of 1). Return the compressed list of characters. Target O(1) extra space.
+    Input. `chars`, a list of single-character strings.
+    Output. A list of single-character strings (a count such as 12 becomes `'1','2'`).
     Example. ['a','a','b','b','c','c','c'] → ['a','2','b','2','c','3']
     """
     raise NotImplementedError
@@ -105,6 +127,8 @@ def compress(chars):
 def rotate_string(s, goal):
     """Rotate String — LC 796 · Easy
     Task. Can s become goal by repeatedly moving its first character to the end?
+    Input. `s` and `goal`, strings.
+    Output. `True` or `False`.
     Example. 'abcde', 'cdeab' → True
     """
     raise NotImplementedError
@@ -114,6 +138,8 @@ def is_isomorphic(s, t):
     """Isomorphic Strings — LC 205 · Easy
     Task. Can the letters of s be renamed one-to-one to get t? Two different letters may not map to
         the same letter.
+    Input. `s` and `t`, strings of the same length.
+    Output. `True` or `False`.
     Example. 'egg', 'add' → True
     """
     raise NotImplementedError

@@ -8,6 +8,8 @@ def next_greater_element(nums1, nums2):
     """Next Greater Element I — LC 496 · Easy
     Task. nums1 is a subset of nums2 (all values distinct). For each x in nums1, give the first
         larger value to the right of x in nums2, or -1.
+    Input. `nums1` and `nums2`, lists of distinct integers.
+    Output. A list with one answer for each item of `nums1`, in the same order.
     Example. [4,1,2], [1,3,4,2] → [-1,3,-1]
     """
     raise NotImplementedError
@@ -18,6 +20,9 @@ class MyQueue:
     Task. Build a first-in-first-out queue using only stacks (lists with append and pop). Methods:
         push(x), pop() returns the front, peek(), empty(). pop and peek are only called when not
         empty.
+    Input. No setup values. The test calls the methods one after another.
+    Output. `pop` and `peek` return a value, `empty` returns `True` or `False`, `push` returns
+        nothing.
     Example. push(1), push(2), peek() → 1, pop() → 1, empty() → False
     """
 
@@ -41,6 +46,9 @@ class MyStack:
     """Implement Stack using Queues — LC 225 · Easy
     Task. Build a last-in-first-out stack using only queues (deque with append and popleft).
         Methods: push(x), pop() returns the top, top(), empty().
+    Input. No setup values. The test calls the methods one after another.
+    Output. `pop` and `top` return a value, `empty` returns `True` or `False`, `push` returns
+        nothing.
     Example. push(1), push(2), top() → 2, pop() → 2, empty() → False
     """
 
@@ -64,6 +72,8 @@ def find_celebrity(mat):
     """The Celebrity Problem · Medium
     Task. mat[i][j] = 1 means person i knows person j (the diagonal is 0). A celebrity is known by
         everyone else and knows nobody. Return their index or -1. Target O(n).
+    Input. `mat`, a square grid of 0s and 1s, one row and column per person.
+    Output. A person's index (counting from 0), or `-1`.
     Example. [[0,1,0],[0,0,0],[0,1,0]] → 1
     """
     raise NotImplementedError
@@ -73,6 +83,8 @@ def stock_span(prices):
     """Stock Span · Medium
     Task. For each day, count the consecutive days ending today (today included) with a price <=
         today's. Target O(n).
+    Input. `prices`, a list of prices, one per day, oldest first.
+    Output. A list with one count per day.
     Example. [100,80,60,70,60,75,85] → [1,1,1,2,1,4,6]
     """
     raise NotImplementedError
@@ -82,6 +94,8 @@ def max_sliding_window(nums, k):
     """Sliding Window Maximum — LC 239 · Hard
     Task. Return the largest value in every window of k neighbouring numbers, left to right. Target
         O(n).
+    Input. `nums`, a list of integers; `k`, the window size.
+    Output. A list with one maximum per window.
     Example. [1,3,-1,-3,5,3,6,7], 3 → [3,3,5,5,6,7]
     """
     raise NotImplementedError
@@ -91,6 +105,8 @@ def first_non_repeating(s):
     """First Non-Repeating Character in a Stream · Medium
     Task. After each new character, record the first character so far that has appeared exactly
         once, or '#'. Return them joined as a string.
+    Input. `s`, characters in the order they arrive.
+    Output. A string with one character (or `#`) for each character of `s`.
     Example. 'aabc' → 'a#bb'
     """
     raise NotImplementedError
@@ -101,6 +117,9 @@ class LRUCache:
     Task. A cache with a fixed capacity. get(key) returns the value or -1. put(key, value) adds or
         updates; when over capacity, drop the least recently used key (get and put both count as
         use). Both must be O(1).
+    Input. `capacity`, the most keys the cache may hold. The test then calls `get` and `put` with
+        integers.
+    Output. `get` returns the value or `-1`; `put` returns nothing.
     Example. capacity 2: put(1,1), put(2,2), get(1) → 1, put(3,3), get(2) → -1
     """
 

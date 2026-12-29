@@ -8,6 +8,9 @@ def knapsack(weights, values, capacity):
     """0/1 Knapsack · Medium
     Task. Choose items (each at most once) with total weight <= capacity and the largest total
         value. Return that value.
+    Input. `weights` and `values`, lists where position i describes item i; `capacity`, the most
+        weight you can carry.
+    Output. An integer: the best total value.
     Example. weights [1,3,4,5], values [1,4,5,7], capacity 7 → 9
     """
     raise NotImplementedError
@@ -16,6 +19,8 @@ def knapsack(weights, values, capacity):
 def word_break(s, word_dict):
     """Word Break — LC 139 · Medium
     Task. Can s be split into a sequence of words from word_dict? Words may be reused.
+    Input. `s`, a string; `word_dict`, a list of allowed words.
+    Output. `True` or `False`.
     Example. 'applepenapple', ['apple','pen'] → True
     """
     raise NotImplementedError
@@ -24,6 +29,8 @@ def word_break(s, word_dict):
 def num_decodings(s):
     """Decode Ways — LC 91 · Medium
     Task. '1'..'26' stand for A..Z. In how many ways can the digit string s be decoded?
+    Input. `s`, a string of digits.
+    Output. An integer: the number of ways (0 if it cannot be decoded).
     Example. '226' → 3
     """
     raise NotImplementedError
@@ -33,6 +40,8 @@ def unique_paths_with_obstacles(obstacle_grid):
     """Unique Paths II — LC 63 · Medium
     Task. Moving only right or down from top-left to bottom-right, count the paths that avoid cells
         holding 1.
+    Input. `obstacle_grid`, a list of rows where 1 is blocked and 0 is open.
+    Output. An integer: the number of paths.
     Example. [[0,0,0],[0,1,0],[0,0,0]] → 2
     """
     raise NotImplementedError
@@ -42,6 +51,8 @@ def min_cost_to_cut(n, cuts):
     """Minimum Cost to Cut a Stick (Rod Cutting) — LC 1547 · Hard
     Task. A stick of length n must be cut at every position in cuts, in any order. Each cut costs
         the length of the piece being cut. Return the smallest total cost.
+    Input. `n`, the stick's length; `cuts`, a list of positions to cut at.
+    Output. An integer: the smallest total cost.
     Example. 7, [1,3,4,5] → 16
     """
     raise NotImplementedError
@@ -50,6 +61,8 @@ def min_cost_to_cut(n, cuts):
 def subset_sum(nums, target):
     """Subset Sum · Medium
     Task. Can some of the non-negative numbers (each used at most once) add up to exactly target?
+    Input. `nums`, a list of non-negative integers; `target`, the sum to reach.
+    Output. `True` or `False`.
     Example. [3,34,4,12,5,2], 9 → True
     """
     raise NotImplementedError
@@ -58,6 +71,8 @@ def subset_sum(nums, target):
 def count_ways(n):
     """Count Ways to Cover a Distance · Easy
     Task. Using steps of length 1, 2 or 3, in how many ordered ways can you cover distance n?
+    Input. `n`, the distance (0 or more).
+    Output. An integer: the number of ways.
     Example. 3 → 4
     """
     raise NotImplementedError
@@ -67,6 +82,8 @@ def min_path_sum(grid):
     """Minimum Path Sum — LC 64 · Medium
     Task. Moving only right or down from top-left to bottom-right, return the smallest sum of the
         cells on the path.
+    Input. `grid`, a list of rows of non-negative numbers.
+    Output. An integer: the smallest path sum.
     Example. [[1,3,1],[1,5,1],[4,2,1]] → 7
     """
     raise NotImplementedError
@@ -76,6 +93,8 @@ def change(amount, coins):
     """Coin Change II — LC 518 · Medium
     Task. Count the combinations of coins (unlimited of each, order does not matter) that add up to
         amount.
+    Input. `amount`, the total to make; `coins`, a list of coin values.
+    Output. An integer: the number of combinations.
     Example. 5, [1,2,5] → 4
     """
     raise NotImplementedError
