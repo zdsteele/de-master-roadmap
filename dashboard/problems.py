@@ -4,6 +4,7 @@ The catalog is built from the real code: each T("name", ...) / P("name", ...) en
 with the problem function whose docstring starts "Title — LC 88 · Easy" (PySpark: "Title · Easy"). SQL questions come from sql_problems.sql.
 """
 import ast
+import json
 import re
 from functools import lru_cache
 
@@ -213,6 +214,16 @@ def sql_tables():
     return out
 
 
+def _tables_for(it, statement):
+    """The tables a question names on its 'Tables:' line, or in guide.json. All of them when neither says."""
+    wanted = [n.strip() for line in statement if line.startswith("Tables:") for n in line[7:].rstrip(".").split(",")]
+    if not wanted:
+        guide = C.SQL / "guide.json"
+        wanted = next((q["tables"] for q in json.loads(guide.read_text(encoding="utf-8")) if f"Q{q['n']}" == it["name"]), []) if guide.exists() else []
+    every = sql_tables()
+    return [t for t in every if t["name"] in wanted] or every
+
+
 def detail(it):
     """What the practice page needs besides live stats: statement sections, the code currently in your file, the blank starting text,
     the imports already in the file, and (SQL) the table definitions. None if the problem can't be found in its file."""
@@ -221,7 +232,7 @@ def detail(it):
         texts = [re.sub(r"^--\s?", "", l).strip() for l in lines[start + 1:lead]]
         first = re.sub(r"^\[[^\]]+\]\s*", "", texts[0]) if texts else ""
         return {"sections": [{"label": "Task", "text": first}] + [{"label": "", "text": t} for t in texts[1:] if t],
-                "source": sql_answer(it), "stub": "", "imports": [], "tables": sql_tables(), "reference": [], "docs": None}
+                "source": sql_answer(it), "stub": "", "imports": [], "tables": _tables_for(it, texts), "reference": [], "docs": None}
     text, lines, tree, node = read_source(it)
     if node is None:
         return None
