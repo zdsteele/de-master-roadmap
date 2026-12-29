@@ -49,8 +49,9 @@
       <select id="fDiff"><option value="">Any difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
       <select id="fDue"><option value="">Any review state</option><option value="due">Due for review</option><option value="hard">Struggled with</option></select>
       <input id="fText" placeholder="search title…">
+      <label class="sub"><input type="checkbox" id="fSort"> sort by data engineering relevance</label>
     </div>
-    <div class="scroll"><table><thead><tr><th>Problem</th><th>Set</th><th>Diff</th><th>Status</th><th>First solved</th><th>Fails first</th><th>How it went</th><th>Review</th><th title="Flagged by you, rated hint or peeked, or a failed review. These come back after 1, 3, 7, 14 and 30 days.">Struggled</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Problem</th><th title="1 = most useful for a data engineer. DSA problems only.">DE rank</th><th>Set</th><th>Diff</th><th>Status</th><th>First solved</th><th>Fails first</th><th>How it went</th><th>Review</th><th title="Flagged by you, rated hint or peeked, or a failed review. These come back after 1, 3, 7, 14 and 30 days.">Struggled</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 
   <div class="cols even">
@@ -135,6 +136,8 @@ const post = async (url, body) => {
   return send(url, body);
 };
 const link = (p, text) => p.runnable ? `<a href="#/p/${encodeURIComponent(p.key)}">${esc(text)}</a>` : esc(text);
+const siteOf = u => u.includes('leetcode') ? 'LeetCode' : u.includes('hackerrank') ? 'HackerRank' : 'GeeksforGeeks';
+const outLink = p => p.link ? ` <a class="out-link" href="${esc(p.link)}" target="_blank" rel="noopener" title="Open on ${siteOf(p.link)}">${siteOf(p.link)} ↗</a>` : '';
 const inlineCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 function bars(el, rows, colorFn) {
@@ -247,8 +250,9 @@ function table() {
   const s = $('fSet').value, st = $('fStatus').value, df = $('fDiff').value, du = $('fDue').value, q = $('fText').value.toLowerCase();
   const rows = DATA.problems.filter(p => (!s || p.set === s) && (!st || p.status === st) && (!df || p.diff === df) && (!q || p.title.toLowerCase().includes(q))
     && (!du || (du === 'due' ? (p.review_due && p.review_due <= today()) : p.struggle.length > 0)));
+  if ($('fSort').checked) rows.sort((a, b) => (a.de_rank || 1e9) - (b.de_rank || 1e9));
   const opt = (p, v, t) => `<option value="${v}" ${p.rating === v || (!p.rating && v === 0) ? 'selected' : ''}>${t}</option>`;
-  $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
+  $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${outLink(p)}</td><td class="sub">${p.de_rank ? `${p.de_rank} <br>${p.de_tier}` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
     <td class="s-${p.status}">${p.status}</td><td class="sub">${p.before_tracking ? 'before tracking' : fmt(p.first_pass)}</td><td class="num">${p.failed_attempts == null ? '' : p.failed_attempts}</td>
     <td>${p.solved ? `<select data-key="${esc(p.key)}">${opt(p, 0, '—')}${opt(p, 4, 'easy for me')}${opt(p, 3, 'alone')}${opt(p, 2, 'hint')}${opt(p, 1, 'peeked')}</select>` : ''}</td>
     <td class="sub ${p.review_due && p.review_due <= today() ? 'overdue' : ''}">${p.review_due ? p.review_due : (p.solved && p.review_done ? 'done' : '')}</td>
@@ -295,7 +299,7 @@ Your "# @review" comment stays in the .py file (delete it whenever you like); th
   DATA = await (await post('/api/mark', {key: a.dataset.unpin, dismiss_pin: true})).json();
   if (P) refreshMeta(); else render();
 });
-['fSet', 'fStatus', 'fDiff', 'fDue', 'fText'].forEach(i => $(i).addEventListener('input', () => DATA && table()));
+['fSet', 'fStatus', 'fDiff', 'fDue', 'fText', 'fSort'].forEach(i => $(i).addEventListener('input', () => DATA && table()));
 
 /* ------------------------------------------------------------ practice page */
 let CM = null, P = null, CX = null, loading = false, running = false, lastPass = null;      // lastPass = the editor text of the latest PASS (Save warns if you changed it since)
@@ -373,7 +377,7 @@ async function openProblem(key) {
   if (!res.ok) { $('pTitle').textContent = 'This problem can\'t be run here'; $('pSub').textContent = 'It has no in-app editor.'; return; }
   lastPass = null;
   P = await res.json();                                       // P.source = the solution in your file (only shown on request); the editor starts from the blank stub
-  $('pTitle').textContent = P.title; $('pSub').innerHTML = `<span class="pill ${P.diff}">${P.diff}</span> ${P.lc ? `LC ${P.lc} · ` : ''}${esc(P.set)} · <code>${esc(whereOf(P))}</code>`;
+  $('pTitle').textContent = P.title; $('pSub').innerHTML = `<span class="pill ${P.diff}">${P.diff}</span> ${P.lc ? `LC ${P.lc} · ` : ''}${esc(P.set)} · <code>${esc(whereOf(P))}</code>${outLink(P)}${P.de_rank ? ` · DE rank ${P.de_rank} (${esc(P.de_tier)})` : ''}`;
   $('pStatement').innerHTML = P.sections.map(s => `<div class="sec">${s.label ? `<div class="lab">${esc(s.label)}</div>` : ''}<div>${inlineCode(s.text)}</div></div>`).join('');
   $('pImports').textContent = P.kind === 'SQL' ? '' : 'Already imported in this file: ' + P.imports.join(' · ') + '. Need another import? Type it above the function.';
   renderReference(P.reference);

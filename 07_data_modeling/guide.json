@@ -235,5 +235,55 @@
     "plain": "One table records every subscription change. A second has **one row per account per month** with this month's and last month's amount, so each movement is just a comparison. Cancelled accounts still get a row in the month they leave."
    }
   ]
+ },
+ {
+  "id": "model-05",
+  "title": "Database basics interviewers ask",
+  "why": "The vocabulary underneath modeling, in plain words.",
+  "tasks": [
+   {
+    "type": "lesson",
+    "text": "Read this once.",
+    "body": "**Normalization** means storing each fact in one place.\n\n| Form | Plain rule | Broken example |\n|---|---|---|\n| 1NF | one value per cell | `phones = '111, 222'` |\n| 2NF | every column depends on the *whole* key | order line table (order, product) that also stores the product name |\n| 3NF | columns depend on the key, not on each other | customer table with `zip` and `city` |\n\nWarehouses often **denormalize** on purpose: fewer joins, faster reads.\n\n**ACID**: all of a transaction happens or none (atomic), rules still hold (consistent), transactions do not trip over each other (isolated), saved means saved (durable).\n\n**Index**: a lookup structure that finds rows without reading the whole table. Faster reads, slower writes.\n\n| Word | Plain meaning |\n|---|---|\n| **Partitioning** | split one table into pieces inside one system, often by date |\n| **Sharding** | split the data across several separate servers |\n| **Replication** | keep copies of the same data on several servers |"
+   },
+   {
+    "type": "quiz",
+    "text": "An orders table stores customer_id and also the customer's city. What happens when the customer moves?",
+    "choices": [
+     "Nothing, both stay correct",
+     "The city is stored in many rows that can disagree",
+     "The key breaks"
+    ],
+    "right": 1,
+    "why": "That is what normalization prevents. (A warehouse may keep the city on purpose, to record where they were at the time.)"
+   },
+   {
+    "type": "quiz",
+    "text": "A payment takes money from one account but fails before adding it to the other. Which property should undo the first step?",
+    "choices": [
+     "Atomicity",
+     "Durability",
+     "Isolation"
+    ],
+    "right": 0,
+    "why": "Atomic: all of it or none of it."
+   },
+   {
+    "type": "quiz",
+    "text": "Each region's customers live on a different database server. What is that called?",
+    "choices": [
+     "Replication",
+     "Indexing",
+     "Sharding"
+    ],
+    "right": 2,
+    "why": "Sharding splits the data across servers. Replication copies the same data."
+   },
+   {
+    "type": "answer",
+    "text": "Why would a warehouse break normal form on purpose?",
+    "answer": "Analytics reads far more than it writes. Copying a few descriptive columns into wider tables means fewer joins and simpler, faster queries. The load process keeps the copies right."
+   }
+  ]
  }
 ]

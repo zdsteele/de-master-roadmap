@@ -87,9 +87,25 @@ def _sql_items():
     for m in _SQL_Q.finditer(text):
         tag = m.group(2).lower()
         diff = "Easy" if tag.startswith("easy") else "Medium" if tag.startswith("med") else "Hard"
-        items.append({"kind": "SQL", "file": "02_sql", "set": "SQL", "name": f"Q{m.group(1)}", "key": f"02_sql::Q{m.group(1)}", "func": None, "runnable": True,
+        items.append({"kind": "SQL", "file": "02_sql", "set": "SQL" if int(m.group(1)) <= 20 else "SQL: interview list", "name": f"Q{m.group(1)}", "key": f"02_sql::Q{m.group(1)}", "func": None, "runnable": True,
                       "title": m.group(3).strip()[:90], "lc": "", "diff": diff})
     return items
+
+
+def _json(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def de_relevance():
+    """{DSA test name: (rank, tier)} from 01_dsa/de_relevance.json: 1 = most useful to a data engineer."""
+    out = {}
+    for tier in _json(C.ROOT / "01_dsa" / "de_relevance.json", {"tiers": []})["tiers"]:
+        for name in tier["problems"]:
+            out[name] = (len(out) + 1, tier["name"])
+    return out
 
 
 @lru_cache(maxsize=2)
@@ -99,7 +115,13 @@ def _build(signature):
     for base, kind in ((C.DSA, "DSA"), (C.PYS, "PySpark")):
         for py in sorted(base.glob("[0-9][0-9]_*.py")):
             items += _file_items(py, kind)
-    return items + _sql_items()
+    items += _sql_items()
+    links = {**_json(C.ROOT / "01_dsa" / "links.json", {}), **_json(C.ROOT / "02_sql" / "links.json", {})}
+    ranks = de_relevance()
+    for it in items:
+        it["link"] = links.get(it["key"], "")
+        it["de_rank"], it["de_tier"] = ranks.get(it["name"], (None, "")) if it["kind"] == "DSA" else (None, "")
+    return items
 
 
 def catalog():

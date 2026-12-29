@@ -48,7 +48,7 @@ After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project
 | Folder | Contents |
 |---|---|
 | `00_theory/` | short notes with questions to answer aloud |
-| `01_dsa/` | 128 DSA problems with tests |
+| `01_dsa/` | 212 DSA problems with tests, [ranked for data engineering](01_dsa/DE_RELEVANCE.md) |
 | `02_sql/` | 111 SQL interview problems, seed data and a grader (PostgreSQL 17) |
 | `03_pyspark/` | 34 PySpark problems graded on real Spark |
 | `04_spark_mastery/` | Spark internals: 12 lessons, 10 labs |

@@ -6,7 +6,9 @@ Why this order (edit freely - the queue just takes the first unsolved problem in
   tier 3  worth knowing, rarely asked for DE roles: linked lists, DP, matrix puzzles, backtracking, bit tricks
 Problems not listed here (new ones you add) come after everything, in file order. Hard problems live in the "Feeling like a challenge?" pool, not here.
 SQL keys are 02_sql::Qn, PySpark keys are <file>::<name>, DSA keys are <file>::<function>.
+DSA problems are ordered by 01_dsa/de_relevance.json instead of their place in these lists.
 """
+import problems
 
 TIER_1 = [
     "02_sql::Q3",                                          # duplicate emails: GROUP BY ... HAVING, the first question of half of all DE screens
@@ -84,5 +86,11 @@ ORDER = {key: i for i, key in enumerate(TIER_1 + TIER_2 + TIER_3)}
 
 
 def rank(key):
-    """Position in the list above; problems that are not in it sort after all of them (sorted() is stable, so they keep file order)."""
+    """DSA: its data-engineering rank (01_dsa/de_relevance.json). Everything else: its position in the list above; problems that are not in it
+    sort after all of them (sorted() is stable, so they keep file order)."""
+    file, _, name = key.partition("::")
+    if file[:2].isdigit() and file.endswith(".py"):
+        ranked = problems.de_relevance().get(name)
+        if ranked:
+            return ranked[0] - 1
     return ORDER.get(key, len(ORDER))
