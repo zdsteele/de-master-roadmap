@@ -71,6 +71,11 @@ def fuzz(ref, gen, n=150, seed=0):
 
 
 def run(*problems):
+    try:                                              # many more random cases for the problems with short hand-written lists
+        import more_cases
+        more_cases.extend(problems)
+    except ImportError:
+        pass
     flt = sys.argv[1].lower() if len(sys.argv) > 1 else ""
     fnames = _function_names(len(problems))
     shown = [p.name if not f or f == p.name else f"{p.name} ({f})" for p, f in zip(problems, fnames)]
