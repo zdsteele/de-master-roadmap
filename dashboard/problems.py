@@ -87,7 +87,7 @@ def _sql_items():
     for m in _SQL_Q.finditer(text):
         tag = m.group(2).lower()
         diff = "Easy" if tag.startswith("easy") else "Medium" if tag.startswith("med") else "Hard"
-        items.append({"kind": "SQL", "file": "02_sql", "set": "SQL" if int(m.group(1)) <= 20 else "SQL: interview list", "name": f"Q{m.group(1)}", "key": f"02_sql::Q{m.group(1)}", "func": None, "runnable": True,
+        items.append({"kind": "SQL", "file": "02_sql", "set": "SQL", "name": f"Q{m.group(1)}", "key": f"02_sql::Q{m.group(1)}", "func": None, "runnable": True,
                       "title": m.group(3).strip()[:90], "lc": "", "diff": diff})
     return items
 
