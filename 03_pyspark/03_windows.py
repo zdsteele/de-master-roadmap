@@ -12,6 +12,7 @@ def running_total(df):
     Input. `payments(customer_id string, paid_at string 'yyyy-MM-dd', amount double)`
     Output. `customer_id`, `paid_at`, `amount`, `running_total` (cumulative sum of amount per
         customer ordered by `paid_at`)
+        Payments by one customer on the same date share that date's final total.
     Example. c1 pays 10 (Jan 1), 20 (Jan 2), 5 (Jan 3) → running totals 10, 30, 35.
     """
     raise NotImplementedError

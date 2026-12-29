@@ -114,6 +114,11 @@ def run(problems):
     mode = "refresh" if os.environ.get("DASH_REFRESH") else ("single" if flt else "all")
     # DASH_EXACT=1 (set by the dashboard's Run button): match the whole name, so running `top_n` never also runs `top_n_per_group`
     match = (lambda n: flt == n.lower()) if os.environ.get("DASH_EXACT") else (lambda n: flt in n.lower())
+    try:
+        import more_cases      # extra test cases on top of the ones written next to each problem
+        more_cases.extend(problems)
+    except ImportError:
+        pass
     spark = get_spark()
     spark.sparkContext.setLogLevel("OFF")   # Spark prints huge stack traces for failing queries; the harness reports the useful line itself
     ok = bad = todo = 0
