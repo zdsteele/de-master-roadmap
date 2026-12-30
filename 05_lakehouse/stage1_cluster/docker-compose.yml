@@ -2,6 +2,8 @@
 # Start:   docker compose up -d --build
 # UIs:     master http://localhost:8080   driver (while a job runs) http://localhost:4040
 # Run:     ./submit.ps1 ex01_delta_basics.py        (or ./submit.sh on bash)
+name: de-roadmap-spark          # the group's name in Docker Desktop
+
 x-spark: &spark
   build:
     context: .

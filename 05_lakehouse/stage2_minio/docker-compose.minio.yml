@@ -39,4 +39,4 @@ services:
     command: ["mb", "--ignore-existing", "local/lakehouse"]
 
 volumes:
-  minio-data: {}
+  minio-data: {name: stage1_cluster_minio-data}   # the volume keeps its first name, so saved data stays

@@ -1,9 +1,9 @@
 // The "what is running" box in the bottom-right corner of pages that need Docker.
 (() => {
   const PAGES = {'/': ['spark', 'workers', 'play', 'walk', 'jupyter', 'sql', 'kafka'], '/learn/spark': ['spark'], '/learn/delta': ['spark'], '/learn/tuning': ['spark', 'workers'],
-    '/walk': ['walk'], '/playground': ['play', 'jupyter'], '/code': ['spark', 'sql'], '/learn/sql': ['sql']};
+    '/walk': ['walk'], '/kafka': ['kafka'], '/playground': ['play', 'jupyter'], '/code': ['spark', 'sql'], '/learn/sql': ['sql']};
   const mine = PAGES[location.pathname];
-  if (!mine) return;                                  // the Kafka lab page has its own Start and Stop
+  if (!mine) return;
   const box = document.createElement('details');
   box.className = 'services';
   box.open = localStorage.servicesOpen !== 'no';

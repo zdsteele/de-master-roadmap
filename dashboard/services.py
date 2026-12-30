@@ -48,8 +48,8 @@ def _start_jupyter():
 
 
 def _start_kafka():
-    control = kafka_lab._control()
-    kafka_lab._compose("up", "-d", "--build", "--scale", f"consumer={control['consumers']}", "--scale", f"fraud={int(control['fraud'])}")
+    kafka_lab._save(dict(kafka_lab.DEFAULTS))                          # the same clean start as the Start button on the Kafka page
+    kafka_lab._compose("up", "-d", "--build", "--scale", "consumer=1", "--scale", "fraud=0")
 
 
 WORKERS = ["spark-worker-1", "spark-worker-2", "spark-worker-3"]
@@ -62,7 +62,7 @@ SERVICES = {
     "walk": ("Table walkthrough session", ["spark-walk"], _start_walk, _stop_walk),
     "jupyter": ("Jupyter Lab", ["spark-jupyter"], _start_jupyter, lambda: _cluster("--profile", "jupyter", "stop", "jupyter")),
     "sql": ("Postgres (SQL)", ["sql-practice-pg"], lambda: _run(C.ROOT / "02_sql", "up", "-d", "--wait"), lambda: _run(C.ROOT / "02_sql", "stop")),
-    "kafka": ("Kafka lab", ["kafka-lab-kafka-1", "kafka-lab-generator-1"], _start_kafka, lambda: kafka_lab._compose("down", "--timeout", "5")),
+    "kafka": ("Kafka lab", ["de-roadmap-kafka-kafka-1", "de-roadmap-kafka-generator-1"], _start_kafka, lambda: kafka_lab._compose("down", "--timeout", "5")),
 }
 
 

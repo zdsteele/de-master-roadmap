@@ -1,5 +1,5 @@
 # Kafka lab: one Kafka server, one order generator, and consumers that you scale up and down from the app (or with --scale).
-name: kafka-lab
+name: de-roadmap-kafka
 
 x-python: &python
   build: .

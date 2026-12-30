@@ -14,4 +14,4 @@ services:
       - uc-etc:/home/unitycatalog/etc    # keeps the catalog metadata DB across restarts (see note in README)
     networks: [lake]
 volumes:
-  uc-etc: {}
+  uc-etc: {name: stage1_cluster_uc-etc}           # the volume keeps its first name, so saved data stays
