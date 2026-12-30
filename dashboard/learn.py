@@ -20,6 +20,7 @@ import problems
 bp = Blueprint("learn", __name__)
 log = logging.getLogger("dash.learn")
 
+PICTURES = C.ROOT / "05_lakehouse" / "pictures.json"
 BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
@@ -117,8 +118,10 @@ def steps_of(track):
              "multimodal": lambda: build._read_json(C.ROOT / "09_multimodal_ai" / "plan.json", [])}[track]()
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
     goals = build._read_json(C.ROOT / "05_lakehouse" / "goals.json", {})      # "what this lesson teaches", shown at the top
+    pictures = build._read_json(PICTURES, {})                                 # the animated pictures of each lesson
     for step in steps:
         step["goal"] = goals.get(step["id"])
+        step["pictures"] = pictures.get(step["id"], [])
         for n, task in enumerate(step["tasks"], 1):
             task["id"] = f"{step['id']}:{n}"
             task["done"] = done.get(task["id"], task.get("passed", False))
@@ -155,6 +158,11 @@ def learn(track):
     if track not in TRACKS:
         abort(404, description="Unknown track.")
     return _page("track", track)
+
+
+@bp.get("/api/pictures/<key>")
+def api_pictures(key):
+    return jsonify(build._read_json(PICTURES, {}).get(key, []))
 
 
 @bp.get("/book")

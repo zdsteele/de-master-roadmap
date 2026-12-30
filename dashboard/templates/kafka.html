@@ -59,6 +59,9 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
     <div id="cities"></div>
   </div>
 
+  <h2>Picture it</h2>
+  <div id="pics"></div>
+
   <h2>Experiments</h2>
   <p class="sub">For each one: read it, <b>guess</b> what will happen, press <b>Set it up</b>, watch, then open the answer.</p>
   <div id="tries"></div>
@@ -73,9 +76,12 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
     <tr><td><b>Lag</b></td><td>Newest offset minus the bookmark: how far behind the group is.</td></tr>
   </table>
   <p class="sub">Go deeper in <a href="/books">Kafka: The Definitive Guide</a>: chapter 1 (ideas), 3 (producers), 4 (consumers) and 7 (not losing data).</p>
-  <p class="sub">The code is short and worth reading: <code>10_kafka/app/generator.py</code> and <code>10_kafka/app/consumer.py</code>.</p>
+  <p class="sub">The code is in <code>10_kafka/app/</code> if you are curious. You do not need to read it.</p>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="{{ url_for('static', filename='pictures.js') }}"></script>
 <script>
+fetch('/api/pictures/kafka').then(r => r.json()).then(p => Pictures.mount(document.getElementById('pics'), 'kafka', p));
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 let TOKEN = document.querySelector('meta[name=dash-token]').content, working = false, mine = '';

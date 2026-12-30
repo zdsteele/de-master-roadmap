@@ -116,6 +116,7 @@ function draw() {
       <button class="ghost" data-go="${at + 1}" ${at < steps.length - 1 ? '' : 'disabled'}>Next →</button></div>
     <h1>Lesson ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
     ${step.goal ? `<div class="goal"><b>🎯 What this lesson teaches</b><p>${esc(step.goal.teaches)}</p><b>You are done when you can:</b><ul>${step.goal.can.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
+    ${step.pictures?.length ? '<p class="sub">The pictures show what happens. You do not need to open any Python file to follow this lesson.</p><div id="pics"></div>' : ''}
     <div class="track big"><div class="fill" style="width:${100 * count / step.tasks.length}%"></div></div>
     <p class="sub">This lesson has ${step.tasks.length} tasks, numbered below. ${count} done. Do them top to bottom.</p>`
     + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
@@ -125,6 +126,7 @@ function draw() {
       </section>`).join('')
     + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this lesson over</button></p>` : '')
     + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Lesson ${at + 1} finished. Go to lesson ${at + 2} →</button>` : '');
+  if (step.pictures?.length) Pictures.mount(document.getElementById('pics'), step.id, step.pictures);
 }
 
 const find = id => steps.flatMap(s => s.tasks).find(t => t.id === id);

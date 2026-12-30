@@ -1,0 +1,308 @@
+{
+"lake-01": [{"title": "What a Delta table is made of", "cols": ["Data files (parquet)", "_delta_log/", "What a reader sees"],
+ "remember": "A Delta table is a folder of parquet files **plus a log**. The log, not the folder, says which files count.",
+ "f": [
+ ["You write a new table. Spark writes **data files**.", "df.write.format(\"delta\").save(path)", ["+0 a file part-A.parquet", "+0 b file part-B.parquet"]],
+ ["Then it writes **one JSON file** in the log that says: add A and B. Only now does the table exist.", "_delta_log/00000000000000000000.json", ["+1 v0 ok version 0: add A, add B", ">v0 a", ">v0 b"]],
+ ["A reader reads the log first and builds the list of files.", "spark.read.format(\"delta\").load(path)", ["+2 ra file A", "+2 rb file B", ">v0 ra", ">v0 rb"]],
+ ["You append. A new data file, and a **new** log file. Old files are never edited.", "df2.write.format(\"delta\").mode(\"append\").save(path)", ["+0 c file part-C.parquet", "+1 v1 ok version 1: add C", "+2 rc file C"]],
+ ["A half-written file that is **not in the log** is invisible. That is why readers never see half a write.", "", ["+0 x bad part-X (job crashed)"]]
+]}],
+"lake-02": [{"title": "UPDATE, DELETE and time travel", "cols": ["Files on disk", "_delta_log/", "Current table"],
+ "remember": "Files are never changed in place. A change writes **new** files and marks old ones **removed** in the log.",
+ "f": [
+ ["The table has two files.", "", ["+0 a file A: ids 0-9", "+0 b file B: ids 10-19", "+1 v0 ok v0: add A, B", "+2 ca file A", "+2 cb file B"]],
+ ["**UPDATE** a row in A. Spark copies all of A into a new file A2, with that row changed.", "UPDATE t SET plan = 'pro' WHERE id < 5", ["+0 a2 file A2: ids 0-9 (changed)", ">a a2"]],
+ ["The log records: **remove A, add A2**. A is still on disk.", "", ["+1 v1 ok v1: remove A, add A2", "~a old file A (removed, on disk)", "-ca", "+2 ca2 file A2"]],
+ ["**DELETE** works the same way: B is rewritten without the deleted rows.", "DELETE FROM t WHERE id >= 18", ["+0 b2 file B2: ids 10-17", "+1 v2 ok v2: remove B, add B2", "~b old file B (removed, on disk)", "-cb", "+2 cb2 file B2"]],
+ ["**Time travel:** reading version 0 replays the log only up to v0, so it uses the old files.", "spark.read.option(\"versionAsOf\", 0)", ["~a hot file A (read by v0)", "~b hot file B (read by v0)", ">v0 a", ">v0 b"]]
+]},
+ {"title": "MERGE: update or insert", "cols": ["New rows (source)", "Table (target)"],
+ "remember": "MERGE fails if **two source rows** match the same target row: Delta cannot know which one wins. Remove duplicates first.",
+ "f": [
+ ["The table has customers 3 and 4.", "", ["+1 t3 file id 3, plan free", "+1 t4 file id 4, plan free"]],
+ ["New data arrives: a change for id 3, and a new id 100.", "", ["+0 s3 hot id 3, plan enterprise", "+0 s100 hot id 100, plan free"]],
+ ["**Matched** (id 3): update it. **Not matched** (id 100): insert it.", "MERGE INTO t USING s ON t.id = s.id\nWHEN MATCHED THEN UPDATE SET *\nWHEN NOT MATCHED THEN INSERT *", [">s3 t3", "~t3 ok id 3, plan enterprise", "+1 t100 ok id 100, plan free", ">s100 t100"]],
+ ["Now suppose the source holds id 4 **twice**. MERGE stops with an error and changes nothing.", "", ["-s3", "-s100", "+0 d1 bad id 4, plan pro", "+0 d2 bad id 4, plan team", "~t4 bad id 4: which one? ERROR"]]
+]}],
+"lake-03": [{"title": "Small files, OPTIMIZE, checkpoint, VACUUM", "cols": ["Files on disk", "_delta_log/"],
+ "remember": "**OPTIMIZE** makes few big files. **VACUUM** really deletes old ones. A **checkpoint** saves readers from replaying every JSON file.",
+ "f": [
+ ["Many tiny appends: each one adds a tiny file and one log file.", "for i in range(30): append 10 rows", ["+0 a file tiny 1", "+0 b file tiny 2", "+0 c file tiny 3", "+0 d file tiny ... 30", "+1 j1 ok 00...01.json", "+1 j2 ok 00...02.json", "+1 j3 ok ... one per write"]],
+ ["Reading now means opening every one of them. Slow.", "", ["~a bad tiny 1", "~b bad tiny 2", "~c bad tiny 3", "~d bad tiny ... 30"]],
+ ["**OPTIMIZE** copies them into one bigger file and logs: remove the tiny ones, add the big one.", "OPTIMIZE t", ["+0 big ok one compacted file", ">a big", ">b big", ">c big", ">d big", "~a old tiny 1 (removed)", "~b old tiny 2 (removed)", "~c old tiny 3 (removed)", "~d old tiny ... (removed)", "+1 opt ok OPTIMIZE commit"]],
+ ["Every 10 commits Delta also writes a **checkpoint**: the whole list of live files in one parquet file.", "", ["+1 cp hot checkpoint.parquet", "+1 last hot _last_checkpoint"]],
+ ["A reader jumps to the newest checkpoint, then reads only the JSON files after it.", "", ["~j1 old 00...01.json (skipped)", "~j2 old 00...02.json (skipped)", ">last cp"]],
+ ["The old files are still on disk for time travel. **VACUUM** deletes the ones older than 7 days. With 0 hours it refuses.", "VACUUM t                 -- keeps 7 days\nVACUUM t RETAIN 0 HOURS  -- refused", ["~a bad tiny 1 (vacuum deletes)", "~b bad tiny 2 (vacuum deletes)", "~c bad tiny 3 (vacuum deletes)", "~d bad tiny ... (vacuum deletes)"]],
+ ["After that, versions that needed those files can no longer be read.", "", ["-a", "-b", "-c", "-d"]]
+]}],
+"lake-04": [{"title": "A stream and its checkpoint folder", "cols": ["Source table", "Checkpoint folder", "Bronze table"],
+ "remember": "The checkpoint is the stream's **bookmark**: `offsets/` = what I plan to read, `commits/` = I finished it. A changed source row stops the stream, and skipping it leaves bronze **out of date**.",
+ "f": [
+ ["Batch A (1,000 rows) lands in the source table as version 0.", "", ["+0 a file v0: batch A, 1000 rows"]],
+ ["The stream starts. **First** it writes down what it is going to read.", ".option(\"checkpointLocation\", CKPT)", ["+1 o0 hot offsets/0: plan v0", ">a o0"]],
+ ["It copies the rows to bronze. **Only then** it writes: done.", ".trigger(availableNow=True).start(BRONZE)", ["+2 ba ok batch A, 1000 rows", ">a ba", "+1 c0 ok commits/0: done"]],
+ ["Batch B (500 rows) arrives. The stream reads its bookmark and takes **only the new rows**.", "", ["+0 b file v1: batch B, 500 rows", "+1 o1 hot offsets/1: plan v1", "+1 c1 ok commits/1: done", "+2 bb ok batch B, 500 rows", ">b bb"]],
+ ["Now someone **UPDATES** a row already in the source. That rewrites a file.", "UPDATE landing SET value = -1.0\nWHERE event_id = 'a0000001'", ["~a old v0: file replaced", "+0 u hot v2: UPDATE (rewrite)", "+0 c file v3: batch C, 300 rows"]],
+ ["The stream **stops with an error**. It cannot tell rewritten rows from new ones. No `commits/2` is written.", "DELTA_SOURCE_TABLE_IGNORE_CHANGES", ["~u bad v2: stream cannot read", "+1 err bad FAILED: data update"]],
+ ["Tell it to skip changes. It ignores the UPDATE and reads batch C. Bronze now has 1,800 rows.", ".option(\"skipChangeCommits\", \"true\")", ["-err", "+1 c2 ok commits/2: done", "+2 bc ok batch C, 300 rows", ">c bc", "~u old v2: skipped"]],
+ ["The catch: the source says `-1.0` but bronze still says `50.74`. **No error tells you.**", "", ["~u bad source now: -1.0", "~ba bad bronze still: 50.74"]]
+]},
+ {"title": "The watermark: late events vanish", "cols": ["Arriving events", "Open windows (state)", "Output table"],
+ "remember": "Watermark = newest event time seen **minus** the allowed lateness. Anything older is dropped **with no error**.",
+ "f": [
+ ["Events at 12:01 and 12:30 arrive. Allowed lateness: 10 minutes.", "s.withWatermark(\"event_time\", \"10 minutes\")\n .groupBy(F.window(\"event_time\", \"5 minutes\")).count()", ["+0 e1 file event 12:01", "+0 e2 file event 12:30"]],
+ ["Each goes into its 5-minute window. Spark keeps these counts in **state**.", "", ["+1 w0 hot window 12:00: count 1", "+1 w30 hot window 12:30: count 1", ">e1 w0", ">e2 w30"]],
+ ["Newest is 12:30, so the watermark is **12:20**. The 12:00 window is older: it is finished, written out and forgotten.", "watermark = 12:30 - 10 min = 12:20", ["=w0 2", "~w0 ok 12:00 window: count 1", "+1 wm note watermark now 12:20"]],
+ ["A **late** event from 12:02 arrives, plus a normal one at 12:31.", "", ["-e1", "-e2", "+0 late bad event 12:02 (late)", "+0 e3 file event 12:31"]],
+ ["12:02 is older than the watermark, so it is **silently dropped**. 12:31 is counted.", "", [">e3 w30", "~w30 hot window 12:30: count 2", "~late old 12:02: dropped"]],
+ ["The stream says the 12:00 window had **1** event. A normal batch count says **2**.", "truth = spark.read... .groupBy(window).count()", ["~w0 bad stream says 1, truth is 2"]]
+]}],
+"lake-05": [{"title": "The dedup bug: one NULL throws away the group", "cols": ["Raw rows", "Buggy rule", "Fixed rule"],
+ "remember": "Drop a duplicate group only when **every** copy is NULL, not when **any** copy is.",
+ "f": [
+ ["The same event often arrives twice, and sometimes one copy has no value.", "", ["+0 a1 file event 1: value 42", "+0 a2 hot event 1: value NULL", "+0 b1 file event 2: value 7", "+0 b2 file event 2: value 7", "+0 c1 hot event 3: value NULL"]],
+ ["The **buggy** rule keeps a group only if all copies have a value.", "g.where(\"n = n_nonnull\")", ["+1 xa bad event 1: DROPPED", "+1 xb ok event 2: kept 7", "+1 xc ok event 3: dropped", ">a1 xa", ">b1 xb", ">c1 xc"]],
+ ["Event 1 had a perfectly good value, 42, and it is **gone**. In the lab 2,456 groups vanish like this.", "", ["~xa bad event 1: LOST (had 42)"]],
+ ["The **fixed** rule keeps a group if at least one copy has a value.", "g.where(\"n_nonnull > 0\")", ["+2 ya ok event 1: kept 42", "+2 yb ok event 2: kept 7", "+2 yc old event 3: all NULL, drop", ">a1 ya", ">b1 yb", ">c1 yc"]]
+]}],
+"lake-06": [{"title": "Full refresh: how rows get doubled", "cols": ["Source table", "Checkpoint", "Target table"],
+ "remember": "A correct full refresh does **two** things: empty the target **and** reset the checkpoint.",
+ "f": [
+ ["The source has 150,000 rows. The stream copies them all.", "", ["+0 s file 30 batches: 150,000 rows", "+1 cp ok bookmark: read all", "+2 t ok 150,000 rows", ">s t"]],
+ ["5,000 new rows arrive. Thanks to the bookmark, only those are read.", "", ["+0 n file new batch: 5,000 rows", "+2 tn ok + 5,000 = 155,000", ">n tn"]],
+ ["**Mistake:** delete the checkpoint but keep the target.", "reset(CKPT)", ["-cp", "+1 gone bad no bookmark"]],
+ ["The stream thinks it has seen nothing, and appends **everything again**.", "", ["+2 dup bad + 155,000 = 310,000", ">s dup", ">n dup"]],
+ ["The right way: empty the target first...", "DELETE FROM target", ["-t", "-tn", "-dup", "+2 empty note (empty)"]],
+ ["...and reset the checkpoint. Now 155,000 rows, once each. It costs a re-read of **all history**.", "reset(CKPT); run_stream()", ["-empty", "-gone", "+1 cp2 ok new bookmark", "+2 good ok 155,000 rows", ">s good", ">n good"]]
+]},
+ {"title": "The boundary bug in a time join", "cols": ["Readings hold until the next", "Stages", "Result"],
+ "remember": "With time ranges, `<` versus `<=` decides what happens on the exact edge. Always test a row that sits on a boundary.",
+ "f": [
+ ["Each sensor reading **holds** until the next one arrives. `lead(ts)` gives the end time.", "F.lead(\"ts\").over(w)", ["+0 r1 file 12:10 to 12:25 = 20", "+0 r2 file 12:25 to 12:40 = 30"]],
+ ["A stage that starts and ends at exactly 12:25.", "", ["+1 st hot stage C: 12:25 to 12:25"]],
+ ["**Strict** comparison: neither reading matches. The stage silently disappears.", "s < end_ts AND e > start_ts", ["+2 none bad strict: no match"]],
+ ["**Inclusive** comparison: the edge counts, so it is found.", "s <= end_ts AND e >= start_ts", ["~none old strict: no match", "+2 yes ok inclusive: 20 and 30", ">st yes"]]
+]}],
+"lake-07": [{"title": "Data skipping: reading fewer files", "cols": ["Random layout", "Sorted by id", "Query"],
+ "remember": "The log stores **min and max** per file. Skipping only works if similar values sit in the same file.",
+ "f": [
+ ["Same rows, two layouts. Each box is a file with its min and max id.", "", ["+0 r1 file min 0, max 2.0M", "+0 r2 file min 0, max 2.0M", "+0 r3 file min 0, max 2.0M", "+0 r4 file ... 16 files", "+1 s1 file min 0, max 125k", "+1 s2 file 125k to 250k", "+1 s3 file 1.125M to 1.25M", "+1 s4 file ... 16 files"]],
+ ["Look for one id.", "WHERE id = 1234567", ["+2 q hot id = 1234567"]],
+ ["Random: the id could be inside **any** file, so all 16 are read.", "", ["~r1 bad read", "~r2 bad read", "~r3 bad read", "~r4 bad all 16 read", ">q r1", ">q r2", ">q r3", ">q r4"]],
+ ["Sorted: only one file's range contains it. **15 files are skipped.**", "", ["~s1 old skipped", "~s2 old skipped", "~s3 ok read this one", "~s4 old skipped", ">q s3"]],
+ ["`OPTIMIZE ... ZORDER BY` rewrites a messy table into the clustered kind.", "OPTIMIZE t ZORDER BY (id)", []]
+]},
+ {"title": "Spill: a piece too big for memory", "cols": ["Shuffle pieces", "Memory (about 280 MB)", "Local disk"],
+ "remember": "Spill is fixed first by making pieces smaller: **more shuffle partitions**.",
+ "f": [
+ ["A join with only **2** shuffle partitions: each piece is huge.", "spark.sql.shuffle.partitions = 2", ["+0 a bad piece 1: about 300 MB", "+0 b bad piece 2: about 300 MB"]],
+ ["It does not fit, so Spark writes parts to disk and reads them back. Slow.", "", ["+1 m hot memory full", "+2 d bad spilled parts", ">a m", ">m d"]],
+ ["With **48** partitions each piece is small and fits. No spill.", "spark.sql.shuffle.partitions = 48", ["-a", "-b", "-d", "+0 s ok 48 pieces, about 25 MB each", "~m ok one piece fits", ">s m"]]
+]}],
+"lake-08": [{"title": "Bronze, silver, gold", "cols": ["Landing", "Bronze (raw)", "Silver (clean)", "Gold (summary)"],
+ "remember": "**Bronze** keeps everything, **silver** is one clean row per event, **gold** is what people query. Each hop has its own checkpoint.",
+ "f": [
+ ["Events arrive, some twice and some with missing values.", "", ["+0 l1 file batch 1: 5000 events", "+0 ld hot + duplicate copies"]],
+ ["**Bronze** copies everything and notes when and from which file. Nothing is fixed here.", "withColumn(\"_source_file\", ...)", ["+1 b1 file all rows + lineage", ">l1 b1", ">ld b1"]],
+ ["**Silver** removes duplicates and merges by key, so reruns do not double anything.", "foreachBatch + MERGE ON device, event_id", ["+2 s1 ok one row per event", ">b1 s1"]],
+ ["**Gold** is a small summary per device per hour.", "groupBy(device, hour).agg(count, avg)", ["+3 g1 hot per device per hour", ">s1 g1"]],
+ ["Batch 2 arrives. **Only the new rows** travel through bronze and silver. Gold is rebuilt.", "", ["+0 l2 file batch 2: 3000 events", "+1 b2 file batch 2 + lineage", ">l2 b2", "~s1 ok batch 1 and 2, no dupes", ">b2 s1", "~g1 hot rebuilt", ">s1 g1"]]
+]}],
+"lake-09": [{"title": "Cloud storage and a catalog", "cols": ["You", "Catalog", "Object storage (like S3)"],
+ "remember": "The files live in **storage**. The **catalog** turns a name into a location and decides who may read it.",
+ "f": [
+ ["On your computer a table is a folder path. In the cloud it is a path in object storage.", "s3a://lakehouse/silver/orders", ["+2 d file parquet files", "+2 l file _delta_log/"]],
+ ["A catalog stores the **name** and where it lives.", "CREATE TABLE main.sales.orders ...", ["+1 n ok main.sales.orders", ">n d"]],
+ ["You ask by name, not by path.", "SELECT * FROM main.sales.orders", ["+0 q hot SELECT by name", ">q n"]],
+ ["The catalog checks permission and answers with the location. Spark then reads the files itself.", "", ["~n ok allowed: here is the path", ">n l", ">d q"]]
+]}],
+"lake-10": [{"title": "A project you can walk someone through", "cols": ["Get data", "Bronze", "Silver", "Gold"],
+ "remember": "For every arrow, be ready to say **why**, what happens if it runs twice, and how you know it is correct.",
+ "f": [
+ ["Start with a source you can explain.", "", ["+0 a file a public dataset or feed"]],
+ ["Land it unchanged.", "", ["+1 b file raw + load time", ">a b"]],
+ ["Clean it: types, duplicates, bad rows.", "", ["+2 c ok deduplicated, typed", ">b c", "+2 q bad rejected rows, counted"]],
+ ["Summarise for one real question.", "", ["+3 d hot answers one question", ">c d"]],
+ ["Add the proof: checks that counts match, and that a rerun changes nothing.", "", ["+3 t ok reconciliation check"]]
+]}],
+
+"spark-01": [{"title": "Lazy, then jobs, stages and tasks", "cols": ["Your code", "Stage 1", "Stage 2"],
+ "remember": "Nothing runs until an **action**. Each **shuffle** (`Exchange` in the plan) starts a new stage.",
+ "f": [
+ ["You filter and group. Spark only **writes down the plan**. Zero jobs so far.", "agg = df.filter(\"id % 2 = 0\").groupBy(\"k\").count()", ["+0 f note filter (waiting)", "+0 g note groupBy count (waiting)"]],
+ ["An **action** asks for a result. Now a job starts.", "agg.collect()", ["+0 a hot collect(): run it!", "~f ok filter", "~g ok groupBy count"]],
+ ["Stage 1: **4 tasks**, one per partition. Each filters and counts its own rows.", "spark.range(..., numPartitions=4)", ["+1 t1 file task 1", "+1 t2 file task 2", "+1 t3 file task 3", "+1 t4 file task 4"]],
+ ["groupBy needs equal keys together, so rows are **shuffled**.", "Exchange hashpartitioning(k)", ["+2 u1 wait task 1", "+2 u2 wait task 2", "+2 u3 wait ... 200 tasks", ">t1 u1", ">t2 u2", ">t3 u3", ">t4 u1"]],
+ ["Stage 2: by default **200 tasks**, even though there are only 5 groups (most are empty, with AQE off).", "spark.sql.shuffle.partitions = 200", ["~u1 ok task 1", "~u2 ok task 2", "~u3 ok ... 200 tasks"]]
+]}],
+"spark-02": [{"title": "Python, the JVM and memory", "cols": ["Python process", "JVM heap", "Disk"],
+ "remember": "Your Python only **gives orders**. The data lives and the work happens in the **JVM** (Java process).",
+ "f": [
+ ["Your script runs in Python. Spark itself runs in a separate Java process.", "", ["+0 py file your script", "+1 sp ok Spark engine"]],
+ ["A command in Python is passed to the JVM. No rows cross over.", "df = spark.range(...)", [">py sp"]],
+ ["`persist` keeps the computed rows in the heap for reuse.", "df.persist(MEMORY_AND_DISK).count()", ["+1 c hot cached rows", ">sp c"]],
+ ["Temporary objects pile up. The **garbage collector** stops work now and then to clear them.", "", ["+1 g bad temporary objects", "~g old garbage collected"]],
+ ["If the cache does not fit, the rest goes to disk.", "", ["+2 d file overflow of cache", ">c d"]],
+ ["`unpersist` frees the space.", "df.unpersist()", ["-c", "-d", "-g"]]
+]}],
+"spark-03": [{"title": "Partitions, and the files they become", "cols": ["Tasks (partitions)", "state=TX/", "state=CA/"],
+ "remember": "Each task writes **its own file** into every folder it has rows for. `repartition` on the folder column first means fewer files.",
+ "f": [
+ ["3 tasks, and each holds rows for **both** states.", "spark.range(0, 60, numPartitions=3)", ["+0 t1 file task 1: TX + CA", "+0 t2 file task 2: TX + CA", "+0 t3 file task 3: TX + CA"]],
+ ["Writing partitioned: every task writes into both folders. **6 files.**", "write.partitionBy(\"state\")", ["+1 a1 ok file from task 1", "+1 a2 ok file from task 2", "+1 a3 ok file from task 3", "+2 b1 ok file from task 1", "+2 b2 ok file from task 2", "+2 b3 ok file from task 3", ">t1 a1", ">t1 b1", ">t2 a2", ">t2 b2", ">t3 a3", ">t3 b3"]],
+ ["Start again, but first **shuffle** so each state is in one task.", "states.repartition(\"state\")", ["-a1", "-a2", "-a3", "-b1", "-b2", "-b3", "-t3", "~t1 hot task 1: all TX", "~t2 hot task 2: all CA"]],
+ ["Now each folder gets **1 file**.", "", ["+1 x ok one file", "+2 y ok one file", ">t1 x", ">t2 y"]],
+ ["**Appending** never rewrites old files; it adds more.", ".mode(\"append\")", ["+1 x2 file new file", "+2 y2 file new file", ">t1 x2", ">t2 y2"]]
+]}],
+"spark-04": [{"title": "What the optimizer does to your query", "cols": ["You wrote", "Optimized", "Read from disk"],
+ "remember": "In `explain()`, look for **PartitionFilters**, **PushedFilters** and **ReadSchema**: they show what is never read.",
+ "f": [
+ ["You select everything, filter twice, then keep two columns.", "read.select(id, region, amount, payload)\n .filter(\"region = 2\").filter(amount > 50)\n .select(\"id\", \"amount\")", ["+0 s note select 4 columns", "+0 f1 note filter region = 2", "+0 f2 note filter amount > 50", "+0 s2 note select id, amount"]],
+ ["The filters are merged and moved **down to the file reading**.", "", ["+1 pf ok PartitionFilters: region=2", "+1 pu ok PushedFilters: amount>50", ">f1 pf", ">f2 pu"]],
+ ["Columns nobody uses, like `payload`, are dropped from the plan.", "", ["+1 rs ok ReadSchema: id, amount", ">s2 rs"]],
+ ["So 4 of the 5 region folders are **never opened**.", "", ["+2 r0 old region=0 (skipped)", "+2 r1 old region=1 (skipped)", "+2 r2 ok region=2 (read)", "+2 r3 old region=3 (skipped)", "+2 r4 old region=4 (skipped)", ">pf r2"]]
+]}],
+"spark-05": [{"title": "Two ways to join", "cols": ["Big table", "Small table", "Workers"],
+ "remember": "**Broadcast** copies the small table everywhere, so the big one never moves. **Sort-merge** shuffles both.",
+ "f": [
+ ["A big table in pieces and a small one.", "", ["+0 b1 file big piece 1", "+0 b2 file big piece 2", "+0 b3 file big piece 3", "+1 s hot small table"]],
+ ["**Broadcast join:** send a copy of the small table to each worker.", "BroadcastHashJoin", ["+2 w1 ok worker 1 has a copy", "+2 w2 ok worker 2 has a copy", "+2 w3 ok worker 3 has a copy", ">s w1", ">s w2", ">s w3"]],
+ ["Each big piece is joined where it already is. **No shuffle** of the big table.", "", ["~b1 ok piece 1 joined in place", "~b2 ok piece 2 joined in place", "~b3 ok piece 3 joined in place"]],
+ ["**Sort-merge join** (broadcast off): **both** tables are shuffled by key, sorted, then merged.", "spark.sql.autoBroadcastJoinThreshold = -1", ["~b1 bad piece 1 moves", "~b2 bad piece 2 moves", "~b3 bad piece 3 moves", "~s bad small table moves", "~w1 wait keys 0..: sort, merge", "~w2 wait keys ..: sort, merge", "~w3 wait keys ..: sort, merge", ">b1 w1", ">b2 w2", ">b3 w3", ">s w1", ">s w2", ">s w3"]]
+]}],
+"spark-06": [{"title": "Skew: one key has most of the rows", "cols": ["Rows by key", "Shuffle partitions", "Fixed"],
+ "remember": "Same key, same task. **Salting** (or AQE) splits the huge key into several tasks.",
+ "f": [
+ ["9 out of 10 rows have key **0**.", "when(id % 10 < 9, 0)", ["+0 hot bad key 0: 90% of rows", "+0 rest file all other keys: 10%"]],
+ ["A join sends every row with one key to **one** task.", "facts.join(dims, \"k\")", ["+1 p0 bad task with key 0: HUGE", "+1 p1 ok task 2: small", "+1 p2 ok task 3: small", ">hot p0", ">rest p1", ">rest p2"]],
+ ["The small tasks finish. Everyone **waits** for the huge one.", "", ["~p1 wait task 2: done, waiting", "~p2 wait task 3: done, waiting"]],
+ ["**Salting:** add a random number 0-7 to the key, and copy the other table 8 times to match.", "salt = id % 8\njoin(salted_dims, [\"k\", \"salt\"])", ["+2 s0 ok key 0, salt 0", "+2 s1 ok key 0, salt 1", "+2 s2 ok key 0, salt 2", "+2 s3 ok ... salt 7", ">hot s0", ">hot s1", ">hot s2", ">hot s3"]],
+ ["**AQE** does a similar split by itself when it sees a partition that is far too big.", "spark.sql.adaptive.skewJoin.enabled = true", ["~p0 ok split automatically", "~p1 ok task 2: no long wait", "~p2 ok task 3: no long wait"]]
+]}],
+"spark-07": [{"title": "Cache: do the work once", "cols": ["Source", "Memory", "Actions"],
+ "remember": "Without `persist`, every action **redoes all the work**. Cache only what you reuse.",
+ "f": [
+ ["An expensive column (a hash) on 2 million rows.", "df = range.withColumn(\"h\", F.sha2(...))", ["+0 src file 2M rows to hash"]],
+ ["Action 1 computes everything.", "run(df)", ["+2 a1 hot action 1: computes", ">src a1"]],
+ ["Action 2 computes it **all again**.", "run(df)", ["+2 a2 bad action 2: computes again", ">src a2"]],
+ ["Now persist it. The first action also **fills** the cache.", "df.persist(); run(df)", ["+1 c ok cached rows", "+2 a3 hot action 3: fills cache", ">src c", ">c a3"]],
+ ["Later actions read from memory and skip the work.", "run(df)", ["+2 a4 ok action 4: from cache", ">c a4"]]
+]}],
+"spark-08": [{"title": "Why Python functions are slow", "cols": ["JVM (Spark)", "Python worker"],
+ "remember": "Use built-in functions when you can. A Python UDF makes every row travel **out and back**.",
+ "f": [
+ ["A built-in expression runs inside Spark.", "F.col(\"id\") * 2 + 1", ["+0 r file rows", "+0 b ok built-in: done here"]],
+ ["The rows never leave the JVM.", "", [">r b"]],
+ ["A Python UDF cannot run inside the JVM.", "F.udf(lambda v: v * 2 + 1)", ["-b", "+1 py hot your function"]],
+ ["Rows are **packed up and sent** to a Python process...", "", ["+0 s bad serialize rows", ">r s", ">s py"]],
+ ["...and the results are sent back and unpacked. All that travel is the cost.", "", ["+0 u bad unpack results", ">py u"]]
+]}],
+"spark-09": [{"title": "200 files or 1 file", "cols": ["many/", "one/", "Reader"],
+ "remember": "Every file costs time to open. **OPTIMIZE** turns many small files into few big ones; history keeps both versions.",
+ "f": [
+ ["The same million rows written two ways.", "repartition(200)   vs   coalesce(1)", ["+0 a file small file 1", "+0 b file small file 2", "+0 c file ... file 200", "+1 o ok one file"]],
+ ["Reading `many` opens 200 files.", "agg(F.sum(\"id\"))", ["+2 r1 bad opens 200 files", ">a r1", ">b r1", ">c r1"]],
+ ["Reading `one` opens 1.", "", ["+2 r2 ok opens 1 file", ">o r2"]],
+ ["**OPTIMIZE** rewrites the small files into bigger ones, as a new version of the table.", "OPTIMIZE delta.`/tmp/lab09/many`", ["+0 big ok compacted file", ">a big", ">b big", ">c big", "~a old small file 1 (old version)", "~b old small file 2 (old version)", "~c old ... (old version)"]]
+]}],
+"spark-10": [{"title": "Streaming windows with a watermark", "cols": ["Arriving (20 per second)", "Open windows (state)", "Output"],
+ "remember": "In append mode a window is written **once**, after the watermark passes its end. Then its state is thrown away.",
+ "f": [
+ ["A test source makes 20 rows a second.", "readStream.format(\"rate\")", ["+0 r file rows, second 0-3"]],
+ ["Every 3 seconds Spark takes what arrived and adds it to 5-second windows.", "trigger(processingTime=\"3 seconds\")", ["+1 w1 hot window 0-5s: counting", ">r w1"]],
+ ["The output is still empty: a window might still get more rows.", "outputMode(\"append\")", ["~r file rows, second 3-9", "+1 w2 hot window 5-10s: counting", ">r w1", ">r w2"]],
+ ["Newest time passes 10s. Watermark = newest **minus 5s**, so window 0-5 is closed.", "withWatermark(\"timestamp\", \"5 seconds\")", ["~r file rows, second 9-12", "=w1 2", "~w1 ok window 0-5s: 100 rows"]],
+ ["This repeats. State stays small because finished windows are dropped.", "", ["+1 w3 hot window 10-15s: counting", ">r w3", "=w2 2", "~w2 ok window 5-10s: 100 rows"]]
+]}],
+"spark-11": [{"title": "How to tune a slow job", "cols": ["Look", "Find", "Fix"],
+ "remember": "Read less, shuffle less, fix skew, fix partition counts, **then** add memory or machines. Change one thing at a time.",
+ "f": [
+ ["Start in the Spark UI with the slowest job, then its slowest stage.", "", ["+0 a hot slowest job, then stage"]],
+ ["One task far slower than the rest?", "max task time vs median", ["+1 s bad skew", "+2 sf ok salt, or AQE"]],
+ ["Lots of spill?", "Spill (disk) column", ["+1 p bad pieces too big", "+2 pf ok more shuffle partitions"]],
+ ["Reading far more than the query needs?", "SQL tab: files and rows read", ["+1 r bad no pruning", "+2 rf ok filter early, better layout"]],
+ ["Thousands of tiny tasks?", "", ["+1 m bad small files", "+2 mf ok OPTIMIZE, fewer partitions"]],
+ ["Then measure again.", "", ["~a ok change one thing, measure"]]
+]}],
+"spark-12": [{"title": "Cutting a computer into executors", "cols": ["One node: 16 cores, 64 GB", "Executor 1", "Executor 2", "Executor 3"],
+ "remember": "Tasks at once = **executors × cores each**. Rule of thumb: about 5 cores per executor, and leave room for overhead.",
+ "f": [
+ ["One computer.", "", ["+0 all file 16 cores, 64 GB"]],
+ ["Keep 1 core and 1 GB for the operating system.", "", ["~all file 15 cores, 63 GB left", "+0 os old OS: 1 core, 1 GB"]],
+ ["About 5 cores each gives **3 executors**, 21 GB apiece.", "15 / 5 = 3", ["+1 e1 ok 5 cores, 21 GB", "+2 e2 ok 5 cores, 21 GB", "+3 e3 ok 5 cores, 21 GB", ">all e1", ">all e2", ">all e3"]],
+ ["About 10% of that is **overhead** outside the Java heap.", "heap = 21 / 1.1 = about 19 GB", ["+1 h1 hot heap about 19 GB", "+2 h2 hot heap about 19 GB", "+3 h3 hot heap about 19 GB"]],
+ ["Together: **15 tasks at once** on this node.", "3 executors x 5 cores", ["+1 t1 note 5 tasks at once", "+2 t2 note 5 tasks at once", "+3 t3 note 5 tasks at once"]]
+]}],
+
+"tune-01": [{"title": "Salting a skewed join", "cols": ["Orders", "Plain join: tasks", "Salted: tasks"],
+ "remember": "Watch **busiest task** against **typical task**. A big gap means skew.",
+ "f": [
+ ["6 million orders. 4 in every 5 belong to customer 0.", "", ["+0 a bad customer 0: 4.8 million", "+0 b file everyone else: 1.2 million"]],
+ ["Plain join: all of customer 0 goes to **one** task.", "orders().join(customers(), \"customer\")", ["+1 p1 bad one task: almost all", "+1 p2 wait other tasks: idle soon", ">a p1", ">b p2"]],
+ ["Salting turns customer 0 into **12 pretend customers**.", "withColumn(\"salt\", id % 12)", ["+2 s1 ok 0-salt0: 0.4 million", "+2 s2 ok 0-salt1: 0.4 million", "+2 s3 ok ... 0-salt11", ">a s1", ">a s2", ">a s3"]]
+]}],
+"tune-02": [{"title": "How many shuffle pieces?", "cols": ["1 piece", "6 pieces", "1000 pieces"],
+ "remember": "With 3 cores, too few pieces leaves cores idle; too many is all overhead. A small multiple of the cores is good here.",
+ "f": [
+ ["**1 piece:** one core does everything while two sit idle.", "spark.sql.shuffle.partitions = 1", ["+0 a bad core 1: everything", "+0 b wait core 2: idle", "+0 c wait core 3: idle"]],
+ ["**6 pieces:** all 3 cores work, two rounds.", "= 6", ["+1 d ok core 1: 2 pieces", "+1 e ok core 2: 2 pieces", "+1 f ok core 3: 2 pieces"]],
+ ["**1000 pieces:** tiny tasks, and Spark spends its time starting and fetching them.", "= 1000", ["+2 g hot start task, tiny work", "+2 h hot start task, tiny work", "+2 i bad ... 1000 times over"]]
+]}],
+"tune-03": [{"title": "Spill when pieces are too big", "cols": ["Pieces", "Executor memory", "Disk"],
+ "remember": "**Spilled to disk** above zero means a piece did not fit. Use more, smaller pieces.",
+ "f": [
+ ["10 million rows to sort, cut into only **2** pieces.", "repartition(2, \"id\")", ["+0 a bad piece: 5 million rows", "+0 b bad piece: 5 million rows"]],
+ ["Each executor has little room for sorting.", "768 MB process", ["+1 m hot sort area full", ">a m"]],
+ ["The sorted parts go to disk and are read back to merge.", "", ["+2 d1 bad sorted part 1", "+2 d2 bad sorted part 2", ">m d1", ">m d2"]],
+ ["With many small pieces, each sorts in memory.", "repartition(48, \"id\")", ["-a", "-b", "-d1", "-d2", "+0 s ok 48 small pieces", "~m ok fits", ">s m"]]
+]}],
+"tune-04": [{"title": "Broadcast join", "cols": ["8 million rows", "1,000 rows", "Moved between workers"],
+ "remember": "Broadcast when one side is **small**. Never broadcast something that will not fit in memory.",
+ "f": [
+ ["A big table and a tiny one.", "", ["+0 big file big table (12 pieces)", "+1 sm hot tiny table"]],
+ ["Shuffle join: **both** move so matching rows meet.", "big.join(small, \"customer\")", ["+2 x bad 8 million rows move", "+2 y hot 1,000 rows move", ">big x", ">sm y"]],
+ ["Broadcast join: only the tiny table is copied to each worker.", "F.broadcast(customers())", ["-x", "-y", "+2 z ok 3 copies of 1,000 rows", "~big ok big table stays put", ">sm z"]]
+]}],
+"tune-05": [{"title": "1,000 files or 12", "cols": ["1,000 tiny files", "12 files", "Tasks to run"],
+ "remember": "Lots of tiny files means lots of opening and little reading.",
+ "f": [
+ ["The same million rows, saved two ways.", "", ["+0 a file 1,000 rows", "+0 b file 1,000 rows", "+0 c file ... 1,000 files", "+1 d ok 83,000 rows", "+1 e ok 83,000 rows", "+1 f ok ... 12 files"]],
+ ["Each file has to be found, opened and closed. Spark packs some into each task, but the opening cost remains.", "", ["+2 t1 bad tiny files: more tasks", ">a t1", ">b t1", ">c t1"]],
+ ["12 files: little overhead, mostly real reading.", "", ["+2 t2 ok 12 files: little overhead", ">d t2", ">e t2", ">f t2"]]
+]}],
+"tune-06": [{"title": "Python function or built-in", "cols": ["Spark (Java)", "Python"],
+ "remember": "Same answer, very different travel. Prefer built-in functions.",
+ "f": [
+ ["6 million rows, calculate `id * 2 + 1`.", "", ["+0 r file 6 million rows"]],
+ ["**Built-in:** calculated right where the rows are.", "F.col(\"id\") * 2 + 1", ["+0 b ok built-in: stays here", ">r b"]],
+ ["**Your function:** rows are sent over to Python...", "F.udf(lambda x: x * 2 + 1)", ["-b", "+1 p hot Python runs your code", ">r p"]],
+ ["...and every result comes back.", "", ["+0 back bad results sent back", ">p back"]]
+]}],
+"tune-07": [{"title": "24 pieces on 1, 2 or 3 cores", "cols": ["1 core", "2 cores", "3 cores"],
+ "remember": "More cores help only if there are enough pieces, and never quite in proportion.",
+ "f": [
+ ["One core does 24 pieces, one after another.", "spark.cores.max = 1", ["+0 a file 24 rounds"]],
+ ["Two cores: half the rounds.", "spark.cores.max = 2", ["+1 b file 12 rounds", "+1 c file 12 rounds"]],
+ ["Three cores: a third. In practice a bit slower than that, because of start-up, waiting and shared hardware.", "spark.cores.max = 3", ["+2 d ok 8 rounds", "+2 e ok 8 rounds", "+2 f ok 8 rounds"]]
+]}],
+
+"kafka": [{"title": "Keys, partitions and consumers", "cols": ["Producer", "Topic: 3 partitions", "Consumer group"],
+ "remember": "**Same key, same partition**, so its messages stay in order. Each partition is read by only **one** consumer in a group.",
+ "f": [
+ ["A producer sends food orders. Each has a **key**, here the city.", "producer.produce(topic, key=city, value=order)", ["+0 m1 k0 order, key Tokyo", "+0 m2 k1 order, key Osaka", "+0 m3 k2 order, key Kyoto"]],
+ ["The key decides the partition. (The hash picks which one; two cities can end up sharing.)", "partition = hash(key) % 3", ["+1 p0 k0 partition 0: Tokyo", "+1 p1 k1 partition 1: Osaka", "+1 p2 k2 partition 2: Kyoto", ">m1 p0", ">m2 p1", ">m3 p2"]],
+ ["Three consumers in one group share the work: one partition each.", "group.id = \"ingest\"", ["+2 c1 ok consumer 1", "+2 c2 ok consumer 2", "+2 c3 ok consumer 3", ">p0 c1", ">p1 c2", ">p2 c3"]],
+ ["A **fourth** consumer has nothing to do.", "", ["+2 c4 wait consumer 4: idle"]],
+ ["If one dies, the group **rebalances**: the idle one takes over its partition.", "", ["-c2", "~c4 hot consumer 4: takes partition 1", ">p1 c4"]]
+]},
+ {"title": "Offsets and lag", "cols": ["Partition (a log)", "Group bookmark"],
+ "remember": "Messages are **not removed** when read. Each group keeps its own bookmark; **lag** is how far behind it is.",
+ "f": [
+ ["A partition is a list that only grows. Each message has a number: its **offset**.", "", ["+0 o0 file offset 0", "+0 o1 file offset 1", "+0 o2 file offset 2", "+1 b hot ingest: next is 0"]],
+ ["The consumer reads and **commits** how far it got.", "consumer.commit()", ["~o0 ok offset 0 (read)", "~o1 ok offset 1 (read)", "~b hot ingest: next is 2", ">o1 b"]],
+ ["The producer is faster than the consumer. The gap is **lag**.", "", ["+0 o3 file offset 3", "+0 o4 file offset 4", "+0 o5 file offset 5", "~b bad ingest: next is 2, lag 4"]],
+ ["A **second group** reads the same messages with its own bookmark.", "group.id = \"fraud-check\"", ["+1 f ok fraud-check: next is 6"]],
+ ["**Replay:** move a bookmark back and read the same messages again.", "", ["~b hot ingest: rewound to 0", "~o0 file offset 0", "~o1 file offset 1", ">b o0"]]
+]}]
+}
