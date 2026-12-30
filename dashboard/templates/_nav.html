@@ -50,3 +50,4 @@
   const show = dark => { dark ? root.dataset.theme = 'dark' : delete root.dataset.theme; button.textContent = dark ? '☀ Light' : '☾ Dark'; };
   show(localStorage.theme === 'dark');
   button.onclick = () => { localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; show(localStorage.theme === 'dark'); }; })();</script>
+<script defer src="{{ url_for('static', filename='services.js') }}"></script>

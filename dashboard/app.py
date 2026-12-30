@@ -29,6 +29,7 @@ import playground
 import problems
 import resources
 import runner
+import services
 import sqlref
 import store
 
@@ -60,6 +61,7 @@ app.register_blueprint(kafka_lab.bp)
 app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)
 app.register_blueprint(resources.bp)
+app.register_blueprint(services.bp)
 app.register_blueprint(sqlref.bp)
 
 # your own pages in dashboard/local_pages/ (not in git): each .py file there with a `bp` is added
