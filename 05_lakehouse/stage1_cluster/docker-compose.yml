@@ -68,6 +68,24 @@ services:
     command: /opt/spark/bin/spark-submit --master local[2] --conf spark.driver.host=spark-play /opt/work/play_server.py
     ports: ["127.0.0.1:4060:4040"]
 
+  # Jupyter Lab with Spark and Delta: http://localhost:8888  Spark UI of your notebook: http://localhost:4070  (this computer only)
+  jupyter:
+    profiles: ["jupyter"]
+    build:
+      context: ./jupyter
+      args:
+        BASE: lakehouse-spark:${SPARK_VERSION}-delta${DELTA_VERSION}
+    image: lakehouse-jupyter:${SPARK_VERSION}-delta${DELTA_VERSION}
+    container_name: spark-jupyter
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
+    volumes:
+      - ./notebooks:/lab/notebooks      # your notebooks, kept on your computer
+      - ./data:/lab/data                # the tables you write, visible in Jupyter's file browser and on your computer
+      - ./data:/data
+      - ./jupyter/starter:/starter:ro
+    ports: ["127.0.0.1:8888:8888", "127.0.0.1:4070:4040"]
+
   # Separate exercise: Spark Connect (gRPC :15002). Start with:  docker compose --profile connect up -d spark-connect
   spark-connect:
     <<: *spark

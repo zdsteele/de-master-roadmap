@@ -48,3 +48,7 @@ Lifecycle: `ex08_medallion_lifecycle.py` (landing→bronze→silver MERGE→gold
 * Stage 1–4,7 results are from single runs on a laptop; wall-clock numbers are dominated by startup at this size (see note in `ex05`).
 * UC OSS runs with authorization OFF and is published on 127.0.0.1 only. Don't expose it.
 * Delta on S3 with multiple concurrent writers needs more than plain S3A (see `stage2_minio/s3a.conf`).
+
+## Jupyter Lab
+
+On the app's **Spark → Playground** page press **Start Jupyter Lab**. Notebooks are kept in `stage1_cluster/notebooks/`, tables in `stage1_cluster/data/`. Spark UI: http://localhost:4070. Stop it with `docker compose --profile jupyter rm -sf jupyter`.

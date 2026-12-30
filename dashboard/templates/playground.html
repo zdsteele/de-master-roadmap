@@ -15,6 +15,11 @@
   <h1>Spark playground</h1>
   <p>Write any PySpark and press <b>Run</b>. <code>spark</code> is already running, so you do not need to set anything up.</p>
 
+  <div class="goal"><b>Prefer notebooks?</b>
+    <p>Jupyter Lab with Spark and Delta, its own Spark UI, and a starter notebook where you watch folders and files appear. The first start takes a few minutes.</p>
+    <button id="jupyter">Start Jupyter Lab</button> <span id="jupyterNote" class="sub"></span>
+  </div>
+
   <h2>1. Pick a starting point</h2>
   <div class="toolbar">
     <button class="ghost" data-start="made">Make my own data</button>
@@ -206,6 +211,16 @@ function pick(name) {
   setCode(state.code || START.made.code);
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => pick(b.dataset.start));
   $('run').onclick = run;
+  $('jupyter').onclick = async () => {
+    $('jupyter').disabled = true;
+    $('jupyterNote').textContent = 'Starting…';
+    try {
+      const r = await post('/api/playground/jupyter');
+      $('jupyterNote').innerHTML = r.url ? `Ready: <a href="${r.url}" target="jupyter">open Jupyter Lab</a> · <a href="http://localhost:4070" target="jupyterui">its Spark UI</a> (after you run the first cell)` : '';
+      if (r.error) $('jupyterNote').textContent = r.error;
+    } catch { $('jupyterNote').textContent = 'Could not reach the app.'; }
+    $('jupyter').disabled = false;
+  };
   $('restart').onclick = () => busy('Restarting…', async () => { const r = await post('/api/playground/restart'); $('status').textContent = r.error || 'Spark will start fresh on the next Run.'; });
   $('download').onclick = () => busy('Downloading…', async () => {
     const r = await post('/api/playground/download/' + picked);

@@ -11,3 +11,4 @@ books/**/*.pdf
 # passwords and API tokens: stay on this computer
 secrets/
 10_kafka/data/
+05_lakehouse/stage1_cluster/notebooks/

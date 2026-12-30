@@ -2,6 +2,8 @@
 import csv
 import json
 import logging
+import os
+import secrets
 import subprocess
 import threading
 import time
@@ -142,6 +144,33 @@ def api_run():
         log.info("playground run -> ok=%s", result["ok"])
         return result
     return _guarded(job)
+
+
+def jupyter_link():
+    """Start Jupyter Lab (first time: builds its image) and return its address. The token is random and stays on this computer."""
+    kept = C.PROGRESS / "jupyter_token"
+    token = kept.read_text(encoding="utf-8").strip() if kept.is_file() else secrets.token_hex(16)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_text(token, encoding="utf-8")
+    for folder in ("notebooks", "data"):                          # made by you, not by Docker, so you can edit what is inside
+        (C.CLUSTER / folder).mkdir(exist_ok=True)
+    env = dict(os.environ, JUPYTER_TOKEN=token)
+    for command in (["build", "spark-master"], ["--profile", "jupyter", "up", "-d", "--build", "jupyter"]):
+        r = subprocess.run(["docker", "compose", *command], cwd=C.CLUSTER, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=900)
+        if r.returncode:
+            return {"error": "Jupyter could not start:\n" + (r.stderr or r.stdout)[-3000:]}
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:8888/api/status?token={token}", timeout=2).close()
+            return {"url": f"http://127.0.0.1:8888/lab/tree/notebooks/01_delta_files.ipynb?token={token}"}
+        except OSError:
+            time.sleep(1)
+    return {"error": "Jupyter started but is not answering yet. Press the button again in a few seconds."}
+
+
+@bp.post("/api/playground/jupyter")
+def api_jupyter():
+    return _guarded(jupyter_link)
 
 
 @bp.post("/api/playground/restart")
