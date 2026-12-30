@@ -24,12 +24,21 @@ SELECT month, rev, LAG(rev) OVER (ORDER BY month) AS prev_rev,
        ROUND(100.0 * (rev - LAG(rev) OVER (ORDER BY month)) / LAG(rev) OVER (ORDER BY month), 1) AS growth_pct
 FROM m;
 --@Q10
-WITH r AS (
+WITH totals AS (
   SELECT p.category, p.name, SUM(oi.qty * oi.unit_price) AS rev
-  FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id
-  WHERE o.status = 'paid' GROUP BY p.category, p.name),
-k AS (SELECT *, RANK() OVER (PARTITION BY category ORDER BY rev DESC) AS rk FROM r)
-SELECT category, name, rev, rk FROM k WHERE rk <= 3;
+  FROM orders o
+  JOIN order_items oi ON oi.order_id = o.order_id
+  JOIN products p     ON p.product_id = oi.product_id
+  WHERE o.status = 'paid'
+  GROUP BY p.category, p.name
+), ranked AS (
+  SELECT *, RANK() OVER (PARTITION BY category ORDER BY rev DESC) AS rk
+  FROM totals
+)
+SELECT *
+FROM ranked
+WHERE rk <= 3
+ORDER BY category, rk;
 --@Q11
 WITH d AS (SELECT DISTINCT user_id, login_date FROM logins),
 g AS (SELECT user_id, login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::int AS grp FROM d)
