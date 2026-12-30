@@ -15,7 +15,7 @@ End-to-end **exactly-once** needs a replayable source, the checkpoint, and an id
 ## Lab
 `./run.ps1 10`. In append mode only windows older than the watermark are emitted, so the newest window is missing from the output. The first window is partial.
 
-Then do `ex02` and `ex03` in the lakehouse folder for checkpoint and late-data failures.
+Then do Delta Lake lesson 4, which shows checkpoint and late-data failures.
 
 ## Questions
 1. What grows without bound if a stateful query has no watermark?

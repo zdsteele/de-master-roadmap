@@ -27,6 +27,8 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
 <main class="lesson">
   <h1>Kafka live lab</h1>
   <p>Made-up food orders stream into Kafka. Consumers read them as they arrive. Press <b>Start</b>, then try the experiments at the bottom, one at a time.</p>
+  <div class="goal"><b>🎯 What this lab teaches</b><p>How data moves through Kafka, and what happens when readers are slow, extra, or crash.</p><b>You are done when you can explain:</b>
+    <ul><li>why messages with the same key stay in order</li><li>what consumer lag is and how to bring it down</li><li>why the number of partitions limits parallel work</li><li>why a message can be read twice, and why that is usually acceptable</li></ul></div>
   <div class="flow"><span><b>Producer</b> makes orders</span>→<span><b>Topic</b> "orders", 3 partitions</span>→<span><b>Consumers</b> read them</span>→<span><b>Files</b> (bronze)</span></div>
   <div class="toolbar">
     <button id="start">▶ Start</button>
@@ -70,6 +72,7 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
     <tr><td><b>Committed offset</b></td><td>The group's bookmark: how far it has finished reading.</td></tr>
     <tr><td><b>Lag</b></td><td>Newest offset minus the bookmark: how far behind the group is.</td></tr>
   </table>
+  <p class="sub">Go deeper in <a href="/books">Kafka: The Definitive Guide</a>: chapter 1 (ideas), 3 (producers), 4 (consumers) and 7 (not losing data).</p>
   <p class="sub">The code is short and worth reading: <code>10_kafka/app/generator.py</code> and <code>10_kafka/app/consumer.py</code>.</p>
 </main>
 <script>

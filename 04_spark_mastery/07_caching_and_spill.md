@@ -16,7 +16,7 @@ When a sort, join or aggregation cannot fit in its execution memory, it writes t
 Fixes: more shuffle partitions, fewer columns, filter earlier, handle skew, then more memory per core.
 
 ## Lab
-`./run.ps1 07 -Hold 300`. The second run without cache may already be faster (warm-up and file-system caching), so compare with care. `InMemoryTableScan` in the plan proves the cache is used. Check the Stages tab for spill; data this size may not trigger it. If not, raise the row count, or see the guaranteed spill lab `ex07` in the lakehouse folder.
+`./run.ps1 07 -Hold 300`. The second run without cache may already be faster (warm-up and file-system caching), so compare with care. `InMemoryTableScan` in the plan proves the cache is used. Check the Stages tab for spill; data this size may not trigger it. If not, raise the row count, or do Delta Lake lesson 7, which forces a spill.
 
 ## Questions
 1. Why can caching make a job slower?

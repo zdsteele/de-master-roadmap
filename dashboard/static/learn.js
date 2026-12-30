@@ -99,9 +99,9 @@ function body(task) {
   if (task.type === 'read') return `<a class="btn" target="_blank" href="/book#page=${task.page}">Open the book at this page</a>`;
   if (task.type === 'walk') return `<a class="btn" href="/walk">Open the step-by-step page</a>`;
   if (task.type === 'lesson') return `<div class="md lessonbody">${md(task.body)}</div>`;
-  if (task.type === 'run') return `<button data-run="${task.id}">▶ Run</button> <span class="sub">${esc(task.script)}</span>${shown}${uiBox(task.ui ? [['this run', task.ui, task.tab]] : [], task.look)}`;
+  if (task.type === 'run') return `<button data-run="${task.id}">▶ Run</button> <span class="sub">${esc(task.script)}</span>${shown}${task.seen ? `<details><summary>What you should see (open after you run it)</summary><div class="md">${md(task.seen)}</div></details>` : ''}${uiBox(task.ui ? [['this run', task.ui, task.tab]] : [], task.look)}`;
   if (task.type === 'file') return `<button class="ghost" data-file="${task.id}">Show the file</button>${shown}`;
-  if (task.type === 'answer') return `<textarea rows="4" data-answer="${task.id}" placeholder="Type your answer. It saves by itself.">${esc(task.mine)}</textarea>`
+  if (task.type === 'answer') return (task.questions ? `<div class="md">${md(task.questions)}</div>` : '') + `<textarea rows="4" data-answer="${task.id}" placeholder="Type your answer. It saves by itself.">${esc(task.mine)}</textarea>`
     + hint(task) + (task.answer ? `<details><summary>Show a model answer (after you wrote yours)</summary><p>${esc(task.answer)}</p></details>` : '');
   return '';
 }
@@ -115,6 +115,7 @@ function draw() {
       <select id="pick">${steps.map((s, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${s.done ? '✓ ' : ''}Lesson ${i + 1}: ${esc(s.title)}</option>`).join('')}</select>
       <button class="ghost" data-go="${at + 1}" ${at < steps.length - 1 ? '' : 'disabled'}>Next →</button></div>
     <h1>Lesson ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
+    ${step.goal ? `<div class="goal"><b>🎯 What this lesson teaches</b><p>${esc(step.goal.teaches)}</p><b>You are done when you can:</b><ul>${step.goal.can.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
     <div class="track big"><div class="fill" style="width:${100 * count / step.tasks.length}%"></div></div>
     <p class="sub">This lesson has ${step.tasks.length} tasks, numbered below. ${count} done. Do them top to bottom.</p>`
     + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">

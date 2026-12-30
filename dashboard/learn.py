@@ -42,11 +42,21 @@ def _spark_steps():
     for path in sorted(SPARK.glob("[0-9]*.md")):
         number, text = path.name[:2], path.read_text(encoding="utf-8")
         lab = next(iter(sorted((SPARK / "labs").glob(f"lab{number}_*.py"))), None)
-        tasks = [{"type": "lesson", "text": "Read the lesson below.", "body": text.partition("\n")[2]}]
+        # Each file has "## Lab" (what you will see) and "## Questions". Shown in the lesson they would give the answer away before your guess,
+        # so each goes to the task where you need it. The terminal command in the lab text is for GitHub readers: here it is a button.
+        body, sections = text.partition("\n")[2], {}
+        for name in ("Lab", "Questions"):
+            found = re.search(rf"^## {name}\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+            if found:
+                sections[name], body = found[1].strip(), body[:found.start()] + body[found.end():]
+        seen = re.sub(r"`\./run\.ps1 \d+[^`]*`\. ", "", sections.get("Lab", ""))
+        tasks = [{"type": "lesson", "text": "Read the lesson below.", "body": body}]
         if lab:
             tasks += [{"type": "answer", "text": "Before running anything: what do you think the lab will print?"},
-                      {"type": "run", "script": lab.name, "text": "Click Run, then compare with your guess.", "look": LOOK.get(number, ""), "tab": LAB_TAB.get(number, "stages/")}]
-        tasks.append({"type": "answer", "text": "Answer the questions at the end of the lesson, without looking. Then ask Claude to check them."})
+                      {"type": "run", "script": lab.name, "text": "Click Run, then compare with your guess.", "seen": seen, "look": LOOK.get(number, ""), "tab": LAB_TAB.get(number, "stages/")}]
+        asked = sections.get("Questions", "")
+        tasks.append({"type": "answer", "text": "Answer these without looking back. Then ask Claude to check them." if asked else
+                      "Write down, without looking back, how you would do this yourself. Then ask Claude to check it.", "questions": asked})
         steps.append({"id": f"spark-{number}", "title": text.partition("\n")[0].split("\u2014")[-1].strip("# "), "why": "", "tasks": tasks})
     return steps
 
@@ -106,7 +116,9 @@ def steps_of(track):
     steps = {"delta": lambda: build._read_json(build.PATH, []), "spark": _spark_steps, "sql": _sql_steps, "model": _model_steps, "tuning": _tuning_steps,
              "multimodal": lambda: build._read_json(C.ROOT / "09_multimodal_ai" / "plan.json", [])}[track]()
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
+    goals = build._read_json(C.ROOT / "05_lakehouse" / "goals.json", {})      # "what this lesson teaches", shown at the top
     for step in steps:
+        step["goal"] = goals.get(step["id"])
         for n, task in enumerate(step["tasks"], 1):
             task["id"] = f"{step['id']}:{n}"
             task["done"] = done.get(task["id"], task.get("passed", False))
