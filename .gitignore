@@ -12,3 +12,6 @@ books/**/*.pdf
 secrets/
 10_kafka/data/
 05_lakehouse/stage1_cluster/notebooks/
+
+# your own example pages, made while asking questions; never pushed
+dashboard/local_pages/

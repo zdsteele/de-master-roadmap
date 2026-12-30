@@ -11,6 +11,7 @@ The only thing here that edits a 01_dsa/*.py file is the practice page's Save bu
 """
 import logging
 import os
+import runpy
 import secrets
 import time
 
@@ -60,6 +61,11 @@ app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)
 app.register_blueprint(resources.bp)
 app.register_blueprint(sqlref.bp)
+
+# your own pages in dashboard/local_pages/ (not in git): each .py file there with a `bp` is added
+for _page in sorted((C.ROOT / "dashboard" / "local_pages").glob("*.py")):
+    _module = runpy.run_path(str(_page))
+    app.register_blueprint(_module["bp"])
 
 
 def _problem(key):
