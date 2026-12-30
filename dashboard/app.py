@@ -21,6 +21,7 @@ import applog
 import books
 import build
 import config as C
+import kafka_lab
 import learn
 import metrics
 import playground
@@ -54,6 +55,7 @@ def _guard():
 
 app.register_blueprint(books.bp)
 app.register_blueprint(build.bp)
+app.register_blueprint(kafka_lab.bp)
 app.register_blueprint(learn.bp)
 app.register_blueprint(playground.bp)
 app.register_blueprint(resources.bp)

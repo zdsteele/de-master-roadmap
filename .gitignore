@@ -10,3 +10,4 @@ books/**/*.pdf
 
 # passwords and API tokens: stay on this computer
 secrets/
+10_kafka/data/
