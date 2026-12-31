@@ -12,7 +12,9 @@ three-level namespace over a REST API (also readable by DuckDB / Trino / other e
 from common import BASE, banner, get_spark, reset
 
 spark = get_spark("s3-unity-catalog")
-reset(f"{BASE}/uc")
+# The open-source catalog rejects s3a:// table locations, so this table stays on local disk even when stage 2 is up.
+LOCAL = "/data" if BASE.startswith("s3") else BASE
+reset(f"{LOCAL}/uc")
 
 banner("1. namespace objects")
 spark.sql("CREATE SCHEMA IF NOT EXISTS unity.lake")
@@ -20,7 +22,7 @@ spark.sql("SHOW CATALOGS").show()
 spark.sql("SHOW SCHEMAS IN unity").show()
 
 banner("2. external Delta table registered in the catalog (path stays in YOUR storage)")
-loc = f"{BASE}/uc/events"
+loc = f"{LOCAL}/uc/events"
 spark.sql("DROP TABLE IF EXISTS unity.lake.events")
 spark.sql(f"CREATE TABLE unity.lake.events (id BIGINT, kind STRING) USING DELTA LOCATION '{loc}'")
 spark.sql("INSERT INTO unity.lake.events VALUES (1,'click'),(2,'view'),(3,'buy')")

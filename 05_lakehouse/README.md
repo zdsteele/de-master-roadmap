@@ -1,5 +1,7 @@
 # Local lakehouse practice environment
 
+**What you actually use:** `spark_cluster/` (the Spark cluster behind the app). The Delta lessons explain with pictures; the scripts below are optional practice, and so are `stage2_minio/` and `stage3_unity_catalog/`. `extras/` holds optional stages that no lesson runs.
+
 A real 3-worker Spark standalone cluster + Delta Lake, then layered: object storage → catalog → message bus → declarative pipelines → orchestration → serving.
 Built and run on this machine (Windows 11, Docker 27.4). **Verified = I ran it and read the output.**
 
@@ -8,10 +10,10 @@ Built and run on this machine (Windows 11, Docker 27.4). **Verified = I ran it a
 | 1 | Spark 4.0.1 master + 3 workers, Delta 4.0.1, local disk, Spark Connect (gRPC :15002) | ✅ verified | `spark_cluster/` |
 | 2 | MinIO (S3) + `s3a://` | ✅ verified (image swapped, see below) | `stage2_minio/` |
 | 3 | Unity Catalog OSS v0.8.0, `unity.lake.events` | ✅ verified | `stage3_unity_catalog/` |
-| 4 | Redpanda (Kafka API) → Delta bronze; plain-Python generator with late/dupe/out-of-order data | ✅ verified | `stage4_streaming_sources/`, `work/datagen.py` |
-| 5 | Spark Declarative Pipelines (needs Spark 4.1+) | ⚠️ written, not run | `stage5_declarative_pipelines/` |
-| 6 | Dagster + Airflow DAG | ⚠️ written, not run | `stage6_orchestration/` |
-| 7 | DuckDB `delta_scan()` over the Delta tables | ✅ verified (DuckDB 1.4.5) | `stage7_serving/` |
+| 4 | Redpanda (Kafka API) → Delta bronze; plain-Python generator with late/dupe/out-of-order data | ✅ verified | `extras/stage4_streaming_sources/`, `work/datagen.py` |
+| 5 | Spark Declarative Pipelines (needs Spark 4.1+) | ⚠️ written, not run | `extras/stage5_declarative_pipelines/` |
+| 6 | Dagster + Airflow DAG | ⚠️ written, not run | `extras/stage6_orchestration/` |
+| 7 | DuckDB `delta_scan()` over the Delta tables | ✅ verified (DuckDB 1.4.5) | `extras/stage7_serving/` |
 
 ## Quick start
 ```powershell
@@ -23,7 +25,7 @@ Master UI http://localhost:8080 · driver UI http://localhost:4040 (while a job 
 Stack up for later stages (all overlays at once):
 ```powershell
 docker compose -f docker-compose.yml -f ../stage2_minio/docker-compose.minio.yml `
-               -f ../stage3_unity_catalog/docker-compose.uc.yml -f ../stage4_streaming_sources/docker-compose.kafka.yml up -d --build
+               -f ../stage3_unity_catalog/docker-compose.uc.yml up -d --build
 ```
 With the stage-2 overlay `spark-master` defaults to `LAKE_BASE=s3a://lakehouse`; pass `docker compose exec -e LAKE_BASE=/data ...` to force local disk.
 

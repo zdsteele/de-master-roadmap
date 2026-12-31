@@ -4,7 +4,7 @@ import subprocess
 
 from dagster import Definitions, asset
 
-CLUSTER_DIR = "../../spark_cluster"
+CLUSTER_DIR = "../../../spark_cluster"
 
 
 def submit(script: str, *extra: str) -> None:

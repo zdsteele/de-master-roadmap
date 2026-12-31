@@ -123,7 +123,7 @@ def steps_of(track):
         step["goal"] = goals.get(step["id"])
         step["pictures"] = pictures.get(step["id"], [])
         for n, task in enumerate(step["tasks"], 1):
-            task["id"] = f"{step['id']}:{n}"
+            task["id"] = f"{step['id']}:{task.get('n', n)}"      # "n" keeps saved ticks on their task when others are removed
             task["done"] = done.get(task["id"], task.get("passed", False))
             task["mine"] = answers.get(task["id"], "")
             if task["type"] == "tune":

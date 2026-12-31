@@ -42,7 +42,7 @@ After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project
 
 ## Planned
 - **Data engineering for multimodal AI:** placeholder plan in [09_multimodal_ai](09_multimodal_ai/README.md).
-- **An orchestration part:** guided lessons like the Delta and SQL ones (scheduling, dependencies, retries, backfills), building on the unrun Dagster and Airflow files in `05_lakehouse/stage6_orchestration/`.
+- **An orchestration part:** guided lessons like the Delta and SQL ones (scheduling, dependencies, retries, backfills), building on the unrun Dagster and Airflow files in `05_lakehouse/extras/stage6_orchestration/`.
 
 ## What is here
 | Folder | Contents |

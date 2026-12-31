@@ -1,6 +1,6 @@
 # Message-bus source for the lifecycle: Redpanda = single binary, Kafka-API compatible, KRaft-free (no ZooKeeper).
 # Choose Redpanda when you want "something to stream from"; choose apache/kafka (KRaft) when Kafka internals are the skill.
-# Run from spark_cluster/:  docker compose -f docker-compose.yml -f ../stage4_streaming_sources/docker-compose.kafka.yml up -d
+# Run from spark_cluster/:  docker compose -f docker-compose.yml -f ../extras/stage4_streaming_sources/docker-compose.kafka.yml up -d
 services:
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:latest     # pin a tag once chosen (look up the newest stable)

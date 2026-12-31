@@ -16,10 +16,10 @@
  "lake-03": {"teaches": "Keeping a table healthy as it grows.", "can": ["Say what OPTIMIZE and VACUUM each do", "Explain what a checkpoint file saves the reader from"]},
  "lake-04": {"teaches": "How a stream remembers its place, and why late events can vanish without an error.", "can": ["Say what is in a checkpoint folder", "Explain what the watermark drops"]},
  "lake-05": {"teaches": "Removing duplicates and upserting without losing good rows.", "can": ["Find the bug where one NULL copy drops a whole group", "State your rule for which duplicate to keep"]},
- "lake-06": {"teaches": "Running a pipeline again without ending up with every row twice.", "can": ["Name the two halves of a correct full refresh", "Explain why a strict less-than can lose a row"]},
+ "lake-06": {"teaches": "Running or retrying a pipeline without ending up with every row twice.", "can": ["Name the two halves of a correct full refresh", "Use txnAppId and txnVersion", "Say what Change Data Feed gives you"]},
  "lake-07": {"teaches": "Making queries read fewer files.", "can": ["Explain file skipping and why clustering helps it"]},
  "lake-08": {"teaches": "Building a whole pipeline in three layers: raw, cleaned and business-ready.", "can": ["Say in one sentence each what bronze, silver and gold are for"]},
- "lake-09": {"teaches": "Keeping tables in object storage and listing them in a catalog, as cloud platforms do.", "can": ["Say what a catalog adds that a folder path does not"]},
+ "lake-09": {"teaches": "Who can access data, and how it is stored and named on a cloud platform.", "can": ["Give access by role with least privilege", "Say what a catalog adds that a folder path does not"]},
  "lake-10": {"teaches": "Putting it all together in a project you can show in an interview.", "can": ["Walk someone through your pipeline and defend each choice"]},
  "tune-01": {"teaches": "One key with most of the rows makes one worker do nearly all the work.", "can": ["Spot it in the UI and pick a fix"]},
  "tune-02": {"teaches": "The number of pieces after a shuffle can be too low or too high.", "can": ["Explain what goes wrong at each extreme"]},
@@ -27,5 +27,12 @@
  "tune-04": {"teaches": "Sending a small table to every worker avoids shuffling the big one.", "can": ["Say when to broadcast and when not to"]},
  "tune-05": {"teaches": "Thousands of tiny files cost more to open than to read.", "can": ["Recognise the problem and name the fix"]},
  "tune-06": {"teaches": "Rows that leave Spark's engine to visit Python are slow.", "can": ["Replace a Python function with a built-in one"]},
- "tune-07": {"teaches": "Adding cores only helps if the work can be split between them.", "can": ["Explain why three cores are not exactly three times faster"]}
+ "tune-07": {"teaches": "Adding cores only helps if the work can be split between them.", "can": ["Explain why three cores are not exactly three times faster"]},
+ "lake-11": {"teaches": "What Spark needs before it can use Delta.", "can": ["Name the library and the two settings", "Say two ways to use Delta without your cluster"]},
+ "lake-12": {"teaches": "Other tools can use the same Delta tables.", "can": ["Match Flink, Kafka Delta Ingest and Trino to a job", "Explain why they can share one table"]},
+ "lake-13": {"teaches": "Using Delta from plain Python on one machine.", "can": ["Read and write a table with the deltalake package", "Say when it is a better choice than Spark"]},
+ "lake-14": {"teaches": "Features stored in the table's metadata that protect and speed up your data.", "can": ["Add a constraint and predict what a bad write does", "Explain what a deletion vector saves"]},
+ "lake-17": {"teaches": "How real companies solved ingestion problems with Delta.", "can": ["Describe change data capture", "Pick a pattern that fits a problem"]},
+ "lake-15": {"teaches": "Finding, describing and tracing tables.", "can": ["Explain metadata, catalog and lineage", "Read a table's history and comments"]},
+ "lake-16": {"teaches": "Sharing live tables without copying them.", "can": ["Name the provider, server and recipient parts", "Explain why no export is needed"]}
 }

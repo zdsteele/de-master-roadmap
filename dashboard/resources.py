@@ -32,7 +32,7 @@ AREAS = [
         ("Apache Iceberg documentation", "https://iceberg.apache.org/docs/latest/", "The other major table format."),
         ("Lakehouse paper (CIDR 2021)", "https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf", "Why the lakehouse design exists."),
     ]),
-    ("Streaming", "Reason about ordering, late data, exactly-once and backpressure.", "Delta Lake lesson 4", [
+    ("Streaming", "Reason about ordering, late data, exactly-once and backpressure.", "Delta Lake lessons 8 and 9", [
         ("Apache Kafka documentation", "https://kafka.apache.org/documentation/", "Official. Start with the design section."),
         ("Confluent Developer courses", "https://developer.confluent.io/courses/", "Free video courses on Kafka."),
     ]),
