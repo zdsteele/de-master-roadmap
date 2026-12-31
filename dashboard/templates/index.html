@@ -67,7 +67,7 @@
 
 <div id="practice" style="display:none">
   <header>
-    <div><a href="#/" id="back">← Dashboard</a><h1 style="margin-top:6px"><span id="pStar"></span> <span id="pTitle"></span></h1><div class="sub" id="pSub"></div></div>
+    <div><a href="#/" id="back">← Dashboard</a><h1 style="margin-top:6px"><span id="pTitle"></span> <span id="pStar"></span></h1><div class="sub" id="pSub"></div></div>
   </header>
   <div class="prac">
     <div>
@@ -140,7 +140,7 @@ const post = async (url, body) => {
 const link = (p, text) => p.runnable ? `<a href="#/p/${encodeURIComponent(p.key)}">${esc(text)}</a>` : esc(text);
 const siteOf = u => u.includes('leetcode') ? 'LeetCode' : u.includes('hackerrank') ? 'HackerRank' : 'GeeksforGeeks';
 const outLink = p => p.link ? ` <a class="out-link" href="${esc(p.link)}" target="_blank" rel="noopener" title="Open on ${siteOf(p.link)}">${siteOf(p.link)} ↗</a>` : '';
-const star = p => `<button type="button" class="star ${p.liked ? 'on' : ''}" data-like="${esc(p.key)}" aria-pressed="${!!p.liked}" title="${p.liked ? 'Remove from favorites' : 'Add to favorites'}">${p.liked ? '★' : '☆'}</button>`;
+const star = p => `<button type="button" class="star ${p.liked ? 'on' : ''}" data-like="${esc(p.key)}" aria-pressed="${!!p.liked}" title="${p.liked ? 'Remove from favorites' : 'Add to favorites'}">${p.liked ? '★ In favorites' : '☆ Add to favorites'}</button>`;
 const inlineCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 function bars(el, rows, colorFn) {
@@ -256,11 +256,11 @@ function table() {
     && (!du || (du === 'due' ? (p.review_due && p.review_due <= today()) : p.struggle.length > 0)));
   if ($('fSort').checked) rows.sort((a, b) => (a.de_rank || 1e9) - (b.de_rank || 1e9));
   const opt = (p, v, t) => `<option value="${v}" ${p.rating === v || (!p.rating && v === 0) ? 'selected' : ''}>${t}</option>`;
-  $('rows').innerHTML = rows.map(p => `<tr><td>${star(p)} ${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${outLink(p)}</td><td class="sub">${p.de_rank ? `${p.de_rank} of ${p.de_total}<br>${p.de_tier}` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
+  $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${outLink(p)}<div style="margin-top:4px">${star(p)}</div></td><td class="sub">${p.de_rank ? `${p.de_rank} of ${p.de_total}<br>${p.de_tier}` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
     <td class="s-${p.status}">${p.status}</td><td class="sub">${p.before_tracking ? 'before tracking' : fmt(p.first_pass)}</td><td class="num">${p.failed_attempts == null ? '' : p.failed_attempts}</td>
     <td>${p.solved ? `<select data-key="${esc(p.key)}">${opt(p, 0, '—')}${opt(p, 4, 'easy for me')}${opt(p, 3, 'alone')}${opt(p, 2, 'hint')}${opt(p, 1, 'peeked')}</select>` : ''}</td>
     <td class="sub ${p.review_due && p.review_due <= today() ? 'overdue' : ''}">${p.review_due ? p.review_due : (p.solved && p.review_done ? 'done' : '')}</td>
-    <td>${p.struggle.length ? `<span class="why">${esc(p.struggle.join(' · '))}</span>` : ''}${p.note ? `<div class="sub"><i>“${esc(p.note)}”</i></div>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">${$('fLiked').checked ? 'No favorites match. Click the ☆ next to a problem to add it.' : 'No matches.'}</td></tr>`;
+    <td>${p.struggle.length ? `<span class="why">${esc(p.struggle.join(' · '))}</span>` : ''}${p.note ? `<div class="sub"><i>“${esc(p.note)}”</i></div>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">${$('fLiked').checked ? 'No favorites match. Press “☆ Add to favorites” under a problem to add it.' : 'No matches.'}</td></tr>`;
 }
 
 async function load(refresh, spark) {
