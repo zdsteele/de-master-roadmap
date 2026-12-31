@@ -148,7 +148,7 @@
    {
     "type": "run",
     "script": "ex04_dedup_null_bug.py",
-    "text": "Before clicking Run, open the file in 05_lakehouse/stage1_cluster/work and guess what is wrong with dedup_buggy. Then run it.",
+    "text": "Before clicking Run, open the file in 05_lakehouse/spark_cluster/work and guess what is wrong with dedup_buggy. Then run it.",
     "tab": "SQL/",
     "look": "Compare the queries for the two dedup versions. Look for the aggregate boxes."
    },

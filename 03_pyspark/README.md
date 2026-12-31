@@ -4,7 +4,7 @@ Interview-style PySpark: DataFrame API, joins, windows, complex types, and plan-
 
 ## Run
 ```powershell
-cd ..\05_lakehouse\stage1_cluster ; docker compose up -d      # once per session
+cd ..\05_lakehouse\spark_cluster ; docker compose up -d      # once per session
 cd ..\..\03_pyspark
 ./run.ps1 01_dataframe_basics.py                 # whole file (local[2] inside the driver container - fast start)
 ./run.ps1 03_windows.py sessionize               # one problem (by name filter) - this is what counts as a deliberate REVIEW

@@ -7,13 +7,13 @@
 
 ## Compatibility facts found (Dec 2026)
 * Delta 4.1+ ships Spark-suffixed artifacts: `delta-spark_4.1_2.13` etc.; Delta 4.5.0 supports Spark 4.1–4.3 (and dropped 4.0).
-  Delta 4.0.x is the last line for Spark 4.0. → You cannot just bump Spark in `stage1_cluster/.env`; bump **both** SPARK_VERSION and
+  Delta 4.0.x is the last line for Spark 4.0. → You cannot just bump Spark in `spark_cluster/.env`; bump **both** SPARK_VERSION and
   DELTA_VERSION and change the jar names in the Dockerfile (`delta-spark_4.1_2.13-<ver>.jar`). Check https://github.com/delta-io/delta/releases.
 * Decision rule from your brief: **if a real incompatibility shows up, fall back to the hand-rolled version** — that already exists and
-  is verified: `../stage1_cluster/work/ex05_full_refresh.py` (checkpoint delete + truncate = full refresh).
+  is verified: `../spark_cluster/work/ex05_full_refresh.py` (checkpoint delete + truncate = full refresh).
 
 ## Suggested way to do it
-1. Copy `stage1_cluster` to a sibling folder `stage5_cluster`, set `SPARK_VERSION=4.1.x` / matching `DELTA_VERSION` in `.env`, fix Dockerfile jar names, `docker compose up -d --build`.
+1. Copy `spark_cluster` to a sibling folder `stage5_cluster`, set `SPARK_VERSION=4.1.x` / matching `DELTA_VERSION` in `.env`, fix Dockerfile jar names, `docker compose up -d --build`.
 2. Put `pipeline/` (this folder) in the mounted `work/` dir and run inside the master container:
    ```
    cd /opt/work/pipeline

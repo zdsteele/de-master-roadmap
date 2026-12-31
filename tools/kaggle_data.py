@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS = ROOT / "secrets"
-DATA = ROOT / "05_lakehouse" / "stage1_cluster" / "data" / "external" / "kaggle"     # Spark sees it as /data/external/kaggle
+DATA = ROOT / "05_lakehouse" / "spark_cluster" / "data" / "external" / "kaggle"     # Spark sees it as /data/external/kaggle
 API = "https://www.kaggle.com/api/v1"
 
 

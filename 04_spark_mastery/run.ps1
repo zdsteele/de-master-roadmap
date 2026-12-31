@@ -7,7 +7,7 @@ $file = Get-ChildItem (Join-Path $PSScriptRoot "labs") -Filter "lab$($Lab)_*.py"
 if (-not $file) { Write-Error "No lab '$Lab' in labs/"; exit 1 }
 $master = if ($Cluster) { "spark://spark-master:7077" } else { "local[2]" }
 [string[]]$services = if ($Cluster) { @("spark-master","spark-worker-1","spark-worker-2","spark-worker-3") } else { @("spark-master") }
-Push-Location (Join-Path $PSScriptRoot "..\05_lakehouse\stage1_cluster")
+Push-Location (Join-Path $PSScriptRoot "..\05_lakehouse\spark_cluster")
 try {
   docker compose up -d @services
   docker compose exec -T -e "HOLD=$Hold" spark-master /opt/spark/bin/spark-submit --master $master `

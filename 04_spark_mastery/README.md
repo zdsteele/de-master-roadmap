@@ -1,6 +1,6 @@
 # Spark Mastery
 
-A course on how Apache Spark works underneath, using the local cluster in [`../05_lakehouse/stage1_cluster`](../05_lakehouse/stage1_cluster) (Spark 4.0.1, Delta 4.0.1). Databricks runs the same engine ideas with more of them hidden; learn them here where you can see them.
+A course on how Apache Spark works underneath, using the local cluster in [`../05_lakehouse/spark_cluster`](../05_lakehouse/spark_cluster) (Spark 4.0.1, Delta 4.0.1). Databricks runs the same engine ideas with more of them hidden; learn them here where you can see them.
 
 ## How to study a lesson
 1. Read the lesson.

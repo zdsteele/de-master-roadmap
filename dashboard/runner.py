@@ -120,7 +120,7 @@ def _ensure_spark():
         r = _docker("compose", "-f", str(C.CLUSTER / "docker-compose.yml"), "up", "-d", C.SPARK_CONTAINER, timeout=C.COMPOSE_TIMEOUT)
     except subprocess.TimeoutExpired:
         raise BadCode(f"The Spark container did not start within {C.COMPOSE_TIMEOUT}s. Try again in a minute, or start it yourself:\n"
-                      f"    cd 05_lakehouse/stage1_cluster\n    docker compose up -d {C.SPARK_CONTAINER}") from None
+                      f"    cd 05_lakehouse/spark_cluster\n    docker compose up -d {C.SPARK_CONTAINER}") from None
     if r.returncode != 0 or not _spark_up():
         raise BadCode("The Spark container could not be started:\n" + (r.stderr.decode("utf-8", "replace").strip()[-600:] or "no output from docker compose"))
     return True

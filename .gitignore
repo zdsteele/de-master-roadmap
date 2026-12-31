@@ -4,14 +4,14 @@ __pycache__/
 *.pyc
 .venv/
 dist/
-05_lakehouse/stage1_cluster/data/
+05_lakehouse/spark_cluster/data/
 # copyrighted book, your own copy only
 books/**/*.pdf
 
 # passwords and API tokens: stay on this computer
 secrets/
 10_kafka/data/
-05_lakehouse/stage1_cluster/notebooks/
+05_lakehouse/spark_cluster/notebooks/
 
 # your own example pages, made while asking questions; never pushed
 dashboard/local_pages/

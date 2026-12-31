@@ -18,7 +18,7 @@ title("How rows land in partitions after hashing")
 (df.repartition(8, "k").groupBy(F.spark_partition_id().alias("partition")).count()
    .orderBy("partition").show())
 title("From partitions to files in a Delta table")
-base = "/data/spark_mastery/lab03"      # in 05_lakehouse/stage1_cluster/data on your computer
+base = "/data/spark_mastery/lab03"      # in 05_lakehouse/spark_cluster/data on your computer
 states = (spark.range(0, 60, numPartitions=3)      # 3 tasks, each holding rows from both states
           .withColumn("state", F.when(F.col("id") % 2 == 0, "TX").otherwise("CA")))
 

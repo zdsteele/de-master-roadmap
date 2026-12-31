@@ -5,7 +5,7 @@ Built and run on this machine (Windows 11, Docker 27.4). **Verified = I ran it a
 
 | Stage | What | Status | Entry point |
 |---|---|---|---|
-| 1 | Spark 4.0.1 master + 3 workers, Delta 4.0.1, local disk, Spark Connect (gRPC :15002) | ✅ verified | `stage1_cluster/` |
+| 1 | Spark 4.0.1 master + 3 workers, Delta 4.0.1, local disk, Spark Connect (gRPC :15002) | ✅ verified | `spark_cluster/` |
 | 2 | MinIO (S3) + `s3a://` | ✅ verified (image swapped, see below) | `stage2_minio/` |
 | 3 | Unity Catalog OSS v0.8.0, `unity.lake.events` | ✅ verified | `stage3_unity_catalog/` |
 | 4 | Redpanda (Kafka API) → Delta bronze; plain-Python generator with late/dupe/out-of-order data | ✅ verified | `stage4_streaming_sources/`, `work/datagen.py` |
@@ -15,11 +15,11 @@ Built and run on this machine (Windows 11, Docker 27.4). **Verified = I ran it a
 
 ## Quick start
 ```powershell
-cd stage1_cluster
+cd spark_cluster
 docker compose up -d --build          # first build downloads ~1 GB
 ./submit.ps1 ex01_delta_basics.py     # (bash: ./submit.sh ex01_delta_basics.py)
 ```
-Master UI http://localhost:8080 · driver UI http://localhost:4040 (while a job runs). Data lands in `stage1_cluster/data/` (git-ignore it).
+Master UI http://localhost:8080 · driver UI http://localhost:4040 (while a job runs). Data lands in `spark_cluster/data/` (git-ignore it).
 Stack up for later stages (all overlays at once):
 ```powershell
 docker compose -f docker-compose.yml -f ../stage2_minio/docker-compose.minio.yml `
@@ -51,4 +51,4 @@ Lifecycle: `ex08_medallion_lifecycle.py` (landing→bronze→silver MERGE→gold
 
 ## Jupyter Lab
 
-On the app's **Spark → Playground** page press **Start Jupyter Lab**. Notebooks are kept in `stage1_cluster/notebooks/`, tables in `stage1_cluster/data/`. Spark UI: http://localhost:4070. Stop it with `docker compose --profile jupyter rm -sf jupyter`.
+On the app's **Spark → Playground** page press **Start Jupyter Lab**. Notebooks are kept in `spark_cluster/notebooks/`, tables in `spark_cluster/data/`. Spark UI: http://localhost:4070. Stop it with `docker compose --profile jupyter rm -sf jupyter`.

@@ -1,10 +1,10 @@
 """Dagster sketch (UNVERIFIED): the same chain as assets.   dagster dev -f defs.py
-Each asset shells out to a script already verified in stage1 (run from stage1_cluster/)."""
+Each asset shells out to a script already verified in stage1 (run from spark_cluster/)."""
 import subprocess
 
 from dagster import Definitions, asset
 
-CLUSTER_DIR = "../../stage1_cluster"
+CLUSTER_DIR = "../../spark_cluster"
 
 
 def submit(script: str, *extra: str) -> None:

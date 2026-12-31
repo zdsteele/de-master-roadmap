@@ -1,7 +1,7 @@
 """STAGE 7 - serving/query layer: DuckDB reading the Delta tables Spark wrote, with NO cluster.
 
   python -m venv .venv ; .venv\\Scripts\\activate ; pip install duckdb      (works on the host, any OS)
-  python serve_duckdb.py  [path-to-stage1_cluster/data]
+  python serve_duckdb.py  [path-to-spark_cluster/data]
 
 delta_scan() reads _delta_log directly (like any Delta reader) -> it sees exactly the committed snapshot.
 Spark = write-heavy compute; DuckDB = cheap single-node reads for dashboards, tests, notebooks.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import duckdb
 
-DATA = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent.parent / "stage1_cluster" / "data").resolve()
+DATA = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent.parent / "spark_cluster" / "data").resolve()
 con = duckdb.connect()
 con.sql("INSTALL delta; LOAD delta;")
 print("duckdb", duckdb.__version__)

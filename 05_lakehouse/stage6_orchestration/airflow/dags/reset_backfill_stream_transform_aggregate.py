@@ -1,11 +1,11 @@
 """Airflow sketch (UNVERIFIED): explicit task-dependency DAG  reset >> backfill >> stream >> transform >> aggregate.
-Assumes Airflow runs on a host that can execute `docker compose` in stage1_cluster (see README)."""
+Assumes Airflow runs on a host that can execute `docker compose` in spark_cluster (see README)."""
 from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 
-CL = "cd /path/to/05_lakehouse/stage1_cluster &&"
+CL = "cd /path/to/05_lakehouse/spark_cluster &&"
 SUBMIT = ("docker compose exec -T -e LAKE_BASE=/data spark-master /opt/spark/bin/spark-submit "
           "--master spark://spark-master:7077 --conf spark.driver.host=spark-master /opt/work/")
 

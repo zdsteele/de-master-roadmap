@@ -1,4 +1,4 @@
-# Override on top of stage1.  Run FROM stage1_cluster/ (relative paths below are relative to that project dir):
+# Override on top of stage1.  Run FROM spark_cluster/ (relative paths below are relative to that project dir):
 #   docker compose -f docker-compose.yml -f ../stage2_minio/docker-compose.minio.yml up -d --build
 # MinIO console: http://localhost:9001 (minioadmin / minioadmin)   S3 API: http://localhost:9000
 x-s3-image: &s3img
