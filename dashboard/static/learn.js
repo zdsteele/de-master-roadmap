@@ -251,24 +251,27 @@ const card = f => `<div class="file ${f.state}"><b>${short(f.name)}</b><em>${BAD
 function drawWalk() {
   const done = history_.length, h = history_[shownAt - 1], next = OPS[done];
   const group = (title, states) => { const fs = h.files.filter(f => states.includes(f.state)).sort((a, b) => a.rows[0][0] - b.rows[0][0]); return fs.length ? `<h2>${title} (${fs.length})</h2><div class="files">${fs.map(card).join('')}</div>` : ''; };
-  main.innerHTML = `<h1>Watch a table change</h1><p class="sub">Click any step to read about it. <b>Green</b> = done, <b>red</b> = not run yet, <b>blue</b> = the one you are looking at. The big blue button runs the next step.</p>
-    ${whereBox('Your practice table is in', DATA + 'walk/customers/')}
-    <p class="sub">Look in <b>walk</b>. The <b>ex01</b> folder next to it belongs to the big exercise in the Delta Lake lessons, and Reset here does not touch it.</p>
-    ${done ? `<p><button class="ghost" data-reset="walk" ${busy ? 'disabled' : ''}>↺ Reset: delete the practice table and start from scratch</button></p>` : ''}
+  const where = `${whereBox('Your practice table is in', DATA + 'walk/customers/')}
+    <p class="sub">Look in <b>walk</b>. The <b>ex01</b> folder next to it belongs to the big exercise in the Delta Lake lessons, and Reset here does not touch it.</p>`;
+  // the picture of the table comes first, so it is on screen without scrolling; the code and the other details follow it
+  main.innerHTML = `<h1>Watch a table change</h1><p class="sub"><b>Green</b> = done, <b>red</b> = not run yet, <b>blue</b> = the one you are looking at.</p>
     <div class="ops">${OPS.map((o, i) => `<button class="${i === shownAt - 1 ? 'here' : i < done ? 'did' : 'todo'}" data-show="${i + 1}" >${i < done ? '✓ ' : ''}${i + 1}. ${o[0]}</button>`).join('')}</div>
     ${next ? `<button class="big" data-step="${done + 1}" ${busy ? 'disabled' : ''}>${busy ? 'Running… leave this page open' : `▶ Do step ${done + 1}: ${next[0]}`}</button>`
            : '<a class="btn" href="/learn/delta">All done. Back to the lesson</a>'}
+    ${done ? `<button class="ghost" data-reset="walk" ${busy ? 'disabled' : ''}>↺ Reset</button>` : ''}
     ${problem ? `<pre class="out">${esc(problem)}</pre>` : ''}
-    ${h ? `<h1 class="step-title">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
-      <p class="sub">T is the table's folder: "/data/walk/customers"</p><p>${esc(OPS[shownAt - 1][2])}</p>
+    ${h ? `<h1 class="step-title">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
+      ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}
+      <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
+          ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
+      ${quiz(shownAt)}
+      <h2>The PySpark code that ran</h2><pre class="out">${esc(code.steps[shownAt - 1] || OPS[shownAt - 1][1])}</pre>
+      <p class="sub">T is the table's folder: "/data/walk/customers"</p>
       <div class="lookbox"><b>👀 One Spark UI for all the steps</b><ol><li><a class="btn" target="sparkwalk" href="http://localhost:4050/SQL/">Open the Spark UI</a> once, and leave that tab open.</li>
         <li>After each step, press <b>F5</b> in that tab. A new query named <b>STEP ${shownAt}</b> appears. Click it. Skip the ones marked IGNORE.</li></ol>
         <p class="sub">Only steps run since this Spark session started are listed. Reset starts a fresh, empty one.</p></div>
-      ${schemaCard()}${folder(h)}
-      <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
-          ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
-      ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}${quiz(shownAt)}` : preview(shownAt, done)}
+      ${schemaCard()}${folder(h)}${where}` : preview(shownAt, done) + where}
     `;
 }
 // a step that has not been run yet: what it will do, before there is anything to show
