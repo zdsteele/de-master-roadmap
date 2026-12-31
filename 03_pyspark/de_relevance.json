@@ -1,0 +1,56 @@
+{
+ "tiers": [
+  {
+   "name": "Core",
+   "why": "Filtering with NULLs, joins, aggregations, dedup, latest row per key and window functions: what Spark pipelines are mostly made of.",
+   "problems": [
+    "filter_not_eu",
+    "revenue_by_region",
+    "latest_per_key",
+    "dedup_null_safe",
+    "customers_without_orders",
+    "top_n_per_group",
+    "orders_with_customer",
+    "running_total",
+    "select_and_rename",
+    "tier_customers",
+    "pivot_status_counts",
+    "pct_of_total",
+    "clean_emails",
+    "delta_from_previous",
+    "join_with_broadcast",
+    "partition_by_key"
+   ]
+  },
+  {
+   "name": "Useful",
+   "why": "Sessions and as-of joins, nested data, more joins and dates, and the performance habits interviewers ask about.",
+   "problems": [
+    "sessionize",
+    "scd2_as_of",
+    "explode_tags",
+    "parse_json_events",
+    "struct_flatten",
+    "lookup_by_id",
+    "fewer_partitions",
+    "employees_with_manager",
+    "customers_with_big_orders",
+    "null_report",
+    "days_to_ship",
+    "moving_avg3",
+    "longest_login_streak",
+    "zoh_interval_join",
+    "tag_summary",
+    "approx_distinct_users"
+   ]
+  },
+  {
+   "name": "Occasional",
+   "why": "Narrower functions that are easy to look up.",
+   "problems": [
+    "map_lookup",
+    "label_length"
+   ]
+  }
+ ]
+}

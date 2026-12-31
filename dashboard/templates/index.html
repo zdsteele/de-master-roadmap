@@ -52,7 +52,7 @@
       <label class="sub"><input type="checkbox" id="fLiked"> ★ favorites only</label>
       <label class="sub"><input type="checkbox" id="fSort"> sort by data engineering relevance</label>
     </div>
-    <div class="scroll"><table><thead><tr><th>Problem</th><th title="1 = most useful for a data engineer. DSA problems only.">DE rank</th><th>Set</th><th>Diff</th><th>Status</th><th>First solved</th><th>Fails first</th><th>How it went</th><th>Review</th><th title="Flagged by you, rated hint or peeked, or a failed review. These come back after 1, 3, 7, 14 and 30 days.">Struggled</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Problem</th><th title="1 = most useful for a data engineer. DSA, SQL and PySpark are each ranked on their own.">DE rank</th><th>Set</th><th>Diff</th><th>Status</th><th>First solved</th><th>Fails first</th><th>How it went</th><th>Review</th><th title="Flagged by you, rated hint or peeked, or a failed review. These come back after 1, 3, 7, 14 and 30 days.">Struggled</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 
   <div class="cols even">
@@ -177,7 +177,7 @@ function renderTables(tables, statement) {
     + (first.length && rest.length ? `<details class="other"><summary class="sub">Other tables (${rest.length}): ${rest.map(t => esc(t.name)).join(', ')}</summary>${rest.map(grid).join('')}</details>` : '');
 }
 
-const deRank = p => p.de_rank ? `DE rank ${p.de_rank} of ${p.de_total}` : '';          // 1 = most useful to a data engineer (DSA only)
+const deRank = p => p.de_rank ? `${p.kind} rank ${p.de_rank} of ${p.de_total}` : '';          // 1 = most useful to a data engineer, ranked separately per kind
 const nextLink = n => `<a class="next" href="#/p/${encodeURIComponent(n.key)}"><span>${esc(n.title)}</span><span class="sub">${esc(n.set)}${n.de_rank ? ` · ${deRank(n)} (${esc(n.de_tier)})` : ''}</span><span class="pill ${n.diff}">${n.diff}</span></a>`;
 
 /* "Feeling like a challenge?": the notoriously hard problems are kept out of the daily queue and offered here, a few at a time. The same few show all day
@@ -254,7 +254,7 @@ function table() {
   const s = $('fSet').value, st = $('fStatus').value, df = $('fDiff').value, du = $('fDue').value, q = $('fText').value.toLowerCase();
   const rows = DATA.problems.filter(p => (!s || p.set === s) && (!st || p.status === st) && (!df || p.diff === df) && (!q || p.title.toLowerCase().includes(q)) && (!$('fLiked').checked || p.liked)
     && (!du || (du === 'due' ? (p.review_due && p.review_due <= today()) : p.struggle.length > 0)));
-  if ($('fSort').checked) rows.sort((a, b) => (a.de_rank || 1e9) - (b.de_rank || 1e9));
+  if ($('fSort').checked) rows.sort((a, b) => a.kind.localeCompare(b.kind) || (a.de_rank || 1e9) - (b.de_rank || 1e9));
   const opt = (p, v, t) => `<option value="${v}" ${p.rating === v || (!p.rating && v === 0) ? 'selected' : ''}>${t}</option>`;
   $('rows').innerHTML = rows.map(p => `<tr><td>${link(p, p.title)}${p.lc ? ` <span class="sub">LC ${p.lc}</span>` : ''}${outLink(p)}<div style="margin-top:4px">${star(p)}</div></td><td class="sub">${p.de_rank ? `${p.de_rank} of ${p.de_total}<br>${p.de_tier}` : ''}</td><td>${esc(p.set)}</td><td><span class="pill ${p.diff}">${p.diff}</span></td>
     <td class="s-${p.status}">${p.status}</td><td class="sub">${p.before_tracking ? 'before tracking' : fmt(p.first_pass)}</td><td class="num">${p.failed_attempts == null ? '' : p.failed_attempts}</td>

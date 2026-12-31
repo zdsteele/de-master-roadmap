@@ -99,10 +99,11 @@ def _json(path, default):
         return default
 
 
-def de_relevance():
-    """{DSA test name: (rank, tier)} from 01_dsa/de_relevance.json: 1 = most useful to a data engineer."""
+def de_relevance(kind):
+    """{problem name: (rank, tier)} for one kind, from <its folder>/de_relevance.json: 1 = most useful to a data engineer. Each kind is ranked on its own."""
     out = {}
-    for tier in _json(C.ROOT / "01_dsa" / "de_relevance.json", {"tiers": []})["tiers"]:
+    folder = {"DSA": "01_dsa", "SQL": "02_sql", "PySpark": "03_pyspark"}[kind]
+    for tier in _json(C.ROOT / folder / "de_relevance.json", {"tiers": []})["tiers"]:
         for name in tier["problems"]:
             out[name] = (len(out) + 1, tier["name"])
     return out
@@ -117,11 +118,11 @@ def _build(signature):
             items += _file_items(py, kind)
     items += _sql_items()
     links = {**_json(C.ROOT / "01_dsa" / "links.json", {}), **_json(C.ROOT / "02_sql" / "links.json", {})}
-    ranks = de_relevance()
+    ranks = {kind: de_relevance(kind) for kind in ("DSA", "SQL", "PySpark")}
     for it in items:
         it["link"] = links.get(it["key"], "")
-        it["de_rank"], it["de_tier"] = ranks.get(it["name"], (None, "")) if it["kind"] == "DSA" else (None, "")
-        it["de_total"] = len(ranks)
+        it["de_rank"], it["de_tier"] = ranks[it["kind"]].get(it["name"], (None, ""))
+        it["de_total"] = len(ranks[it["kind"]])
     return items
 
 

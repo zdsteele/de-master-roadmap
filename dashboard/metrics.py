@@ -20,7 +20,6 @@ import datetime as dt
 from collections import Counter, defaultdict
 
 import config as C
-import priority
 import problems
 import store
 
@@ -137,7 +136,7 @@ def practice_state(it):
 
 
 # ---------------------------------------------------------------- whole dashboard
-_INTERNAL = ("kind", "marks", "pinned", "lapses", "score", "reviewed_today")        # per-problem facts the page never reads; kept out of the payload
+_INTERNAL = ("marks", "pinned", "lapses", "score", "reviewed_today")        # per-problem facts the page never reads; kept out of the payload
 
 
 def _tally(items, field):
@@ -215,7 +214,7 @@ def stats():
     solved = sorted((it for it in items if it["first_pass"]), key=lambda it: it["first_pass"])
     due = [it for it in items if it["review_due"] and it["review_due"] <= today.isoformat()]
     todo = sorted((it for it in items if it["runnable"] and it["status"] == "TODO" and it["diff"] not in C.CHALLENGE_DIFFS),     # the notoriously hard ones are not "next up"
-                  key=lambda it: priority.rank(it["key"]))                                                                 # most useful for data engineer interviews first (priority.py)
+                  key=lambda it: it["de_rank"] or 10**6)                                                                 # most useful for data engineer interviews first (priority.py)
     mix = _daily_mix(solved, todo, today)
     got, goal = sum(m["got"] for m in mix), sum(m["goal"] for m in mix)
     if got < goal:                                                  # what is left of today's goal, per kind, in priority order
@@ -232,7 +231,7 @@ def stats():
     by_set, by_diff = _tally(items, "set"), _tally(items, "diff")
     kind = lambda k: [sum(i["solved"] for i in items if i["kind"] == k), sum(1 for i in items if i["kind"] == k)]
     pick = lambda it, *keys: {k: it[k] for k in keys}
-    link = ("title", "set", "diff", "key", "runnable", "de_rank", "de_tier", "de_total")
+    link = ("title", "set", "kind", "diff", "key", "runnable", "de_rank", "de_tier", "de_total")
     reviews = sorted(due, key=lambda it: (not it["pinned"], -it["score"], it["review_due"]))        # your # @review pins first, then struggled-with, then most overdue
     done_today = sum(it["reviewed_today"] for it in items)
     pinned = sum(it["pinned"] for it in reviews)
