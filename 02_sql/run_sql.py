@@ -155,20 +155,20 @@ def main():
         log and log_result(n, "PASS" if passed else "FAIL", mode)
         if mine_out and good and not extra:
             print("   your result:")
-            print(table(mcols, sorted(rows, key=lambda r: [(v is None, str(v)) for v in r])))
+            print(table(mcols, rows))
         if extra:
             if "error" in extra:
                 print(f"   your query failed there: {extra['error']}")
             else:
                 print("   your result there:")
-                print(table(extra["mcols"], sorted(extra["mrows"], key=lambda r: [(v is None, str(v)) for v in r])))
+                print(table(extra["mcols"], extra["mrows"]))
             print("   expected there (column order matters, names don't):")
-            print(table(extra["scols"], norm(extra["srows"])))
+            print(table(extra["scols"], extra["srows"]))
         if not good:
             print("   your result:")
-            print(table(mcols, sorted(rows, key=lambda r: [(v is None, str(v)) for v in r])))
+            print(table(mcols, rows))
             print("   expected (column order matters, names don't):")
-            print(table(scols, norm(srows)))
+            print(table(scols, srows))
     print(f"\n{ok} passed, {todo} todo")
 
 
