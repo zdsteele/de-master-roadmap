@@ -21,6 +21,7 @@ bp = Blueprint("learn", __name__)
 log = logging.getLogger("dash.learn")
 
 PICTURES = C.ROOT / "05_lakehouse" / "pictures.json"
+SPARK_SHOTS = PICTURES.with_name("spark_ui.json")
 BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
@@ -119,9 +120,11 @@ def steps_of(track):
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
     goals = build._read_json(C.ROOT / "05_lakehouse" / "goals.json", {})      # "what this lesson teaches", shown at the top
     pictures = build._read_json(PICTURES, {})                                 # the animated pictures of each lesson
+    shots = build._read_json(SPARK_SHOTS, {})                                 # annotated Spark UI screenshots
     for step in steps:
         step["goal"] = goals.get(step["id"])
         step["pictures"] = pictures.get(step["id"], [])
+        step["shots"] = shots.get(step["id"], [])
         for n, task in enumerate(step["tasks"], 1):
             task["id"] = f"{step['id']}:{task.get('n', n)}"      # "n" keeps saved ticks on their task when others are removed
             task["done"] = done.get(task["id"], task.get("passed", False))

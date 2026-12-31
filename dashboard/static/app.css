@@ -162,6 +162,10 @@
 
   /* animated lesson pictures (pictures.js) */
   .picture { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:12px 0 18px; }
+  .picture .shotsay { min-height:3em; margin:8px 0; }
+  .shotview { max-height:460px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .shotcanvas { position:relative; overflow:hidden; } .shotcanvas img { display:block; width:100%; height:auto; }
+  .shotmark { position:absolute; border:3px solid #e8590c; border-radius:6px; box-shadow:0 0 0 4000px rgba(20,30,60,.16); transition:all .35s; pointer-events:none; }
   .picture h3 { margin:0 0 8px; font-size:17px; } .picbar { display:flex; gap:8px; flex-wrap:wrap; }
   .picsay { font-size:16px; line-height:1.5; min-height:50px; margin:10px 0 6px; }
   .piccode { margin:0 0 8px; padding:8px 12px; min-height:44px; border-radius:8px; background:var(--bg); font:13px/1.5 Consolas,monospace; white-space:pre-wrap; }

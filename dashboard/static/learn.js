@@ -117,6 +117,7 @@ function draw() {
     <h1>Lesson ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
     ${step.goal ? `<div class="goal"><b>🎯 What this lesson teaches</b><p>${esc(step.goal.teaches)}</p><b>You are done when you can:</b><ul>${step.goal.can.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
     ${step.pictures?.length ? '<p class="sub">The pictures show what happens. You do not need to open any Python file to follow this lesson.</p><div id="pics"></div>' : ''}
+    ${step.shots?.length ? '<p class="sub">This is what the Spark UI shows for this lesson, from a real run on this computer. To look around yourself, press Run in the tasks below, then Open Spark UI.</p><div id="shots"></div>' : ''}
     <div class="track big"><div class="fill" style="width:${100 * count / step.tasks.length}%"></div></div>
     <p class="sub">This lesson has ${step.tasks.length} tasks, numbered below. ${count} done. Do them top to bottom.</p>`
     + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
@@ -127,6 +128,7 @@ function draw() {
     + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this lesson over</button></p>` : '')
     + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Lesson ${at + 1} finished. Go to lesson ${at + 2} →</button>` : '');
   if (step.pictures?.length) Pictures.mount(document.getElementById('pics'), step.id, step.pictures);
+  if (step.shots?.length) SparkShots.mount(document.getElementById('shots'), step.id, step.shots);
 }
 
 const find = id => steps.flatMap(s => s.tasks).find(t => t.id === id);
