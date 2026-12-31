@@ -1,347 +1,112 @@
 [
  {
   "id": "lake-01",
-  "title": "What a Delta table actually is",
-  "why": "A Delta table is just a folder. Today you open the folder and see it for yourself.",
+  "title": "The transaction log: what a Delta table really is",
+  "why": "Every other feature of Delta comes from one idea: a log that says which files count.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-01:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## The problem\nPlain Parquet files in a folder have no idea of a *transaction*. If a job dies halfway, readers see half the data. If two jobs write at once, they can trample each other. Nothing says which files are the real ones.\n\n## The answer: a log next to the data\n```\norders/\n  part-00000-...snappy.parquet      <- the rows\n  part-00001-...snappy.parquet\n  _delta_log/\n    00000000000000000000.json       <- version 0\n    00000000000000000001.json       <- version 1\n```\nEvery change is **one new numbered file** in `_delta_log`. It lists actions:\n\n| Action | Meaning |\n|---|---|\n| `add` | this data file is now part of the table (with row count and min/max values) |\n| `remove` | this file is no longer part of the table |\n| `metaData` | the schema, partition columns and settings |\n| `protocol` | what a tool must support to use the table |\n| `commitInfo` | what was done, when and by whom |\n\n## How a reader works\nIt reads the log **in order**, adds and removes files from a list, and ends with exactly the files that make up the table now. It never trusts the folder listing, because removed files are still lying there. To avoid replaying thousands of commits, Delta writes a **checkpoint** (a Parquet summary) now and then, and readers start from it.\n\n## What this gives you (ACID)\n- **Atomic:** a write counts only when its commit file exists. A crashed job leaves stray files that nobody reads.\n- **Consistent:** the schema is checked before the commit.\n- **Isolated:** a reader works from one version from start to finish, even while others write. Keeping several versions like this is called *multiversion concurrency control*.\n- **Durable:** the commit is a file in storage.\n\n## Two writers\nDelta uses **optimistic concurrency**: do the work first, then try to create the next numbered commit. Only one writer can create a given number. The other checks whether the winner changed anything it depended on; if not it commits as the next number, if so it fails and must retry."
+   },
+   {
+    "id": "lake-01:1",
     "type": "read",
     "page": 27,
-    "text": "Read all of Chapter 1 (about 20 pages). Focus on 'Anatomy of a Delta Lake Table' and 'Delta Transaction Protocol'."
+    "text": "Read Chapter 1 (about 20 pages): the anatomy of a table and the transaction protocol."
    },
    {
-    "n": 2,
     "type": "walk",
-    "text": "Do buttons 1 to 4 (create, append, update, delete). After each one, look at which files are new and which were removed."
+    "text": "Do buttons 1 to 4 (create, append, update, delete). After each one, look at which files are new and which were removed.",
+    "id": "lake-01:2"
    },
    {
-    "n": 3,
     "type": "file",
     "path": "walk/customers/_delta_log/00000000000000000000.json",
-    "text": "This is the raw log entry from button 1. Find the 'metaData' line (the schema) and the 'add' lines (the data files)."
+    "text": "This is the raw log entry from button 1. Find the 'metaData' line (the schema) and the 'add' lines (the data files).",
+    "id": "lake-01:3"
    },
    {
-    "n": 4,
     "type": "file",
     "path": "walk/customers/_delta_log/00000000000000000002.json",
-    "text": "This is the raw log entry from button 3. Find the 'remove' lines and the 'add' lines."
+    "text": "This is the raw log entry from button 3. Find the 'remove' lines and the 'add' lines.",
+    "id": "lake-01:4"
    },
    {
-    "n": 5,
     "type": "answer",
     "text": "In your own words: what turns a folder of Parquet files into a Delta table?",
-    "answer": "The _delta_log folder: an ordered series of commit files recording which Parquet files were added and removed (plus schema and settings). Readers replay the log to learn which files make up the table right now. Listing the folder alone would give wrong answers, because removed files are still there."
+    "answer": "The _delta_log folder: an ordered series of commit files recording which Parquet files were added and removed (plus schema and settings). Readers replay the log to learn which files make up the table right now. Listing the folder alone would give wrong answers, because removed files are still there.",
+    "id": "lake-01:5"
    },
    {
-    "n": 6,
     "type": "answer",
     "text": "The UPDATE changed only 5 rows. Why does the log remove whole files and add new ones?",
-    "answer": "Parquet files are never edited in place. Delta rewrites each file that holds a matching row (copy-on-write): the log adds the new file and marks the old one removed. The old file stays on disk. Deletion vectors avoid the rewrite by recording which rows are gone in a small side file."
-   },
-   {
-    "n": 7,
-    "type": "lesson",
-    "text": "Three ideas from the end of the chapter.",
-    "body": "- **Table features.** A table lists the special abilities it uses (for example deletion vectors). A tool that lacks one of them refuses the table instead of damaging it.\n- **Delta Kernel.** A shared library that understands the log, so each tool does not have to re-implement the rules.\n- **UniForm.** Delta can also write the metadata that Iceberg readers expect, so they read the same Parquet files without a copy."
-   },
-   {
-    "n": 8,
-    "type": "quiz",
-    "text": "An old tool opens a table that uses a feature the tool does not know. What should happen?",
-    "choices": [
-     "It reads it and ignores the feature",
-     "It upgrades the table",
-     "It refuses the table"
-    ],
-    "right": 2,
-    "why": "Ignoring a feature could give wrong results. For example, it might show rows that a deletion vector marks as deleted."
-   }
-  ]
- },
- {
-  "id": "lake-11",
-  "title": "Setting Delta up",
-  "why": "What has to be installed before Spark can read and write Delta, and the other ways to use it.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 47,
-    "text": "Skim Chapter 2 (about 18 pages). You do not need to install anything: your cluster already has Delta."
-   },
-   {
-    "n": 2,
-    "type": "lesson",
-    "text": "How your cluster was set up.",
-    "body": "Delta is a **library added to Spark**, not a separate server. Spark needs three things:\n\n1. The Delta jar files, in a version that matches the Spark version (yours: Spark 4.0.1 with Delta 4.0.1).\n2. `spark.sql.extensions` set to `io.delta.sql.DeltaSparkSessionExtension` (adds the Delta SQL commands).\n3. `spark.sql.catalog.spark_catalog` set to `org.apache.spark.sql.delta.catalog.DeltaCatalog` (lets table names mean Delta tables).\n\nYours are in `05_lakehouse/spark_cluster/conf/spark-defaults.conf`. On your own laptop, `pip install delta-spark` does the job, and without Spark there is `pip install deltalake`. Databricks has it built in."
-   },
-   {
-    "n": 3,
-    "type": "quiz",
-    "text": "A new Spark install reads Parquet but says it does not know the 'delta' format. Most likely cause?",
-    "choices": [
-     "The data is too large",
-     "The table needs VACUUM",
-     "The Delta library is not added"
-    ],
-    "right": 2,
-    "why": "Delta is an add-on. Without its jars and the two settings, Spark does not know the format."
-   },
-   {
-    "n": 4,
-    "type": "answer",
-    "text": "Why must the Delta version match the Spark version?",
-    "answer": "Delta plugs into Spark's internal parts, which change between Spark releases. A Delta build made for another Spark version can fail when starting or while running."
+    "answer": "Parquet files are never edited in place. Delta rewrites each file that holds a matching row (copy-on-write): the log adds the new file and marks the old one removed. The old file stays on disk. Deletion vectors avoid the rewrite by recording which rows are gone in a small side file.",
+    "id": "lake-01:6"
    }
   ]
  },
  {
   "id": "lake-02",
-  "title": "Create, read, update, delete, merge",
-  "why": "The everyday operations, plus time travel.",
+  "title": "Changing data: update, delete, MERGE and time travel",
+  "why": "The everyday work. Files are never edited, so every change means new files and a new commit.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-02:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## Files are never edited\nParquet files cannot be changed in place. To update 5 rows, Delta **rewrites every file that contains one of them**, then commits: `remove` the old file, `add` the new one. This is **copy-on-write**. (Deletion vectors, in the next lesson, avoid some rewrites.)\n\n```sql\nUPDATE orders SET status = 'shipped' WHERE order_id = 7;\nDELETE FROM orders WHERE order_date < '2025-01-01';\n```\n\n## MERGE: update or insert in one commit\n```sql\nMERGE INTO customers AS t\nUSING updates AS s\nON t.id = s.id\nWHEN MATCHED AND s.deleted THEN DELETE\nWHEN MATCHED THEN UPDATE SET *\nWHEN NOT MATCHED THEN INSERT *\n```\nMERGE **fails** if two source rows match the same target row, because it cannot know which one should win. So clean the source first:\n\n```python\nw = Window.partitionBy(\"id\").orderBy(F.col(\"updated_at\").desc())\nlatest = updates.withColumn(\"rn\", F.row_number().over(w)).filter(\"rn = 1\").drop(\"rn\")\n```\nChoose the winner **on purpose** (newest timestamp, for example). And be careful with NULLs: a group of duplicates should be thrown away only when *every* copy is bad, not when any one is.\n\nRunning the same MERGE twice gives the same table. That makes it safe to retry, which matters in every pipeline.\n\n## Time travel\nOld files stay until they are cleaned up, so old versions can still be read:\n\n```sql\nSELECT * FROM orders VERSION AS OF 3;\nSELECT * FROM orders TIMESTAMP AS OF '2026-03-01';\nDESCRIBE HISTORY orders;                      -- who changed what, and when\nRESTORE TABLE orders TO VERSION AS OF 3;      -- undo, as a new commit\n```\nUse it to debug a bad load, to rerun a report exactly, or to undo a mistake. It is **not a backup**: once `VACUUM` removes the old files, those versions are gone."
+   },
+   {
     "type": "read",
     "page": 65,
-    "text": "Read Chapter 3 (about 18 pages). You do not need to type the examples."
+    "text": "Read Chapter 3 (about 18 pages): create, read, update, delete, merge and history. No need to type the examples.",
+    "id": "lake-02:1"
    },
    {
-    "n": 2,
     "type": "walk",
-    "text": "Do buttons 5 to 8: merge, tiny writes, compact, time travel."
+    "text": "Do buttons 5 to 8: merge, tiny writes, compact, time travel.",
+    "id": "lake-02:2"
    },
    {
-    "n": 3,
     "type": "answer",
     "text": "Version 1 had 20 rows. How can Delta still show it after you deleted rows?",
-    "answer": "DELETE did not erase the old files; it only marked them removed in a newer commit. Reading version 1 replays the log up to commit 1, which still points at the old files. After VACUUM removes them, that version can no longer be read."
+    "answer": "DELETE did not erase the old files; it only marked them removed in a newer commit. Reading version 1 replays the log up to commit 1, which still points at the old files. After VACUUM removes them, that version can no longer be read.",
+    "id": "lake-02:3"
    },
    {
-    "n": 4,
     "type": "answer",
     "text": "MERGE fails if two source rows match the same target row. What do you do about it?",
-    "answer": "Deduplicate the source to one row per key before merging (pick the winner deliberately, for example the latest timestamp). Otherwise Delta cannot know which row should win."
-   }
-  ]
- },
- {
-  "id": "lake-05",
-  "title": "Deduplication and safe upserts",
-  "why": "A real bug: one NULL copy throws away a whole group of good rows.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 79,
-    "text": "Re-read the 'Merge' section of Chapter 3."
+    "answer": "Deduplicate the source to one row per key before merging (pick the winner deliberately, for example the latest timestamp). Otherwise Delta cannot know which row should win.",
+    "id": "lake-02:4"
    },
    {
-    "n": 3,
     "type": "answer",
     "text": "In the dedup picture: when should a group of duplicate rows be dropped?",
-    "answer": "Only when every copy is NULL. The buggy version drops the group if any copy is NULL, losing the good copies that agree."
-   }
-  ]
- },
- {
-  "id": "lake-12",
-  "title": "Delta without Spark: connectors",
-  "why": "Other tools read and write the same tables, because the log is an open rulebook.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 85,
-    "text": "Read Chapter 4 (about 30 pages). Skim the Java code and setup files: the idea of each connector is what matters."
-   },
-   {
-    "n": 2,
-    "type": "lesson",
-    "text": "The three main connectors.",
-    "body": "| Tool | What it is for |\n|---|---|\n| **Flink** | Continuous processing. `DeltaSource` reads a table, `DeltaSink` writes one. |\n| **Kafka Delta Ingest** | A small Rust program that does one job: copy a Kafka topic into a Delta table. No Spark cluster. |\n| **Trino** | Fast SQL queries over Delta tables. It needs a metastore to know which tables exist. |\n\nThey can all share one table because each follows the same log rules."
-   },
-   {
-    "n": 3,
-    "type": "quiz",
-    "text": "You only need to copy one Kafka topic into Delta, as cheaply as possible. What fits?",
-    "choices": [
-     "Kafka Delta Ingest",
-     "Trino",
-     "A large Spark cluster"
-    ],
-    "right": 0,
-    "why": "It is a small single-purpose program. Trino is for querying."
-   },
-   {
-    "n": 4,
-    "type": "answer",
-    "text": "Why can Flink write a table that Spark then reads correctly?",
-    "answer": "Both follow the Delta transaction protocol: data goes into Parquet files and a commit in _delta_log says which files were added or removed. The reader only needs the log and the files, not the tool that wrote them."
-   }
-  ]
- },
- {
-  "id": "lake-03",
-  "title": "Maintenance: small files, checkpoints, VACUUM",
-  "why": "Why tables get slow, and what OPTIMIZE and VACUUM really do.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 115,
-    "text": "Read Chapter 5 (about 24 pages)."
-   },
-   {
-    "n": 2,
-    "type": "walk",
-    "text": "Do button 9 (VACUUM) and see which files disappear."
-   },
-   {
-    "n": 5,
-    "type": "answer",
-    "text": "Right after OPTIMIZE, can you still time travel to version 2? Why?",
-    "answer": "Yes. OPTIMIZE writes new compacted files and marks the small ones removed, but does not delete them. Time travel breaks only after VACUUM deletes them, once they are older than the retention window (7 days by default)."
-   },
-   {
-    "n": 6,
-    "type": "answer",
-    "text": "A table has thousands of commits. How does a reader avoid replaying all of them?",
-    "answer": "Delta periodically writes a checkpoint Parquet file summarising the table state, and _last_checkpoint names the newest one. A reader loads it and replays only the JSON commits after it."
-   }
-  ]
- },
- {
-  "id": "lake-13",
-  "title": "Python and Rust applications (delta-rs)",
-  "why": "For small jobs you can use Delta from plain Python, with no cluster at all.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 141,
-    "text": "Read Chapter 6 (about 24 pages). Skim the AWS Lambda setup."
-   },
-   {
-    "n": 2,
-    "type": "lesson",
-    "text": "The deltalake package.",
-    "body": "```python\nfrom deltalake import DeltaTable, write_deltalake\n\nwrite_deltalake(\"orders\", df, mode=\"append\")          # also: error, overwrite, ignore\ndt = DeltaTable(\"orders\")\ndt.files()                                            # the files the log says are current\ndt.to_pandas(filters=[(\"year\", \"=\", 2026)])           # reads only the files that can match\ndt.delete(\"id % 2 == 0\")                              # same log, same rules as Spark\n```\n\nIt runs on **one machine**, so the data it works on must fit that machine. On AWS S3, when several writers may write at once, they need a DynamoDB table to take turns.\n\nYour cluster does not include this package, so this lesson is reading only."
-   },
-   {
-    "n": 3,
-    "type": "quiz",
-    "text": "A function handles a few thousand new rows every time a file arrives. What is the lighter choice?",
-    "choices": [
-     "A Spark cluster",
-     "deltalake (delta-rs)",
-     "Trino"
-    ],
-    "right": 1,
-    "why": "Starting a cluster costs far more than the work itself."
-   },
-   {
-    "n": 4,
-    "type": "answer",
-    "text": "What do you gain and what do you give up with delta-rs compared with Spark?",
-    "answer": "Gain: quick start, little memory, cheap, runs anywhere Python runs. Give up: no cluster, so it cannot spread work over many machines."
-   }
-  ]
- },
- {
-  "id": "lake-04",
-  "title": "Streaming: checkpoints and late data",
-  "why": "Where a stream remembers its place, and how late events disappear without an error.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 165,
-    "text": "Read Chapter 7 up to 'Advanced Usage with Apache Spark' (about 17 pages)."
-   },
-   {
-    "n": 4,
-    "type": "answer",
-    "text": "What does a stream keep in its checkpoint folder, and why does that matter after a crash?",
-    "answer": "offsets/ records what each batch plans to read (written before processing) and commits/ records that it finished, plus state for stateful operations. On restart the stream redoes an unfinished batch and continues after the last committed one."
-   },
-   {
-    "n": 5,
-    "type": "answer",
-    "text": "Why was the late event dropped, and who tells you?",
-    "answer": "Its event time was older than the watermark (newest event time seen minus the allowed lateness). Nobody tells you: there is no error. More lateness means fewer drops but more state and slower results."
-   }
-  ]
- },
- {
-  "id": "lake-06",
-  "title": "Streaming in depth: reprocessing, exactly-once and change feed",
-  "why": "How to run a stream again, or retry it, without doubling your data.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 182,
-    "text": "Read from 'Advanced Usage with Apache Spark' to the end of Chapter 7 (about 16 pages). Spend most time on idempotent writes and Change Data Feed."
-   },
-   {
-    "n": 4,
-    "type": "answer",
-    "text": "What are the two halves of a correct full refresh?",
-    "answer": "Truncate the target AND reset the checkpoint. Resetting only the checkpoint re-reads all history into a table that already has it."
-   },
-   {
-    "n": 5,
-    "type": "answer",
-    "text": "Why did the strict < > join lose a row?",
-    "answer": "A zero-duration stage sitting exactly on a reading boundary overlaps nothing under strict comparisons. Inclusive <= >= matches it."
-   },
-   {
-    "n": 6,
-    "type": "lesson",
-    "text": "Controlling a stream, and writing from it safely.",
-    "body": "**Pace.** `maxFilesPerTrigger` and `maxBytesPerTrigger` limit how much one batch takes in.\n\n**Retries without duplicates.** If you write inside `foreachBatch` and the batch is retried, the same rows can be written twice. Give each write a name and a number:\n\n```python\n(df.write.format(\"delta\")\n   .option(\"txnAppId\", \"orders_job\")     # who is writing: keep it the same\n   .option(\"txnVersion\", batch_id)       # which batch this is\n   .mode(\"append\").save(path))\n```\n\nDelta remembers the last number for that name and **skips** a write it has already done.\n\n**Change Data Feed.** Turn on `delta.enableChangeDataFeed` and you can read *what changed*, not only the current rows. Each row carries `_change_type` (insert, update_preimage, update_postimage, delete) and `_commit_version`."
-   },
-   {
-    "n": 7,
-    "type": "quiz",
-    "text": "A foreachBatch job crashes after writing batch 7 and runs batch 7 again. Which options stop a second copy?",
-    "choices": [
-     "skipChangeCommits",
-     "txnAppId and txnVersion",
-     "maxFilesPerTrigger"
-    ],
-    "right": 1,
-    "why": "Delta sees that this writer already committed number 7 and skips it."
-   },
-   {
-    "n": 8,
-    "type": "answer",
-    "text": "When would you read the Change Data Feed instead of the table itself?",
-    "answer": "When a downstream table must apply updates and deletes, or only needs what changed since last time. Reading the table gives current rows only, and a plain stream cannot carry changed rows forward."
+    "answer": "Only when every copy is NULL. The buggy version drops the group if any copy is NULL, losing the good copies that agree.",
+    "id": "lake-05:3"
    }
   ]
  },
  {
   "id": "lake-14",
-  "title": "Advanced features: rules, generated columns, deletion vectors",
-  "why": "Let the table itself fill in values, refuse bad rows, and delete without rewriting files.",
+  "title": "Trustworthy tables: schema, rules and deletion vectors",
+  "why": "Bad data that gets in is far more expensive than a failed write.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-14:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## Schema enforcement: the default\nA write whose columns or types do not fit the table **fails**. Nothing is partly written. This stops an upstream change from silently corrupting your table.\n\n## Schema evolution: on purpose\n```python\ndf.write.format(\"delta\").mode(\"append\").option(\"mergeSchema\", \"true\").save(path)   # add the new columns\n```\n```sql\nALTER TABLE orders ADD COLUMNS (coupon STRING);       -- clearer: you name what you add\n```\n`mergeSchema` is convenient, but it accepts whatever arrives. When the source is not yours, naming columns with `ALTER TABLE` is safer. Replacing the whole schema needs `overwriteSchema`, which breaks readers that expect the old one.\n\n## Rules on the data\n```sql\nALTER TABLE orders ALTER COLUMN order_id SET NOT NULL;\nALTER TABLE orders ADD CONSTRAINT positive CHECK (amount > 0);\n```\nA write with **one** bad row is refused **completely**. Adding a constraint also checks the rows already there.\n\n## Columns the table fills in\n- **Generated column:** computed from others, for example `year` from `order_date`. Declared when the table is created.\n- **Identity column:** Delta hands out ID numbers.\n- **Comments:** say what a table or column means. Write them for the next person.\n\n## Deletion vectors\nDeleting one row from a 500 MB file would normally rewrite all 500 MB. With deletion vectors, Delta keeps the file and writes a tiny side file saying **which rows to skip**. This is called **merge-on-read**.\n\n```sql\nALTER TABLE orders SET TBLPROPERTIES ('delta.enableDeletionVectors' = true);\n```\n| | Copy-on-write | Deletion vectors |\n|---|---|---|\n| Writing | slow: rewrites files | fast: tiny side file |\n| Reading | nothing extra | skips marked rows |\n| Catch | | older tools may not read the table; rows stay on disk until the file is rewritten |\n\nThat last point matters for privacy requests: to really remove the data, rewrite the file and then `VACUUM`."
+   },
+   {
+    "id": "lake-14:read",
     "type": "read",
     "page": 199,
-    "text": "Read Chapter 8 (about 14 pages)."
+    "text": "Read Chapter 8 (about 14 pages): generated columns, comments, constraints and deletion vectors. Schema enforcement and evolution are in Chapter 5."
    },
    {
-    "n": 2,
-    "type": "lesson",
-    "text": "Four features that live in the table's metadata.",
-    "body": "- **Generated column:** the table computes it, for example `year` from `day`. Identity columns generate ID numbers.\n- **Comments:** describe the table and columns for the next person.\n- **Constraints:** `NOT NULL` and `CHECK (amount > 0)`. A write with one bad row is refused **completely**.\n- **Deletion vectors:** instead of rewriting a data file to remove a row, Delta writes a tiny side file saying which rows to skip. Writing gets cheaper, reading does a little more work."
-   },
-   {
-    "n": 4,
     "type": "quiz",
     "text": "1,000 rows are inserted and one breaks a CHECK constraint. How many are added?",
     "choices": [
@@ -350,60 +115,125 @@
      "1,000"
     ],
     "right": 0,
-    "why": "A write is one transaction. It succeeds as a whole or not at all."
+    "why": "A write is one transaction. It succeeds as a whole or not at all.",
+    "id": "lake-14:4"
    },
    {
-    "n": 5,
     "type": "answer",
     "text": "When do deletion vectors help, and what is the price?",
-    "answer": "They help when a few rows are deleted or updated inside large files, because the files are not rewritten. The price: readers must skip the marked rows, old readers may not support the feature, and the rows stay on disk until the file is rewritten."
+    "answer": "They help when a few rows are deleted or updated inside large files, because the files are not rewritten. The price: readers must skip the marked rows, old readers may not support the feature, and the rows stay on disk until the file is rewritten.",
+    "id": "lake-14:5"
    }
   ]
  },
  {
-  "id": "lake-08",
-  "title": "Medallion architecture end to end",
-  "why": "Raw data in, business numbers out.",
+  "id": "lake-04",
+  "title": "Streaming: checkpoints, late data and exactly-once",
+  "why": "A stream is the log read again and again: what is new since last time?",
   "tasks": [
    {
-    "n": 1,
-    "type": "read",
-    "page": 213,
-    "text": "Read Chapter 9 (about 25 pages)."
+    "id": "lake-04:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## A Delta table as a stream\nBecause every change is a numbered commit, \"what is new\" is easy: the commits after the last one processed.\n\n```python\n(spark.readStream.format(\"delta\").load(\"/bronze/events\")\n   .writeStream.format(\"delta\")\n   .option(\"checkpointLocation\", \"/checkpoints/events\")\n   .trigger(availableNow=True)          # process what is waiting, then stop\n   .start(\"/silver/events\"))\n```\n\n## The checkpoint is the memory\n| Folder | Holds |\n|---|---|\n| `offsets/` | what each batch is **about to** read (written first) |\n| `commits/` | the batches that **finished** |\n| `state/` | running totals and the watermark, for stateful queries |\n\nAfter a crash the stream redoes the unfinished batch. Delete the checkpoint and it believes it has seen nothing.\n\n## Updates and deletes in the source\nA stream expects **appends**. If the source rows are updated or deleted, it stops with an error. Your choices:\n- `skipChangeCommits`: ignore those commits entirely (the changes never arrive downstream).\n- `ignoreDeletes`: only for deletes of whole partitions.\n- **Change Data Feed**: if downstream must receive the changes.\n\nTo limit how much a batch takes: `maxFilesPerTrigger`, `maxBytesPerTrigger`.\n\n## Late data and the watermark\nFor windows (\"count per 5 minutes\") Spark must decide when a window is finished. The **watermark** is the newest event time seen **minus** the delay you allow:\n\n```python\nevents.withWatermark(\"event_time\", \"10 minutes\").groupBy(F.window(\"event_time\", \"5 minutes\")).count()\n```\nAn event older than the watermark is **dropped without any error**. A longer delay loses fewer events but keeps more in memory and gives results later.\n\n## Writing exactly once\nThe Delta sink records each batch, so a normal stream does not write twice. Inside `foreachBatch` you write yourself, so tell Delta who and which batch:\n\n```python\ndf.write.format(\"delta\").option(\"txnAppId\", \"orders_job\").option(\"txnVersion\", batch_id).mode(\"append\").save(path)\n```\nOr make the write a `MERGE`, which is safe to repeat.\n\n## Reprocessing everything\nA **full refresh** has two halves: empty the target **and** reset the checkpoint. Do only the second and every row appears twice.\n\n## Change Data Feed\n```sql\nALTER TABLE customers SET TBLPROPERTIES ('delta.enableChangeDataFeed' = true);\n```\n```python\nspark.read.format(\"delta\").option(\"readChangeFeed\", \"true\").option(\"startingVersion\", 5).load(path)\n```\nEach row carries `_change_type` (`insert`, `update_preimage`, `update_postimage`, `delete`) and `_commit_version`."
    },
    {
-    "n": 3,
+    "id": "lake-04:1",
+    "type": "read",
+    "page": 165,
+    "text": "Read Chapter 7 (about 32 pages): Delta as source and sink, options, idempotent writes and Change Data Feed."
+   },
+   {
     "type": "answer",
-    "text": "One sentence each: what is bronze, silver and gold for?",
-    "answer": "Bronze keeps raw data plus ingestion details so you can replay it. Silver is cleaned, typed and deduplicated. Gold is aggregated for the people or dashboards that consume it."
+    "text": "What does a stream keep in its checkpoint folder, and why does that matter after a crash?",
+    "answer": "offsets/ records what each batch plans to read (written before processing) and commits/ records that it finished, plus state for stateful operations. On restart the stream redoes an unfinished batch and continues after the last committed one.",
+    "id": "lake-04:4"
+   },
+   {
+    "type": "answer",
+    "text": "Why was the late event dropped, and who tells you?",
+    "answer": "Its event time was older than the watermark (newest event time seen minus the allowed lateness). Nobody tells you: there is no error. More lateness means fewer drops but more state and slower results.",
+    "id": "lake-04:5"
+   },
+   {
+    "type": "answer",
+    "text": "What are the two halves of a correct full refresh?",
+    "answer": "Truncate the target AND reset the checkpoint. Resetting only the checkpoint re-reads all history into a table that already has it.",
+    "id": "lake-06:4"
+   },
+   {
+    "type": "answer",
+    "text": "Why did the strict < > join lose a row?",
+    "answer": "A zero-duration stage sitting exactly on a reading boundary overlaps nothing under strict comparisons. Inclusive <= >= matches it.",
+    "id": "lake-06:5"
+   },
+   {
+    "type": "quiz",
+    "text": "A foreachBatch job crashes after writing batch 7 and runs batch 7 again. Which options stop a second copy?",
+    "choices": [
+     "skipChangeCommits",
+     "txnAppId and txnVersion",
+     "maxFilesPerTrigger"
+    ],
+    "right": 1,
+    "why": "Delta sees that this writer already committed number 7 and skips it.",
+    "id": "lake-06:7"
+   },
+   {
+    "type": "answer",
+    "text": "When would you read the Change Data Feed instead of the table itself?",
+    "answer": "When a downstream table must apply updates and deletes, or only needs what changed since last time. Reading the table gives current rows only, and a plain stream cannot carry changed rows forward.",
+    "id": "lake-06:8"
    }
   ]
  },
  {
-  "id": "lake-07",
-  "title": "Making queries fast",
-  "why": "File skipping, clustering and spill.",
+  "id": "lake-03",
+  "title": "Fast and healthy tables",
+  "why": "Slow queries usually mean too many files, or reading files that could have been skipped.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-03:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## Small files\nFrequent small writes and streams leave thousands of tiny files. Every query must list and open each one.\n\n```sql\nOPTIMIZE orders;                                  -- rewrite small files into big ones (about 1 GB)\nOPTIMIZE orders WHERE order_date >= '2026-03-01'; -- only the recent part\n```\nIt changes no data, only the layout, so streams reading the table ignore it. You can also prevent small files at write time with the table properties `delta.autoOptimize.optimizeWrite` and `delta.autoOptimize.autoCompact`.\n\n## Cleaning up\n`OPTIMIZE`, `UPDATE` and `DELETE` only **mark** old files removed. `VACUUM` deletes them from disk.\n\n```sql\nVACUUM orders DRY RUN;     -- show what would go\nVACUUM orders;             -- delete removed files older than 7 days\n```\n| Setting | Default | Controls |\n|---|---|---|\n| `delta.deletedFileRetentionDuration` | 1 week | how long removed files survive VACUUM |\n| `delta.logRetentionDuration` | 30 days | how long history is kept |\n\nTime travel needs **both** the log entry and the files. Never shorten the retention below your longest-running reader or stream.\n\n## Reading less: file skipping\nThe log keeps the **min and max** of each column per file (by default for the first 32 columns). A filter that falls outside a file's range skips that file without opening it. This only works well when similar values sit in the same files.\n\n| Technique | What it does | Use when |\n|---|---|---|\n| `OPTIMIZE ... ZORDER BY (a, b)` | sorts data so several columns cluster | you filter on a few columns |\n| `CLUSTER BY (a)` (liquid clustering) | same goal; you can change the columns later | new tables, changing query patterns |\n| Partitioning | one folder per value | very large tables, few distinct values |\n| Bloom filter | \"can this value be in this file?\" | looking up single IDs |\n\n## When not to partition\nDo **not** partition a table under about 1 TB, and aim for at least 1 GB in each partition. Never partition by something with millions of values, such as a customer ID: you get millions of tiny folders. Cluster on it instead.\n\n## Fixing a table\n`DESCRIBE DETAIL` shows file count and size, `DESCRIBE HISTORY` shows what happened, and `RESTORE` undoes a bad change. Changing partitioning means rewriting the table (`REPLACE TABLE`), which can break readers."
+   },
+   {
+    "id": "lake-03:1",
+    "type": "read",
+    "page": 115,
+    "text": "Read Chapter 5 (about 24 pages): table settings, OPTIMIZE, partitioning, restore and VACUUM."
+   },
+   {
+    "id": "lake-03:read10",
     "type": "read",
     "page": 239,
-    "text": "Read Chapter 10 (about 29 pages)."
+    "text": "Read Chapter 10 (about 29 pages): performance tuning, statistics, clustering and bloom filters."
    },
    {
-    "n": 3,
+    "type": "walk",
+    "text": "Do button 9 (VACUUM) and see which files disappear.",
+    "id": "lake-03:2"
+   },
+   {
+    "type": "answer",
+    "text": "Right after OPTIMIZE, can you still time travel to version 2? Why?",
+    "answer": "Yes. OPTIMIZE writes new compacted files and marks the small ones removed, but does not delete them. Time travel breaks only after VACUUM deletes them, once they are older than the retention window (7 days by default).",
+    "id": "lake-03:5"
+   },
+   {
+    "type": "answer",
+    "text": "A table has thousands of commits. How does a reader avoid replaying all of them?",
+    "answer": "Delta periodically writes a checkpoint Parquet file summarising the table state, and _last_checkpoint names the newest one. A reader loads it and replays only the JSON commits after it.",
+    "id": "lake-03:6"
+   },
+   {
     "type": "answer",
     "text": "Same data, same filter: why can one layout read a single file and another read them all?",
-    "answer": "Delta stores min and max values per file in the log. If rows are clustered on the filtered column, most files' ranges exclude the value and are skipped. If the values are scattered, every file might contain it."
+    "answer": "Delta stores min and max values per file in the log. If rows are clustered on the filtered column, most files' ranges exclude the value and are skipped. If the values are scattered, every file might contain it.",
+    "id": "lake-07:3"
    },
    {
-    "n": 4,
-    "type": "lesson",
-    "text": "Three more tools from this chapter.",
-    "body": "| Tool | What it does | Use it when |\n|---|---|---|\n| **Statistics** | Min and max per file (by default the first 32 columns) | Always on: put filter columns early in wide tables |\n| **Liquid clustering** (`CLUSTER BY`) | Keeps rows with similar values together, and you can change the columns later | You filter on high-variety columns and would otherwise over-partition |\n| **Bloom filter index** | A small per-file answer to \"can this value be in here?\" | Looking up single values such as an ID |"
-   },
-   {
-    "n": 5,
     "type": "quiz",
     "text": "Your table is filtered by customer_id, which has 2 million values. What fits best?",
     "choices": [
@@ -412,29 +242,41 @@
      "Run VACUUM more often"
     ],
     "right": 1,
-    "why": "Partitioning by it would make millions of tiny folders. Clustering keeps similar values in the same files."
+    "why": "Partitioning by it would make millions of tiny folders. Clustering keeps similar values in the same files.",
+    "id": "lake-07:5"
    }
   ]
  },
  {
-  "id": "lake-17",
-  "title": "Design patterns from real companies",
-  "why": "How three companies used Delta, and which idea you can borrow.",
+  "id": "lake-08",
+  "title": "Designing a lakehouse: bronze, silver, gold",
+  "why": "How the pieces become a pipeline that other people can rely on.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-08:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## The lakehouse\nCheap object storage and open files (a data lake) **plus** the guarantees of a warehouse (transactions, schema, history). Delta's log supplies the guarantees, so one copy of the data serves reporting and machine learning.\n\n## The medallion layers\n| Layer | Holds | Rules |\n|---|---|---|\n| **Bronze** | raw data as it arrived, plus when and from where | append only, change nothing, so you can replay it |\n| **Silver** | cleaned, typed, deduplicated, joined | enforce schema and constraints, quarantine bad rows |\n| **Gold** | totals and tables shaped for a purpose | what dashboards and people read |\n\n```python\nbronze = raw.withColumn(\"ingested_at\", F.current_timestamp()).withColumn(\"source_file\", F.col(\"_metadata.file_path\"))\nsilver = bronze.filter(\"order_id IS NOT NULL\").dropDuplicates([\"order_id\"])\ngold   = silver.groupBy(\"order_date\").agg(F.sum(\"amount\").alias(\"revenue\"))\n```\nWhy keep bronze? When the cleaning logic turns out to be wrong, you rebuild silver and gold from it instead of asking the source to send everything again.\n\nStreams connect the layers: each one reads the new commits of the layer before. Use `trigger(availableNow=True)` to run them as scheduled batch jobs.\n\n## Patterns from real teams\n| Company | Problem | What they did | Borrow |\n|---|---|---|---|\n| **Comcast** | huge stream of voice-remote events, costly to process | one Spark job writing Delta instead of many | a table that handles many writes safely simplifies the pipeline |\n| **Scribd** | simple ingestion on big Spark clusters | small Rust programs (delta-rs) | use a small tool for a simple job |\n| **DoorDash** | many databases to copy | change data capture through Kafka into Delta | send the changes, not whole tables |\n\n**Change data capture** means reading a database's log of inserts, updates and deletes and applying them downstream with a `MERGE`.\n\n## Questions to ask about any design\nWhat is one row? Can I replay this step? What happens if it runs twice? Who reads it, and how fresh must it be?"
+   },
+   {
+    "id": "lake-08:1",
+    "type": "read",
+    "page": 213,
+    "text": "Read Chapter 9 (about 25 pages): the lakehouse and the medallion architecture."
+   },
+   {
+    "id": "lake-08:read11",
     "type": "read",
     "page": 269,
-    "text": "Read Chapter 11 (about 20 pages)."
+    "text": "Read Chapter 11 (about 20 pages): the three company stories."
    },
    {
-    "n": 2,
-    "type": "lesson",
-    "text": "Three stories, one idea each.",
-    "body": "| Company | Problem | What they did | Idea to borrow |\n|---|---|---|---|\n| **Comcast** | Huge stream of voice-remote events, very costly to process | One Spark job writing Delta instead of many separate jobs | A table that handles many small writes safely lets you simplify the pipeline |\n| **Scribd** | Simple ingestion running on large Spark clusters | Small Rust programs (delta-rs) | Use a small tool for a simple job |\n| **DoorDash** | Many databases to copy into the lakehouse | Change data capture: database changes go through Kafka into Delta | Ship the changes, not the whole table |"
+    "type": "answer",
+    "text": "One sentence each: what is bronze, silver and gold for?",
+    "answer": "Bronze keeps raw data plus ingestion details so you can replay it. Silver is cleaned, typed and deduplicated. Gold is aggregated for the people or dashboards that consume it.",
+    "id": "lake-08:3"
    },
    {
-    "n": 3,
     "type": "quiz",
     "text": "What does change data capture (CDC) send downstream?",
     "choices": [
@@ -443,35 +285,47 @@
      "Only the schema"
     ],
     "right": 1,
-    "why": "Sending changes is far smaller than copying everything, and the data stays fresher."
+    "why": "Sending changes is far smaller than copying everything, and the data stays fresher.",
+    "id": "lake-17:3"
    },
    {
-    "n": 4,
     "type": "answer",
     "text": "Pick one of the three ideas. Where could it apply to work you know?",
-    "answer": "Any concrete answer works. A good one names the current cost (full reloads, a large cluster for a small job, or many overlapping jobs) and what would replace it."
+    "answer": "Any concrete answer works. A good one names the current cost (full reloads, a large cluster for a small job, or many overlapping jobs) and what would replace it.",
+    "id": "lake-17:4"
    }
   ]
  },
  {
   "id": "lake-09",
-  "title": "Governance, object storage and a catalog",
-  "why": "Who may see which data, and how cloud platforms store and name tables.",
+  "title": "Governance: access, catalogs, lineage and sharing",
+  "why": "Who may see the data, how people find it, where it came from and how to share it.",
   "tasks": [
    {
-    "n": 1,
+    "id": "lake-09:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## Access\nGive permissions to **roles** (engineer, analyst, scientist), not to individuals, and give each only what the job needs (**least privilege**).\n\n```sql\nGRANT SELECT ON TABLE prod.gold.revenue TO `analysts`;\n```\nMark sensitive columns (**classification**) so rules can follow them, and keep an **audit log** of who did what.\n\n## Catalog\nA catalog (or metastore) is where tables are looked up. It maps a name to a location and holds the permissions:\n\n```\ncatalog . schema . table          e.g.  prod.silver.orders\n```\nWithout one, people pass file paths around. **Unity Catalog** is a widely used one, available as open source and inside Databricks. It also governs files (volumes) and models.\n\n## Metadata\nWrite down what one row means, the owner, column meanings and units, what is sensitive and how often it updates.\n\n```sql\nALTER TABLE orders ALTER COLUMN email COMMENT 'personal data';\nDESCRIBE HISTORY orders;\n```\n\n## Lineage and monitoring\n**Lineage** is the map of which tables and jobs produced which. It answers \"this source is wrong, what else is wrong?\". Monitoring watches freshness, volume and quality, so you hear about a problem before your users do.\n\n## Delta Sharing\nGive another team or company read access to **live** tables without exporting copies.\n\n- The **provider** puts tables in a **share** and runs a sharing **server**.\n- The **recipient** gets a **profile file**: the server address and a secret token. Treat it like a password.\n- The server checks the token and returns short-lived links to the Parquet files.\n\n```python\ndelta_sharing.load_as_pandas(\"profile.share#my_share.sales.orders\")\n```\nRemove the recipient's access and the next request is refused."
+   },
+   {
+    "id": "lake-09:1",
     "type": "read",
     "page": 289,
-    "text": "Read Chapter 12, 'Lakehouse Governance and Security' (about 34 pages)."
+    "text": "Read Chapter 12 (about 34 pages): governance and security."
    },
    {
-    "n": 3,
-    "type": "lesson",
-    "text": "The governance ideas, short.",
-    "body": "- **Identity and role.** Give permissions to roles (engineer, analyst, scientist), not to individual people.\n- **Least privilege.** Each role gets only what its job needs, for example analysts read gold, not bronze.\n- **Classify data.** Mark personal or sensitive columns so rules can be applied to them.\n- **Audit log.** A record of who did what, kept so you can answer questions later."
+    "id": "lake-09:read13",
+    "type": "read",
+    "page": 323,
+    "text": "Read Chapter 13 (about 22 pages): metadata, catalogs and lineage."
    },
    {
-    "n": 4,
+    "id": "lake-09:read14",
+    "type": "read",
+    "page": 345,
+    "text": "Read Chapter 14 (about 24 pages): Delta Sharing. Skim the REST request details."
+   },
+   {
     "type": "quiz",
     "text": "Who should an analyst's role usually be able to read?",
     "choices": [
@@ -480,35 +334,16 @@
      "Gold tables"
     ],
     "right": 2,
-    "why": "Gold is prepared for consumers. Raw data can hold sensitive or messy fields."
+    "why": "Gold is prepared for consumers. Raw data can hold sensitive or messy fields.",
+    "id": "lake-09:4"
    },
    {
-    "n": 5,
     "type": "answer",
     "text": "What does a catalog give you that a folder path does not?",
-    "answer": "A name (catalog.schema.table) that stays the same if the files move, one place to set permissions, and a way for people to find the table and see its schema."
-   }
-  ]
- },
- {
-  "id": "lake-15",
-  "title": "Metadata, catalogs and lineage",
-  "why": "Finding a table, knowing what it means, and knowing where its data came from.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 323,
-    "text": "Read Chapter 13 (about 22 pages)."
+    "answer": "A name (catalog.schema.table) that stays the same if the files move, one place to set permissions, and a way for people to find the table and see its schema.",
+    "id": "lake-09:5"
    },
    {
-    "n": 2,
-    "type": "lesson",
-    "text": "Three words to keep apart.",
-    "body": "- **Metadata:** facts about data: names, types, comments, owner, history.\n- **Catalog (metastore):** the service where you look tables up. Unity Catalog names them in three parts: `catalog.schema.table`.\n- **Lineage:** the path data took: which tables and jobs produced this one. It answers \"if this source is wrong, what else is wrong?\"\n\n**Leave a trail on the table itself.** Comments say what columns mean, and a note on a change says why it happened:\n\n```python\nspark.sql(\"ALTER TABLE customers ALTER COLUMN email COMMENT 'personal data'\")\nspark.conf.set(\"spark.databricks.delta.commitInfo.userMetadata\", \"ticket 42: customer asked to be removed\")\nspark.sql(\"DELETE FROM customers WHERE id = 2\")\nspark.sql(\"DESCRIBE HISTORY customers\")   # the note shows next to the DELETE\n```"
-   },
-   {
-    "n": 4,
     "type": "quiz",
     "text": "A source table turns out to be wrong. What tells you which reports are affected?",
     "choices": [
@@ -517,35 +352,16 @@
      "Lineage"
     ],
     "right": 2,
-    "why": "Lineage is the map from sources to everything built on them."
+    "why": "Lineage is the map from sources to everything built on them.",
+    "id": "lake-15:4"
    },
    {
-    "n": 5,
     "type": "answer",
     "text": "What would you record about a table so a new teammate can use it without asking you?",
-    "answer": "What one row means, the owner, column meanings and units, which columns are sensitive, how often it updates and where the data comes from."
-   }
-  ]
- },
- {
-  "id": "lake-16",
-  "title": "Sharing data with Delta Sharing",
-  "why": "Give another team or company read access to a live table without sending them copies.",
-  "tasks": [
-   {
-    "n": 1,
-    "type": "read",
-    "page": 345,
-    "text": "Read Chapter 14 (about 24 pages). Skim the REST request details."
+    "answer": "What one row means, the owner, column meanings and units, which columns are sensitive, how often it updates and where the data comes from.",
+    "id": "lake-15:5"
    },
    {
-    "n": 2,
-    "type": "lesson",
-    "text": "Who does what.",
-    "body": "- A **share** is a named bundle: share, then schema, then table.\n- The **provider** owns the data and runs a sharing **server**.\n- The **recipient** gets a small **profile file**: the server address and a secret token.\n\nThe server checks the token and hands back short-lived links to the Parquet files. The recipient reads them straight from storage.\n\n```python\nimport delta_sharing\ndelta_sharing.load_as_pandas(\"profile.share#my_share.sales.orders\")\n```\n\nTreat the profile file like a password."
-   },
-   {
-    "n": 3,
     "type": "quiz",
     "text": "The provider updates the shared table. What must the recipient do to see it?",
     "choices": [
@@ -554,13 +370,99 @@
      "Download a new profile file"
     ],
     "right": 1,
-    "why": "They read the live table's files. There is no copy to refresh."
+    "why": "They read the live table's files. There is no copy to refresh.",
+    "id": "lake-16:3"
    },
    {
-    "n": 4,
     "type": "answer",
     "text": "Why is sharing better than exporting CSV files to the other team?",
-    "answer": "No copies to keep in sync, they always see the current data, access can be removed in one place, and types and schema are kept."
+    "answer": "No copies to keep in sync, they always see the current data, access can be removed in one place, and types and schema are kept.",
+    "id": "lake-16:4"
+   }
+  ]
+ },
+ {
+  "id": "lake-12",
+  "title": "Delta beyond your Spark cluster",
+  "why": "The log is an open rulebook, so many tools can use the same table.",
+  "tasks": [
+   {
+    "id": "lake-12:explain",
+    "type": "lesson",
+    "text": "Start here: the whole idea, in one place.",
+    "body": "## One table, many engines\nAny tool that follows the log protocol can read or write the table. No copies, no exports.\n\n- **Table features:** a table lists the abilities it uses (for example deletion vectors). A tool lacking one refuses the table instead of damaging it.\n- **Delta Kernel:** a shared library that understands the log, so each tool need not re-implement the rules.\n- **UniForm:** Delta can also write the metadata Iceberg readers expect.\n\n## Spark\nDelta is a **library** added to Spark: the jar files (matching your Spark version) and two settings.\n\n```\nspark.sql.extensions              io.delta.sql.DeltaSparkSessionExtension\nspark.sql.catalog.spark_catalog   org.apache.spark.sql.delta.catalog.DeltaCatalog\n```\nYours are in `05_lakehouse/spark_cluster/conf/spark-defaults.conf`.\n\n## Other tools\n| Tool | For |\n|---|---|\n| **Flink** | continuous processing (`DeltaSource`, `DeltaSink`) |\n| **Kafka Delta Ingest** | copying a Kafka topic into a table, without Spark |\n| **Trino** | fast SQL over the tables (needs a metastore) |\n| **delta-rs** (`deltalake`) | Python or Rust programs on one machine |\n\n```python\nfrom deltalake import DeltaTable, write_deltalake\nwrite_deltalake(\"orders\", df, mode=\"append\")\nDeltaTable(\"orders\").to_pandas(filters=[(\"year\", \"=\", 2026)])     # reads only files that can match\n```\ndelta-rs starts instantly and is cheap, but it cannot spread work over many machines. On AWS S3, several writers need a DynamoDB table to take turns."
+   },
+   {
+    "id": "lake-12:read2",
+    "type": "read",
+    "page": 47,
+    "text": "Skim Chapter 2 (about 18 pages): the ways to install. Your cluster already has Delta."
+   },
+   {
+    "id": "lake-12:1",
+    "type": "read",
+    "page": 85,
+    "text": "Read Chapter 4 (about 30 pages). Skim the Java code and setup files."
+   },
+   {
+    "id": "lake-12:read6",
+    "type": "read",
+    "page": 141,
+    "text": "Read Chapter 6 (about 24 pages): delta-rs. Skim the AWS Lambda setup."
+   },
+   {
+    "type": "quiz",
+    "text": "A new Spark install reads Parquet but says it does not know the 'delta' format. Most likely cause?",
+    "choices": [
+     "The data is too large",
+     "The table needs VACUUM",
+     "The Delta library is not added"
+    ],
+    "right": 2,
+    "why": "Delta is an add-on. Without its jars and the two settings, Spark does not know the format.",
+    "id": "lake-11:3"
+   },
+   {
+    "type": "answer",
+    "text": "Why must the Delta version match the Spark version?",
+    "answer": "Delta plugs into Spark's internal parts, which change between Spark releases. A Delta build made for another Spark version can fail when starting or while running.",
+    "id": "lake-11:4"
+   },
+   {
+    "type": "quiz",
+    "text": "You only need to copy one Kafka topic into Delta, as cheaply as possible. What fits?",
+    "choices": [
+     "Kafka Delta Ingest",
+     "Trino",
+     "A large Spark cluster"
+    ],
+    "right": 0,
+    "why": "It is a small single-purpose program. Trino is for querying.",
+    "id": "lake-12:3"
+   },
+   {
+    "type": "answer",
+    "text": "Why can Flink write a table that Spark then reads correctly?",
+    "answer": "Both follow the Delta transaction protocol: data goes into Parquet files and a commit in _delta_log says which files were added or removed. The reader only needs the log and the files, not the tool that wrote them.",
+    "id": "lake-12:4"
+   },
+   {
+    "type": "quiz",
+    "text": "A function handles a few thousand new rows every time a file arrives. What is the lighter choice?",
+    "choices": [
+     "A Spark cluster",
+     "deltalake (delta-rs)",
+     "Trino"
+    ],
+    "right": 1,
+    "why": "Starting a cluster costs far more than the work itself.",
+    "id": "lake-13:3"
+   },
+   {
+    "type": "answer",
+    "text": "What do you gain and what do you give up with delta-rs compared with Spark?",
+    "answer": "Gain: quick start, little memory, cheap, runs anywhere Python runs. Give up: no cluster, so it cannot spread work over many machines.",
+    "id": "lake-13:4"
    }
   ]
  },
@@ -570,15 +472,15 @@
   "why": "Put it together in your own pipeline.",
   "tasks": [
    {
-    "n": 1,
     "type": "read",
     "page": 269,
-    "text": "Skim Chapter 11 again and pick one design idea for your own project."
+    "text": "Skim Chapter 11 again and pick one design idea for your own project.",
+    "id": "lake-10:1"
    },
    {
-    "n": 2,
     "type": "do",
-    "text": "Open CAPSTONE.md in the project folder: one end-to-end pipeline on real data using data modeling, Delta, Spark, tuning and orchestration."
+    "text": "Open CAPSTONE.md in the project folder: one end-to-end pipeline on real data using data modeling, Delta, Spark, tuning and orchestration.",
+    "id": "lake-10:2"
    }
   ]
  }
