@@ -106,25 +106,30 @@ function body(task) {
   return '';
 }
 
-const LABEL = {tune: 'Experiment', sql: 'Write the query', quiz: 'Check', compare: 'Compare', design: 'Draw', walk: 'Watch', read: 'Read', lesson: 'Read', run: 'Run', file: 'Look', answer: 'Answer', do: 'Do'};
+const LABEL = {tune: 'Experiment', sql: 'Write the query', quiz: 'Check', compare: 'Compare', design: 'Draw', walk: 'Watch', read: 'Read', lesson: 'Explained', run: 'Run', file: 'Look', answer: 'Answer', do: 'Do'};
 
 function draw() {
-  const step = steps[at], here = step.tasks.findIndex(t => !t.done);
+  const step = steps[at], reading = step.tasks.filter(t => t.type === 'read');
+  const tasks = [...reading, ...step.tasks.filter(t => t.type !== 'read')];          // a book chapter is always the first thing to do
+  const here = tasks.findIndex(t => !t.done);
+  const card = (t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
+        <div class="n">${t.done ? '✓' : i + 1}</div>
+        <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${where(t)}${body(t)}
+          <div class="finish"><button class="${t.done ? 'ghost' : ''}" data-tick="${t.id}">${t.done ? 'Undo' : 'Done ✓'}</button></div></div>
+      </section>`;
   const count = step.tasks.filter(t => t.done).length;
   main.innerHTML = `<div class="stepbar"><button class="ghost" data-go="${at - 1}" ${at ? '' : 'disabled'}>← Back</button>
       <select id="pick">${steps.map((s, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${s.done ? '✓ ' : ''}Lesson ${i + 1}: ${esc(s.title)}</option>`).join('')}</select>
       <button class="ghost" data-go="${at + 1}" ${at < steps.length - 1 ? '' : 'disabled'}>Next →</button></div>
     <h1>Lesson ${at + 1} of ${steps.length}: ${esc(step.title)}</h1><p class="sub">${esc(step.why)}</p>
     ${step.goal ? `<div class="goal"><b>🎯 What this lesson teaches</b><p>${esc(step.goal.teaches)}</p><b>You are done when you can:</b><ul>${step.goal.can.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
-    ${step.pictures?.length ? '<p class="sub">The pictures show what happens. You do not need to open any Python file to follow this lesson.</p><div id="pics"></div>' : ''}
-    ${step.shots?.length ? '<p class="sub">This is what the Spark UI shows for this lesson, from a real run on this computer. To look around yourself, press Run in the tasks below, then Open Spark UI.</p><div id="shots"></div>' : ''}
     <div class="track big"><div class="fill" style="width:${100 * count / step.tasks.length}%"></div></div>
     <p class="sub">This lesson has ${step.tasks.length} tasks, numbered below. ${count} done. Do them top to bottom.</p>`
-    + step.tasks.map((t, i) => `<section class="task ${t.done ? 'did' : ''} ${i === here ? 'here' : ''}" id="t${i}">
-        <div class="n">${t.done ? '✓' : i + 1}</div>
-        <div class="what">${i === here ? '<em>You are here</em>' : ''}<p><b>${LABEL[t.type]}.</b> ${esc(t.text)}</p>${where(t)}${body(t)}
-          <div class="finish"><button class="${t.done ? 'ghost' : ''}" data-tick="${t.id}">${t.done ? 'Undo' : 'Done ✓'}</button></div></div>
-      </section>`).join('')
+    + reading.map(card).join('')
+    + `
+    ${step.pictures?.length ? '<p class="sub">The pictures show what happens. You do not need to open any Python file to follow this lesson.</p><div id="pics"></div>' : ''}
+    ${step.shots?.length ? '<p class="sub">This is what the Spark UI shows for this lesson, from a real run on this computer. To look around yourself, press Run in the tasks below, then Open Spark UI.</p><div id="shots"></div>' : ''}`
+    + tasks.slice(reading.length).map((t, i) => card(t, reading.length + i)).join('')
     + (track !== 'sql' && step.tasks.some(t => t.done || t.mine) ? `<p style="margin-top:24px"><button class="ghost" data-restart="${step.id}">↺ Start this lesson over</button></p>` : '')
     + (step.done && at < steps.length - 1 ? `<button class="big" data-go="${at + 1}">Lesson ${at + 1} finished. Go to lesson ${at + 2} →</button>` : '');
   if (step.pictures?.length) Pictures.mount(document.getElementById('pics'), step.id, step.pictures);
