@@ -262,6 +262,7 @@ function drawWalk() {
     ${problem ? `<pre class="out">${esc(problem)}</pre>` : ''}
     ${h ? `<h1 class="step-title">Step ${shownAt}: ${OPS[shownAt - 1][0]}</h1><p>${esc(OPS[shownAt - 1][2])}</p>
       ${h.answer ? `<p><b>${esc(h.answer)}</b></p>` : ''}
+      ${folder(h)}
       ${group('The table right now', ['new', 'live'])}${group('Just removed by this step', ['removed'])}${group('Deleted from disk', ['gone'])}${group('Older files still on disk', ['dead'])}
       <h2>What got written in the log</h2>${h.commits.length ? h.commits.map(c => `<div class="commit"><b>Version ${c.version}: ${esc(c.operation)}</b>
           ${c.added.map(n => `<div class="s-PASS">+ add ${short(n)}</div>`).join('')}${c.removed.map(n => `<div class="s-FAIL">− remove ${short(n)}</div>`).join('')}</div>`).join('') : '<p class="sub">Nothing. Reading never writes to the log.</p>'}
@@ -271,7 +272,7 @@ function drawWalk() {
       <div class="lookbox"><b>👀 One Spark UI for all the steps</b><ol><li><a class="btn" target="sparkwalk" href="http://localhost:4050/SQL/">Open the Spark UI</a> once, and leave that tab open.</li>
         <li>After each step, press <b>F5</b> in that tab. A new query named <b>STEP ${shownAt}</b> appears. Click it. Skip the ones marked IGNORE.</li></ol>
         <p class="sub">Only steps run since this Spark session started are listed. Reset starts a fresh, empty one.</p></div>
-      ${schemaCard()}${folder(h)}${where}` : preview(shownAt, done) + where}
+      ${schemaCard()}${where}` : preview(shownAt, done) + where}
     `;
 }
 // a step that has not been run yet: what it will do, before there is anything to show
