@@ -1,5 +1,7 @@
 # Capstone: one end-to-end project on real data
 
+Follow it step by step in the app under **Capstone project**.
+
 **When:** after the fundamentals (the Delta Lake lessons, the Spark deep dive and the data modeling exercises).
 
 Build one pipeline from a real, public, changing data source to tables someone could use. It has to use everything learned here:

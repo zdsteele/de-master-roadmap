@@ -114,7 +114,7 @@
   ["The server checks the token and reads the log to find the current files.", "", [">srv f", "~srv hot token is valid"]],
   ["It returns short-lived links, and the recipient reads the files directly.", "", ["+0 links note short-lived links", ">srv links", ">f me"]],
   ["Remove their access and the next request is refused.", "", ["-links", "~srv bad access removed", ">me srv"]]]}],
-"lake-10": [{"title": "A project you can walk someone through", "cols": ["Get data", "Bronze", "Silver", "Gold"], "remember": "For every arrow, be ready to say **why**, what happens if it runs twice, and how you know it is correct.", "book": {"pages": ["201-211", "243"], "note": ""}, "f": [
+"capstone-1": [{"title": "A project you can walk someone through", "cols": ["Get data", "Bronze", "Silver", "Gold"], "remember": "For every arrow, be ready to say **why**, what happens if it runs twice, and how you know it is correct.", "book": {"pages": ["201-211", "243"], "note": ""}, "f": [
   ["Start with a source you can explain.", "", ["+0 a file a public dataset or feed"]],
   ["Land it unchanged.", "", ["+1 b file raw + load time", ">a b"]],
   ["Clean it: types, duplicates, bad rows.", "", ["+2 c ok deduplicated, typed", ">b c", "+2 q bad rejected rows, counted"]],

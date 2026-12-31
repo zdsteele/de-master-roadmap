@@ -1,0 +1,135 @@
+[
+ {
+  "id": "capstone-1",
+  "title": "Pick the data and the question",
+  "why": "A project is easy to defend when it answers one real question.",
+  "tasks": [
+   {
+    "id": "lake-10:1",
+    "type": "read",
+    "page": 269,
+    "text": "Skim Chapter 11 of the Delta Lake book and pick one design idea to borrow."
+   },
+   {
+    "id": "capstone-1:source",
+    "type": "do",
+    "text": "Choose a public data source that keeps changing, and check you are allowed to use it."
+   },
+   {
+    "id": "capstone-1:question",
+    "type": "answer",
+    "text": "What question will your project answer, and who would ask it?",
+    "hint": "One sentence each. 'Which stations run out of bikes, and when?' is the right size."
+   }
+  ]
+ },
+ {
+  "id": "capstone-2",
+  "title": "Model it before you code",
+  "why": "Uses: data modeling.",
+  "tasks": [
+   {
+    "id": "capstone-2:draw",
+    "type": "do",
+    "text": "Draw the tables: facts, dimensions, and which history you keep."
+   },
+   {
+    "id": "capstone-2:grain",
+    "type": "answer",
+    "text": "What is one row in each table?",
+    "hint": "If you cannot say it in one sentence, the grain is not decided yet."
+   }
+  ]
+ },
+ {
+  "id": "capstone-3",
+  "title": "Get the data in",
+  "why": "Uses: Kafka, streaming and Delta Lake bronze.",
+  "tasks": [
+   {
+    "id": "capstone-3:ingest",
+    "type": "do",
+    "text": "Bring new data in a piece at a time, through Kafka or a file feed."
+   },
+   {
+    "id": "capstone-3:bronze",
+    "type": "do",
+    "text": "Write it to a bronze Delta table exactly as it arrived, with the load time."
+   },
+   {
+    "id": "capstone-3:again",
+    "type": "answer",
+    "text": "What happens if the same data arrives twice, or late?",
+    "hint": "Think about the checkpoint, a key to deduplicate on, and the watermark."
+   }
+  ]
+ },
+ {
+  "id": "capstone-4",
+  "title": "Clean and shape it",
+  "why": "Uses: Spark, Delta Lake silver and gold.",
+  "tasks": [
+   {
+    "id": "capstone-4:silver",
+    "type": "do",
+    "text": "Build silver with PySpark: types, duplicates, bad rows set aside and counted."
+   },
+   {
+    "id": "capstone-4:gold",
+    "type": "do",
+    "text": "Build the gold tables from your model, using MERGE so a rerun is safe."
+   },
+   {
+    "id": "capstone-4:rerun",
+    "type": "answer",
+    "text": "How do you know a second run changed nothing?",
+    "hint": "Compare row counts and totals before and after."
+   }
+  ]
+ },
+ {
+  "id": "capstone-5",
+  "title": "Answer the question and check it",
+  "why": "Uses: SQL and data quality.",
+  "tasks": [
+   {
+    "id": "capstone-5:sql",
+    "type": "do",
+    "text": "Write the SQL that answers your question from the gold tables."
+   },
+   {
+    "id": "capstone-5:checks",
+    "type": "do",
+    "text": "Add checks that fail loudly: missing keys, duplicates, counts that do not match, stale data."
+   }
+  ]
+ },
+ {
+  "id": "capstone-6",
+  "title": "Tune it, schedule it, write it up",
+  "why": "Uses: Spark tuning and orchestration.",
+  "tasks": [
+   {
+    "id": "capstone-6:tune",
+    "type": "do",
+    "text": "Read the plan and the Spark UI, fix one real bottleneck, and note the time before and after."
+   },
+   {
+    "id": "capstone-6:schedule",
+    "type": "do",
+    "text": "Schedule it with Dagster or Airflow: dependencies, retries and a backfill."
+   },
+   {
+    "id": "capstone-6:readme",
+    "type": "do",
+    "text": "Write a README with a diagram, the trade-offs you chose, and one thing that went wrong."
+   },
+   {
+    "id": "capstone-6:walk",
+    "type": "answer",
+    "text": "Explain your pipeline as you would in an interview.",
+    "hint": "For every arrow: why, what if it runs twice, and how you know it is correct."
+   }
+  ]
+ }
+]

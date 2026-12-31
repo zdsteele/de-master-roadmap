@@ -33,6 +33,7 @@ async function start() {
       <tr><td><b>Data modeling</b></td><td>Deciding which tables should exist, before writing any code.</td></tr>
       <tr><td><b>Pipeline design</b></td><td>Interview-style questions: how would you build this system?</td></tr>
       <tr><td><b>Code problems</b></td><td>Daily DSA, SQL and PySpark practice.</td></tr>
+      <tr><td><b><a href="/learn/capstone">Capstone project</a></b></td><td>Your portfolio project, using all of the above.</td></tr>
     </tbody></table>`;
 }
 

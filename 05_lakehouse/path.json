@@ -465,23 +465,5 @@
     "id": "lake-13:4"
    }
   ]
- },
- {
-  "id": "lake-10",
-  "title": "Your portfolio project",
-  "why": "Put it together in your own pipeline.",
-  "tasks": [
-   {
-    "type": "read",
-    "page": 269,
-    "text": "Skim Chapter 11 again and pick one design idea for your own project.",
-    "id": "lake-10:1"
-   },
-   {
-    "type": "do",
-    "text": "Open CAPSTONE.md in the project folder: one end-to-end pipeline on real data using data modeling, Delta, Spark, tuning and orchestration.",
-    "id": "lake-10:2"
-   }
-  ]
  }
 ]

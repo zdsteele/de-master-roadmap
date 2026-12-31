@@ -17,7 +17,6 @@
  "lake-04": {"teaches": "How a stream remembers its place, why late events vanish, and how to retry or reprocess without duplicates.", "can": ["Say what is in a checkpoint folder", "Explain what the watermark drops", "Use txnAppId and txnVersion", "Name the two halves of a full refresh"]},
  "lake-08": {"teaches": "Layering data so it can be replayed, trusted and served, and the patterns real teams use.", "can": ["Say what bronze, silver and gold are each for", "Describe change data capture", "Pick a pattern that fits a problem"]},
  "lake-09": {"teaches": "Controlling and describing data so it can be found, trusted and safely shared.", "can": ["Give access by role with least privilege", "Explain what a catalog and lineage add", "Say how Delta Sharing works without copies"]},
- "lake-10": {"teaches": "Putting it all together in a project you can show in an interview.", "can": ["Walk someone through your pipeline and defend each choice"]},
  "tune-01": {"teaches": "One key with most of the rows makes one worker do nearly all the work.", "can": ["Spot it in the UI and pick a fix"]},
  "tune-02": {"teaches": "The number of pieces after a shuffle can be too low or too high.", "can": ["Explain what goes wrong at each extreme"]},
  "tune-03": {"teaches": "A piece too big for memory gets written to disk and read back, which is slow.", "can": ["Find spill in the UI and say what to try first"]},
@@ -26,5 +25,11 @@
  "tune-06": {"teaches": "Rows that leave Spark's engine to visit Python are slow.", "can": ["Replace a Python function with a built-in one"]},
  "tune-07": {"teaches": "Adding cores only helps if the work can be split between them.", "can": ["Explain why three cores are not exactly three times faster"]},
  "lake-12": {"teaches": "What Spark needs for Delta, and how Flink, Trino, Kafka Delta Ingest and plain Python use the same tables.", "can": ["Name what Spark needs to use Delta", "Match each tool to a job", "Say when delta-rs beats a cluster"]},
- "lake-14": {"teaches": "The table itself can refuse bad data, evolve its columns on purpose, fill in values and delete cheaply.", "can": ["Explain schema enforcement and evolution", "Add a constraint and predict what a bad write does", "Say what a deletion vector saves"]}
+ "lake-14": {"teaches": "The table itself can refuse bad data, evolve its columns on purpose, fill in values and delete cheaply.", "can": ["Explain schema enforcement and evolution", "Add a constraint and predict what a bad write does", "Say what a deletion vector saves"]},
+ "capstone-1": {"teaches": "Choosing a project small enough to finish.", "can": ["State your question in one sentence"]},
+ "capstone-2": {"teaches": "Deciding the tables before the code.", "can": ["Say what one row is in every table"]},
+ "capstone-3": {"teaches": "Loading changing data safely.", "can": ["Explain what a repeat or a late record does"]},
+ "capstone-4": {"teaches": "Turning raw data into trusted tables.", "can": ["Rerun it and show nothing changed"]},
+ "capstone-5": {"teaches": "Proving the result is right.", "can": ["Show a check failing on bad data"]},
+ "capstone-6": {"teaches": "Finishing it so someone else can follow it.", "can": ["Walk someone through it and defend each choice"]}
 }

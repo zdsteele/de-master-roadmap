@@ -26,7 +26,7 @@ BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
 ANSWERS = C.PROGRESS / "answers.json"
-TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive", "tuning": "Spark tuning", "multimodal": "Multimodal AI (planned)"}
+TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive", "tuning": "Spark tuning", "multimodal": "Multimodal AI (planned)", "capstone": "Capstone project"}
 NOISE = re.compile(r" (INFO|WARN) |^WARNING|log4j|SLF4J|^Setting default|^Using Spark|^To adjust logging|^\[Stage")
 WALK = os.environ.get("DASH_WALK_DIR", "walk")        # the practice table's folder under data/ (tests use another one)
 EVENTS = C.CLUSTER / "data" / "spark-events"       # what the history server reads
@@ -116,7 +116,8 @@ def steps_of(track):
     if track not in TRACKS:
         abort(404, description="Unknown track.")
     steps = {"delta": lambda: build._read_json(build.PATH, []), "spark": _spark_steps, "sql": _sql_steps, "model": _model_steps, "tuning": _tuning_steps,
-             "multimodal": lambda: build._read_json(C.ROOT / "09_multimodal_ai" / "plan.json", [])}[track]()
+             "multimodal": lambda: build._read_json(C.ROOT / "09_multimodal_ai" / "plan.json", []),
+             "capstone": lambda: build._read_json(C.ROOT / "capstone.json", [])}[track]()
     done, answers = build._read_json(build.CHECKS, {}), build._read_json(ANSWERS, {})
     goals = build._read_json(C.ROOT / "05_lakehouse" / "goals.json", {})      # "what this lesson teaches", shown at the top
     pictures = build._read_json(PICTURES, {})                                 # the animated pictures of each lesson
