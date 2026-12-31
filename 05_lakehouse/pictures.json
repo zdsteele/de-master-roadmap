@@ -1,34 +1,34 @@
 {
-"lake-01": [{"title": "What a Delta table is made of", "cols": ["Data files (parquet)", "_delta_log/", "What a reader sees"], "remember": "A Delta table is a folder of parquet files **plus a log**. The log, not the folder, says which files count.", "f": [
+"lake-01": [{"title": "What a Delta table is made of", "cols": ["Data files (parquet)", "_delta_log/", "What a reader sees"], "remember": "A Delta table is a folder of parquet files **plus a log**. The log, not the folder, says which files count.", "book": {"pages": ["10-11", "45"], "note": ""}, "f": [
   ["You write a new table. Spark writes **data files**.", "df.write.format(\"delta\").save(path)", ["+0 a file part-A.parquet", "+0 b file part-B.parquet"]],
   ["Then it writes **one JSON file** in the log that says: add A and B. Only now does the table exist.", "_delta_log/00000000000000000000.json", ["+1 v0 ok version 0: add A, add B", ">v0 a", ">v0 b"]],
   ["A reader reads the log first and builds the list of files.", "spark.read.format(\"delta\").load(path)", ["+2 ra file A", "+2 rb file B", ">v0 ra", ">v0 rb"]],
   ["You append. A new data file, and a **new** log file. Old files are never edited.", "df2.write.format(\"delta\").mode(\"append\").save(path)", ["+0 c file part-C.parquet", "+1 v1 ok version 1: add C", "+2 rc file C"]],
   ["A half-written file that is **not in the log** is invisible. That is why readers never see half a write.", "", ["+0 x bad part-X (job crashed)"]]]},
-{"title": "Two writers at the same time", "cols": ["Writer A", "_delta_log/", "Writer B"], "remember": "Nobody locks the table. Each writer tries to claim the **next number**, and only one can have it.", "f": [
+{"title": "Two writers at the same time", "cols": ["Writer A", "_delta_log/", "Writer B"], "remember": "Nobody locks the table. Each writer tries to claim the **next number**, and only one can have it.", "book": {"pages": ["11-12", "195-196"], "note": ""}, "f": [
   ["The table is at version 4. A and B both start by reading it.", "", ["+1 v4 ok version 4", "+0 a file A reads v4", "+2 b file B reads v4", ">v4 a", ">v4 b"]],
   ["Each writes its new data files. Readers cannot see them: the log does not list them.", "", ["~a wait A wrote files", "~b wait B wrote files"]],
   ["A creates commit file number 5 first. A has committed.", "00000000000000000005.json", ["+1 v5 ok version 5: from A", ">a v5", "~a ok A committed"]],
   ["B tries number 5 too, and it already exists. B must not overwrite it.", "", ["~b bad 5 is taken", ">b v5"]],
   ["B checks what A changed. It touched different data, so B simply commits as 6.", "", ["+1 v6 ok version 6: from B", ">b v6", "~b ok B committed"]],
   ["If A had changed the **same** files B read, B's write would **fail** instead of losing A's work.", "", ["~v6 bad conflict: B fails", "~b bad retry from new data"]]]}],
-"lake-02": [{"title": "UPDATE, DELETE and time travel", "cols": ["Files on disk", "_delta_log/", "Current table"], "remember": "Files are never changed in place. A change writes **new** files and marks old ones **removed** in the log.", "f": [
+"lake-02": [{"title": "UPDATE, DELETE and time travel", "cols": ["Files on disk", "_delta_log/", "Current table"], "remember": "Files are never changed in place. A change writes **new** files and marks old ones **removed** in the log.", "book": {"pages": ["13-14", "47-50"], "note": ""}, "f": [
   ["The table has two files.", "", ["+0 a file A: ids 0-9", "+0 b file B: ids 10-19", "+1 v0 ok v0: add A, B", "+2 ca file A", "+2 cb file B"]],
   ["**UPDATE** a row in A. Spark copies all of A into a new file A2, with that row changed.", "UPDATE t SET plan = 'pro' WHERE id < 5", ["+0 a2 file A2: ids 0-9 (changed)", ">a a2"]],
   ["The log records: **remove A, add A2**. A is still on disk.", "", ["+1 v1 ok v1: remove A, add A2", "~a old file A (removed, on disk)", "-ca", "+2 ca2 file A2"]],
   ["**DELETE** works the same way: B is rewritten without the deleted rows.", "DELETE FROM t WHERE id >= 18", ["+0 b2 file B2: ids 10-17", "+1 v2 ok v2: remove B, add B2", "~b old file B (removed, on disk)", "-cb", "+2 cb2 file B2"]],
   ["**Time travel:** reading version 0 replays the log only up to v0, so it uses the old files.", "spark.read.option(\"versionAsOf\", 0)", ["~a hot file A (read by v0)", "~b hot file B (read by v0)", ">v0 a", ">v0 b"]]]},
-{"title": "MERGE: update or insert", "cols": ["New rows (source)", "Table (target)"], "remember": "MERGE fails if **two source rows** match the same target row: Delta cannot know which one wins. Remove duplicates first.", "f": [
+{"title": "MERGE: update or insert", "cols": ["New rows (source)", "Table (target)"], "remember": "MERGE fails if **two source rows** match the same target row: Delta cannot know which one wins. Remove duplicates first.", "book": {"pages": ["53-55"], "note": "The two-matching-rows error is not spelled out there."}, "f": [
   ["The table has customers 3 and 4.", "", ["+1 t3 file id 3, plan free", "+1 t4 file id 4, plan free"]],
   ["New data arrives: a change for id 3, and a new id 100.", "", ["+0 s3 hot id 3, plan enterprise", "+0 s100 hot id 100, plan free"]],
   ["**Matched** (id 3): update it. **Not matched** (id 100): insert it.", "MERGE INTO t USING s ON t.id = s.id\nWHEN MATCHED THEN UPDATE SET *\nWHEN NOT MATCHED THEN INSERT *", [">s3 t3", "~t3 ok id 3, plan enterprise", "+1 t100 ok id 100, plan free", ">s100 t100"]],
   ["Now suppose the source holds id 4 **twice**. MERGE stops with an error and changes nothing.", "", ["-s3", "-s100", "+0 d1 bad id 4, plan pro", "+0 d2 bad id 4, plan team", "~t4 bad id 4: which one? ERROR"]]]},
-{"title": "The dedup bug: one NULL throws away the group", "cols": ["Raw rows", "Buggy rule", "Fixed rule"], "remember": "Drop a duplicate group only when **every** copy is NULL, not when **any** copy is.", "f": [
+{"title": "The dedup bug: one NULL throws away the group", "cols": ["Raw rows", "Buggy rule", "Fixed rule"], "remember": "Drop a duplicate group only when **every** copy is NULL, not when **any** copy is.", "book": {"pages": [], "note": "Not from the book: this comes from the lab exercises."}, "f": [
   ["The same event often arrives twice, and sometimes one copy has no value.", "", ["+0 a1 file event 1: value 42", "+0 a2 hot event 1: value NULL", "+0 b1 file event 2: value 7", "+0 b2 file event 2: value 7", "+0 c1 hot event 3: value NULL"]],
   ["The **buggy** rule keeps a group only if all copies have a value.", "g.where(\"n = n_nonnull\")", ["+1 xa bad event 1: DROPPED", "+1 xb ok event 2: kept 7", "+1 xc ok event 3: dropped", ">a1 xa", ">b1 xb", ">c1 xc"]],
   ["Event 1 had a perfectly good value, 42, and it is **gone**. In the lab 2,456 groups vanish like this.", "", ["~xa bad event 1: LOST (had 42)"]],
   ["The **fixed** rule keeps a group if at least one copy has a value.", "g.where(\"n_nonnull > 0\")", ["+2 ya ok event 1: kept 42", "+2 yb ok event 2: kept 7", "+2 yc old event 3: all NULL, drop", ">a1 ya", ">b1 yb", ">c1 yc"]]]}],
-"lake-03": [{"title": "Small files, OPTIMIZE, checkpoint, VACUUM", "cols": ["Files on disk", "_delta_log/"], "remember": "**OPTIMIZE** makes few big files. **VACUUM** really deletes old ones. A **checkpoint** saves readers from replaying every JSON file.", "f": [
+"lake-03": [{"title": "Small files, OPTIMIZE, checkpoint, VACUUM", "cols": ["Files on disk", "_delta_log/"], "remember": "**OPTIMIZE** makes few big files. **VACUUM** really deletes old ones. A **checkpoint** saves readers from replaying every JSON file.", "book": {"pages": ["10", "99-102", "111-112"], "note": ""}, "f": [
   ["Many tiny appends: each one adds a tiny file and one log file.", "for i in range(30): append 10 rows", ["+0 a file tiny 1", "+0 b file tiny 2", "+0 c file tiny 3", "+0 d file tiny ... 30", "+1 j1 ok 00...01.json", "+1 j2 ok 00...02.json", "+1 j3 ok ... one per write"]],
   ["Reading now means opening every one of them. Slow.", "", ["~a bad tiny 1", "~b bad tiny 2", "~c bad tiny 3", "~d bad tiny ... 30"]],
   ["**OPTIMIZE** copies them into one bigger file and logs: remove the tiny ones, add the big one.", "OPTIMIZE t", ["+0 big ok one compacted file", ">a big", ">b big", ">c big", ">d big", "~a old tiny 1 (removed)", "~b old tiny 2 (removed)", "~c old tiny 3 (removed)", "~d old tiny ... (removed)", "+1 opt ok OPTIMIZE commit"]],
@@ -36,17 +36,17 @@
   ["A reader jumps to the newest checkpoint, then reads only the JSON files after it.", "", ["~j1 old 00...01.json (skipped)", "~j2 old 00...02.json (skipped)", ">last cp"]],
   ["The old files are still on disk for time travel. **VACUUM** deletes the ones older than 7 days. With 0 hours it refuses.", "VACUUM t                 -- keeps 7 days\nVACUUM t RETAIN 0 HOURS  -- refused", ["~a bad tiny 1 (vacuum deletes)", "~b bad tiny 2 (vacuum deletes)", "~c bad tiny 3 (vacuum deletes)", "~d bad tiny ... (vacuum deletes)"]],
   ["After that, versions that needed those files can no longer be read.", "", ["-a", "-b", "-c", "-d"]]]},
-{"title": "Data skipping: reading fewer files", "cols": ["Random layout", "Sorted by id", "Query"], "remember": "The log stores **min and max** per file. Skipping only works if similar values sit in the same file.", "f": [
+{"title": "Data skipping: reading fewer files", "cols": ["Random layout", "Sorted by id", "Query"], "remember": "The log stores **min and max** per file. Skipping only works if similar values sit in the same file.", "book": {"pages": ["103", "227-231"], "note": ""}, "f": [
   ["Same rows, two layouts. Each box is a file with its min and max id.", "", ["+0 r1 file min 0, max 2.0M", "+0 r2 file min 0, max 2.0M", "+0 r3 file min 0, max 2.0M", "+0 r4 file ... 16 files", "+1 s1 file min 0, max 125k", "+1 s2 file 125k to 250k", "+1 s3 file 1.125M to 1.25M", "+1 s4 file ... 16 files"]],
   ["Look for one id.", "WHERE id = 1234567", ["+2 q hot id = 1234567"]],
   ["Random: the id could be inside **any** file, so all 16 are read.", "", ["~r1 bad read", "~r2 bad read", "~r3 bad read", "~r4 bad all 16 read", ">q r1", ">q r2", ">q r3", ">q r4"]],
   ["Sorted: only one file's range contains it. **15 files are skipped.**", "", ["~s1 old skipped", "~s2 old skipped", "~s3 ok read this one", "~s4 old skipped", ">q s3"]],
   ["`OPTIMIZE ... ZORDER BY` rewrites a messy table into the clustered kind.", "OPTIMIZE t ZORDER BY (id)", []]]},
-{"title": "Spill: a piece too big for memory", "cols": ["Shuffle pieces", "Memory (about 280 MB)", "Local disk"], "remember": "Spill is fixed first by making pieces smaller: **more shuffle partitions**.", "f": [
+{"title": "Spill: a piece too big for memory", "cols": ["Shuffle pieces", "Memory (about 280 MB)", "Local disk"], "remember": "Spill is fixed first by making pieces smaller: **more shuffle partitions**.", "book": {"pages": [], "note": "Not from the book: spill is a Spark topic."}, "f": [
   ["A join with only **2** shuffle partitions: each piece is huge.", "spark.sql.shuffle.partitions = 2", ["+0 a bad piece 1: about 300 MB", "+0 b bad piece 2: about 300 MB"]],
   ["It does not fit, so Spark writes parts to disk and reads them back. Slow.", "", ["+1 m hot memory full", "+2 d bad spilled parts", ">a m", ">m d"]],
   ["With **48** partitions each piece is small and fits. No spill.", "spark.sql.shuffle.partitions = 48", ["-a", "-b", "-d", "+0 s ok 48 pieces, about 25 MB each", "~m ok one piece fits", ">s m"]]]}],
-"lake-04": [{"title": "A stream and its checkpoint folder", "cols": ["Source table", "Checkpoint folder", "Bronze table"], "remember": "The checkpoint is the stream's **bookmark**: `offsets/` = what I plan to read, `commits/` = I finished it. A changed source row stops the stream, and skipping it leaves bronze **out of date**.", "f": [
+"lake-04": [{"title": "A stream and its checkpoint folder", "cols": ["Source table", "Checkpoint folder", "Bronze table"], "remember": "The checkpoint is the stream's **bookmark**: `offsets/` = what I plan to read, `commits/` = I finished it. A changed source row stops the stream, and skipping it leaves bronze **out of date**.", "book": {"pages": ["143", "146-151"], "note": ""}, "f": [
   ["Batch A (1,000 rows) lands in the source table as version 0.", "", ["+0 a file v0: batch A, 1000 rows"]],
   ["The stream starts. **First** it writes down what it is going to read.", ".option(\"checkpointLocation\", CKPT)", ["+1 o0 hot offsets/0: plan v0", ">a o0"]],
   ["It copies the rows to bronze. **Only then** it writes: done.", ".trigger(availableNow=True).start(BRONZE)", ["+2 ba ok batch A, 1000 rows", ">a ba", "+1 c0 ok commits/0: done"]],
@@ -55,66 +55,66 @@
   ["The stream **stops with an error**. It cannot tell rewritten rows from new ones. No `commits/2` is written.", "DELTA_SOURCE_TABLE_IGNORE_CHANGES", ["~u bad v2: stream cannot read", "+1 err bad FAILED: data update"]],
   ["Tell it to skip changes. It ignores the UPDATE and reads batch C. Bronze now has 1,800 rows.", ".option(\"skipChangeCommits\", \"true\")", ["-err", "+1 c2 ok commits/2: done", "+2 bc ok batch C, 300 rows", ">c bc", "~u old v2: skipped"]],
   ["The catch: the source says `-1.0` but bronze still says `50.74`. **No error tells you.**", "", ["~u bad source now: -1.0", "~ba bad bronze still: 50.74"]]]},
-{"title": "The watermark: late events vanish", "cols": ["Arriving events", "Open windows (state)", "Output table"], "remember": "Watermark = newest event time seen **minus** the allowed lateness. Anything older is dropped **with no error**.", "f": [
+{"title": "The watermark: late events vanish", "cols": ["Arriving events", "Open windows (state)", "Output table"], "remember": "Watermark = newest event time seen **minus** the allowed lateness. Anything older is dropped **with no error**.", "book": {"pages": ["144"], "note": "The book only defines a watermark briefly."}, "f": [
   ["Events at 12:01 and 12:30 arrive. Allowed lateness: 10 minutes.", "s.withWatermark(\"event_time\", \"10 minutes\")\n .groupBy(F.window(\"event_time\", \"5 minutes\")).count()", ["+0 e1 file event 12:01", "+0 e2 file event 12:30"]],
   ["Each goes into its 5-minute window. Spark keeps these counts in **state**.", "", ["+1 w0 hot window 12:00: count 1", "+1 w30 hot window 12:30: count 1", ">e1 w0", ">e2 w30"]],
   ["Newest is 12:30, so the watermark is **12:20**. The 12:00 window is older: it is finished, written out and forgotten.", "watermark = 12:30 - 10 min = 12:20", ["=w0 2", "~w0 ok 12:00 window: count 1", "+1 wm note watermark now 12:20"]],
   ["A **late** event from 12:02 arrives, plus a normal one at 12:31.", "", ["-e1", "-e2", "+0 late bad event 12:02 (late)", "+0 e3 file event 12:31"]],
   ["12:02 is older than the watermark, so it is **silently dropped**. 12:31 is counted.", "", [">e3 w30", "~w30 hot window 12:30: count 2", "~late old 12:02: dropped"]],
   ["The stream says the 12:00 window had **1** event. A normal batch count says **2**.", "truth = spark.read... .groupBy(window).count()", ["~w0 bad stream says 1, truth is 2"]]]},
-{"title": "A retried batch, without duplicates", "cols": ["Stream batch", "Delta's memory", "Table"], "remember": "`txnAppId` says **who** is writing and `txnVersion` says **which batch**. A repeat is skipped.", "f": [
+{"title": "A retried batch, without duplicates", "cols": ["Stream batch", "Delta's memory", "Table"], "remember": "`txnAppId` says **who** is writing and `txnVersion` says **which batch**. A repeat is skipped.", "book": {"pages": ["156-159"], "note": ""}, "f": [
   ["Batch 7 is written inside `foreachBatch`, with a name and a number.", "txnAppId=\"job\", txnVersion=7", ["+0 b file batch 7", "+1 m ok job: last = 7", "+2 t ok batch 7 rows", ">b m", ">b t"]],
   ["The job crashes before the stream records that batch 7 finished.", "", ["~b bad crashed"]],
   ["After the restart, the stream runs batch 7 **again**.", "", ["~b wait batch 7 again", ">b m"]],
   ["Delta sees that `job` already wrote 7 and **skips** it. No duplicate rows.", "", ["~m ok 7 already done: skip", "~b ok done"]]]},
-{"title": "Full refresh: how rows get doubled", "cols": ["Source table", "Checkpoint", "Target table"], "remember": "A correct full refresh does **two** things: empty the target **and** reset the checkpoint.", "f": [
+{"title": "Full refresh: how rows get doubled", "cols": ["Source table", "Checkpoint", "Target table"], "remember": "A correct full refresh does **two** things: empty the target **and** reset the checkpoint.", "book": {"pages": ["158"], "note": "The book covers only part of this: recreating a checkpoint."}, "f": [
   ["The source has 150,000 rows. The stream copies them all.", "", ["+0 s file 30 batches: 150,000 rows", "+1 cp ok bookmark: read all", "+2 t ok 150,000 rows", ">s t"]],
   ["5,000 new rows arrive. Thanks to the bookmark, only those are read.", "", ["+0 n file new batch: 5,000 rows", "+2 tn ok + 5,000 = 155,000", ">n tn"]],
   ["**Mistake:** delete the checkpoint but keep the target.", "reset(CKPT)", ["-cp", "+1 gone bad no bookmark"]],
   ["The stream thinks it has seen nothing, and appends **everything again**.", "", ["+2 dup bad + 155,000 = 310,000", ">s dup", ">n dup"]],
   ["The right way: empty the target first...", "DELETE FROM target", ["-t", "-tn", "-dup", "+2 empty note (empty)"]],
   ["...and reset the checkpoint. Now 155,000 rows, once each. It costs a re-read of **all history**.", "reset(CKPT); run_stream()", ["-empty", "-gone", "+1 cp2 ok new bookmark", "+2 good ok 155,000 rows", ">s good", ">n good"]]]},
-{"title": "The boundary bug in a time join", "cols": ["Readings hold until the next", "Stages", "Result"], "remember": "With time ranges, `<` versus `<=` decides what happens on the exact edge. Always test a row that sits on a boundary.", "f": [
+{"title": "The boundary bug in a time join", "cols": ["Readings hold until the next", "Stages", "Result"], "remember": "With time ranges, `<` versus `<=` decides what happens on the exact edge. Always test a row that sits on a boundary.", "book": {"pages": [], "note": "Not from the book: this comes from the lab exercises."}, "f": [
   ["Each sensor reading **holds** until the next one arrives. `lead(ts)` gives the end time.", "F.lead(\"ts\").over(w)", ["+0 r1 file 12:10 to 12:25 = 20", "+0 r2 file 12:25 to 12:40 = 30"]],
   ["A stage that starts and ends at exactly 12:25.", "", ["+1 st hot stage C: 12:25 to 12:25"]],
   ["**Strict** comparison: neither reading matches. The stage silently disappears.", "s < end_ts AND e > start_ts", ["+2 none bad strict: no match"]],
   ["**Inclusive** comparison: the edge counts, so it is found.", "s <= end_ts AND e >= start_ts", ["~none old strict: no match", "+2 yes ok inclusive: 20 and 30", ">st yes"]]]},
-{"title": "Change Data Feed", "cols": ["Table", "What changed", "Downstream table"], "remember": "The table shows what **is**. The change feed shows what **happened**, so others can follow.", "f": [
+{"title": "Change Data Feed", "cols": ["Table", "What changed", "Downstream table"], "remember": "The table shows what **is**. The change feed shows what **happened**, so others can follow.", "book": {"pages": ["164-170"], "note": ""}, "f": [
   ["A table has two customers, and a downstream copy.", "", ["+0 a file 1: Ann, Austin", "+0 b file 2: Bo, Boston", "+2 x ok Ann, Austin", "+2 y ok Bo, Boston"]],
   ["Ann moves and Bo is deleted.", "UPDATE ...; DELETE ...", ["~a hot 1: Ann, Denver", "-b"]],
   ["The feed records each change with its type and version.", "readChangeFeed", ["+1 p old update_preimage: Austin", "+1 q ok update_postimage: Denver", "+1 r bad delete: Bo"]],
   ["The downstream table applies just these, with a MERGE.", "MERGE INTO copy", ["~x ok Ann, Denver", "-y", ">q x"]]]}],
-"lake-08": [{"title": "Bronze, silver, gold", "cols": ["Landing", "Bronze (raw)", "Silver (clean)", "Gold (summary)"], "remember": "**Bronze** keeps everything, **silver** is one clean row per event, **gold** is what people query. Each hop has its own checkpoint.", "f": [
+"lake-08": [{"title": "Bronze, silver, gold", "cols": ["Landing", "Bronze (raw)", "Silver (clean)", "Gold (summary)"], "remember": "**Bronze** keeps everything, **silver** is one clean row per event, **gold** is what people query. Each hop has its own checkpoint.", "book": {"pages": ["201-211"], "note": ""}, "f": [
   ["Events arrive, some twice and some with missing values.", "", ["+0 l1 file batch 1: 5000 events", "+0 ld hot + duplicate copies"]],
   ["**Bronze** copies everything and notes when and from which file. Nothing is fixed here.", "withColumn(\"_source_file\", ...)", ["+1 b1 file all rows + lineage", ">l1 b1", ">ld b1"]],
   ["**Silver** removes duplicates and merges by key, so reruns do not double anything.", "foreachBatch + MERGE ON device, event_id", ["+2 s1 ok one row per event", ">b1 s1"]],
   ["**Gold** is a small summary per device per hour.", "groupBy(device, hour).agg(count, avg)", ["+3 g1 hot per device per hour", ">s1 g1"]],
   ["Batch 2 arrives. **Only the new rows** travel through bronze and silver. Gold is rebuilt.", "", ["+0 l2 file batch 2: 3000 events", "+1 b2 file batch 2 + lineage", ">l2 b2", "~s1 ok batch 1 and 2, no dupes", ">b2 s1", "~g1 hot rebuilt", ">s1 g1"]]]},
-{"title": "Copy everything, or send the changes?", "cols": ["Database", "Pipeline", "Lakehouse"], "remember": "**Change data capture** moves only what changed.", "f": [
+{"title": "Copy everything, or send the changes?", "cols": ["Database", "Pipeline", "Lakehouse"], "remember": "**Change data capture** moves only what changed.", "book": {"pages": ["164", "259-260"], "note": ""}, "f": [
   ["A database holds a million orders.", "", ["+0 db file 1,000,000 orders"]],
   ["The nightly way: copy **all** of it, every night.", "", ["+1 full bad copy 1,000,000", "+2 t wait stale until tomorrow", ">db full", ">full t"]],
   ["During the day only a few rows change.", "", ["-full", "+0 ch hot 1 new, 1 update"]],
   ["CDC reads the database's change log and sends just those, through Kafka.", "", ["+1 k k0 Kafka: 2 changes", ">ch k"]],
   ["Delta applies them with a MERGE. The table is minutes old, not a day.", "MERGE INTO orders", ["~t ok up to date", ">k t"]]]}],
-"lake-09": [{"title": "Cloud storage and a catalog", "cols": ["You", "Catalog", "Object storage (like S3)"], "remember": "The files live in **storage**. The **catalog** turns a name into a location and decides who may read it.", "f": [
+"lake-09": [{"title": "Cloud storage and a catalog", "cols": ["You", "Catalog", "Object storage (like S3)"], "remember": "The files live in **storage**. The **catalog** turns a name into a location and decides who may read it.", "book": {"pages": ["298-303"], "note": ""}, "f": [
   ["On your computer a table is a folder path. In the cloud it is a path in object storage.", "s3a://lakehouse/silver/orders", ["+2 d file parquet files", "+2 l file _delta_log/"]],
   ["A catalog stores the **name** and where it lives.", "CREATE TABLE main.sales.orders ...", ["+1 n ok main.sales.orders", ">n d"]],
   ["You ask by name, not by path.", "SELECT * FROM main.sales.orders", ["+0 q hot SELECT by name", ">q n"]],
   ["The catalog checks permission and answers with the location. Spark then reads the files itself.", "", ["~n ok allowed: here is the path", ">n l", ">d q"]]]},
-{"title": "Lineage: where did this number come from?", "cols": ["Sources", "Tables", "Reports"], "remember": "Lineage tells you **what else breaks** when a source is wrong.", "f": [
+{"title": "Lineage: where did this number come from?", "cols": ["Sources", "Tables", "Reports"], "remember": "Lineage tells you **what else breaks** when a source is wrong.", "book": {"pages": ["305-307"], "note": ""}, "f": [
   ["Two sources feed the lakehouse.", "", ["+0 s1 file orders system", "+0 s2 file web events"]],
   ["Jobs build tables from them.", "", ["+1 t1 ok sales table", "+1 t2 ok visits table", ">s1 t1", ">s2 t2"]],
   ["Reports are built from the tables.", "", ["+2 r1 k0 revenue report", "+2 r2 k1 traffic report", ">t1 r1", ">t2 r2"]],
   ["The orders system sends wrong prices.", "", ["~s1 bad wrong prices"]],
   ["Following the arrows: the sales table and revenue report are wrong. Traffic is fine.", "", ["~t1 bad sales table", "~r1 bad revenue report", ">s1 t1", ">t1 r1"]]]},
-{"title": "Delta Sharing", "cols": ["Recipient", "Sharing server", "Provider's storage"], "remember": "No copies: the recipient reads the provider's **live files**, with permission.", "f": [
+{"title": "Delta Sharing", "cols": ["Recipient", "Sharing server", "Provider's storage"], "remember": "No copies: the recipient reads the provider's **live files**, with permission.", "book": {"pages": ["320-324"], "note": ""}, "f": [
   ["The provider has a Delta table and defines a **share**.", "", ["+2 f file parquet + log", "+1 srv ok server: my_share"]],
   ["The recipient gets a profile file: an address and a secret token.", "profile.share", ["+0 me k0 profile + token"]],
   ["They ask the server for a table.", "load_as_pandas(...)", [">me srv"]],
   ["The server checks the token and reads the log to find the current files.", "", [">srv f", "~srv hot token is valid"]],
   ["It returns short-lived links, and the recipient reads the files directly.", "", ["+0 links note short-lived links", ">srv links", ">f me"]],
   ["Remove their access and the next request is refused.", "", ["-links", "~srv bad access removed", ">me srv"]]]}],
-"lake-10": [{"title": "A project you can walk someone through", "cols": ["Get data", "Bronze", "Silver", "Gold"], "remember": "For every arrow, be ready to say **why**, what happens if it runs twice, and how you know it is correct.", "f": [
+"lake-10": [{"title": "A project you can walk someone through", "cols": ["Get data", "Bronze", "Silver", "Gold"], "remember": "For every arrow, be ready to say **why**, what happens if it runs twice, and how you know it is correct.", "book": {"pages": ["201-211", "243"], "note": ""}, "f": [
   ["Start with a source you can explain.", "", ["+0 a file a public dataset or feed"]],
   ["Land it unchanged.", "", ["+1 b file raw + load time", ">a b"]],
   ["Clean it: types, duplicates, bad rows.", "", ["+2 c ok deduplicated, typed", ">b c", "+2 q bad rejected rows, counted"]],
@@ -233,36 +233,36 @@
   ["The producer is faster than the consumer. The gap is **lag**.", "", ["+0 o3 file offset 3", "+0 o4 file offset 4", "+0 o5 file offset 5", "~b bad ingest: next is 2, lag 4"]],
   ["A **second group** reads the same messages with its own bookmark.", "group.id = \"fraud-check\"", ["+1 f ok fraud-check: next is 6"]],
   ["**Replay:** move a bookmark back and read the same messages again.", "", ["~b hot ingest: rewound to 0", "~o0 file offset 0", "~o1 file offset 1", ">b o0"]]]}],
-"lake-12": [{"title": "Many tools, one table", "cols": ["Writers", "One Delta table", "Readers"], "remember": "The **log** is the shared rulebook, so any tool that follows it can join in.", "f": [
+"lake-12": [{"title": "Many tools, one table", "cols": ["Writers", "One Delta table", "Readers"], "remember": "The **log** is the shared rulebook, so any tool that follows it can join in.", "book": {"pages": ["59-61", "71", "75"], "note": ""}, "f": [
   ["A Delta table is Parquet files and a log in storage. It belongs to no engine.", "", ["+1 files file parquet files", "+1 log ok _delta_log/"]],
   ["**Kafka Delta Ingest** copies a Kafka topic in.", "", ["+0 kdi k0 Kafka Delta Ingest", ">kdi files", ">kdi log"]],
   ["**Flink** writes to it as events arrive.", "DeltaSink", ["+0 flink k1 Flink", ">flink files", ">flink log"]],
   ["**Spark** transforms it.", "", ["+0 spark k2 Spark", ">spark log"]],
   ["**Trino** queries it with SQL, reading the log first.", "SELECT ...", ["+2 trino k3 Trino", ">log trino", ">files trino"]]]},
-{"title": "Cluster or one machine?", "cols": ["The job", "Spark", "delta-rs"], "remember": "Small job, small tool. Big data needs the cluster.", "f": [
+{"title": "Cluster or one machine?", "cols": ["The job", "Spark", "delta-rs"], "remember": "Small job, small tool. Big data needs the cluster.", "book": {"pages": ["115-116"], "note": ""}, "f": [
   ["A few thousand new rows arrive.", "", ["+0 job file 5,000 rows"]],
   ["Spark must first start a driver and executors. That takes longer than the work.", "", ["+1 drv wait starting driver...", "+1 ex wait starting executors...", ">job drv"]],
   ["delta-rs is a library inside your Python process. It writes at once.", "write_deltalake(path, df)", ["+2 py ok one Python process", ">job py"]],
   ["Now the job is 2 TB.", "", ["~job hot 2 TB", "-drv", "-ex"]],
   ["One machine runs out of memory. Spark splits the work over many.", "", ["~py bad too big for one machine", "+1 w1 ok worker 1", "+1 w2 ok worker 2", "+1 w3 ok worker 3", ">job w2"]]]},
-{"title": "What makes Spark understand Delta", "cols": ["Your code", "Spark", "Storage"], "remember": "Delta is a **library inside Spark**, not another server.", "f": [
+{"title": "What makes Spark understand Delta", "cols": ["Your code", "Spark", "Storage"], "remember": "Delta is a **library inside Spark**, not another server.", "book": {"pages": ["30-32"], "note": ""}, "f": [
   ["Plain Spark reads and writes Parquet. It does not know the word **delta**.", "format(\"delta\")", ["+0 code file format(\"delta\")", "+1 spark old Spark alone", ">code spark"]],
   ["So the write fails.", "", ["~spark bad unknown format: delta"]],
   ["Add the Delta **jar files** that match your Spark version.", "delta-spark 4.0.1", ["~spark wait Spark 4.0.1 + jars", "+1 jar ok Delta library"]],
   ["Add two settings: the SQL **extension** and the Delta **catalog**.", "spark-defaults.conf", ["+1 cfg ok 2 settings", "~spark ok Spark + Delta"]],
   ["Now the same line writes a Delta table: files **plus a log**.", "df.write.format(\"delta\")", ["+2 data file part-000.parquet", "+2 log ok _delta_log/", ">spark data", ">spark log"]]]}],
-"lake-14": [{"title": "A new column arrives", "cols": ["Incoming data", "Schema check", "Table"], "remember": "By default a surprise column is **refused**. Allow it only when you meant to.", "f": [
+"lake-14": [{"title": "A new column arrives", "cols": ["Incoming data", "Schema check", "Table"], "remember": "By default a surprise column is **refused**. Allow it only when you meant to.", "book": {"pages": ["94-96"], "note": ""}, "f": [
   ["The table has two columns.", "", ["+2 t ok id, amount"]],
   ["A load arrives with an extra column, `coupon`.", "df.write...append", ["+0 d file id, amount, coupon"]],
   ["Delta compares the schemas and **refuses** the write. The table is untouched.", "", ["+1 chk bad coupon: unknown", ">d chk"]],
   ["You decide the column is wanted and say so.", ".option(\"mergeSchema\", \"true\")", ["~chk ok evolution allowed"]],
   ["The column is added and the data lands in one commit. Old rows show NULL for it.", "", [">chk t", "~t ok id, amount, coupon"]]]},
-{"title": "A constraint refuses the whole write", "cols": ["New rows", "The rule", "Table"], "remember": "A write is **all or nothing**.", "f": [
+{"title": "A constraint refuses the whole write", "cols": ["New rows", "The rule", "Table"], "remember": "A write is **all or nothing**.", "book": {"pages": ["178-179"], "note": ""}, "f": [
   ["The table has a rule: amount must be above 0.", "CHECK (amount > 0)", ["+1 rule note amount > 0", "+2 t ok 10 rows"]],
   ["A write brings 3 rows. One has amount -5.", "INSERT ...", ["+0 a ok amount 20", "+0 b ok amount 35", "+0 c bad amount -5"]],
   ["The rule checks each row and finds the bad one.", "", [">c rule", "~rule bad -5 breaks the rule"]],
   ["**Nothing** is added, not even the two good rows.", "", ["~a old not written", "~b old not written", "~t ok still 10 rows"]]]},
-{"title": "Deleting with a deletion vector", "cols": ["Data file", "Deletion vector", "What a reader sees"], "remember": "The file is not rewritten: a small note says which row to skip.", "f": [
+{"title": "Deleting with a deletion vector", "cols": ["Data file", "Deletion vector", "What a reader sees"], "remember": "The file is not rewritten: a small note says which row to skip.", "book": {"pages": ["179-185"], "note": ""}, "f": [
   ["One data file holds rows 1 to 10.", "", ["+0 f file rows 1 to 10", "+2 see ok 10 rows", ">f see"]],
   ["Without deletion vectors, deleting one row means **rewriting** the file.", "DELETE ... WHERE id = 3", ["+0 g hot new copy: 9 rows", ">f g"]],
   ["With them, the file stays and Delta writes a tiny `.bin` file.", "", ["-g", "+1 dv note skip row 3"]],

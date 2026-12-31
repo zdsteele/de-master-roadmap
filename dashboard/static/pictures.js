@@ -10,6 +10,9 @@ window.Pictures = (() => {
   const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
   const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
 
+  // Where the book discusses a picture: {pages: ["10-11", "45"], note}. Numbers are the ones printed on the page; the PDF's page is 26 higher.
+  const bookref = b => !b ? '' : `<p class="bookref">📖 ${b.pages.length ? 'In the book: ' + b.pages.map(r => `<a href="/book#page=${parseInt(r, 10) + 26}" target="_blank">p. ${esc(r.replace('-', '–'))}</a>`).join(', ') + '. ' : ''}${esc(b.note)}</p>`;
+
   function state(pic, upto) {               // replay every op up to this frame
     let items = [], fresh = new Set(), flights = [];
     pic.f.slice(0, upto + 1).forEach(([, , ops = []], n) => {
@@ -81,7 +84,7 @@ window.Pictures = (() => {
         <div class="picbar"><button class="ghost" data-p="back">← Back</button><button data-p="next">Next →</button><button class="ghost" data-p="play">▶ Play</button></div>
         <div class="picsay"></div><pre class="piccode"></pre>
         <svg viewBox="0 0 ${W} ${height(pic)}" role="img" aria-label="${esc(pic.title)}">${pic.cols.map((c, j) => `<rect class="piccol" x="${j * w + 3}" y="2" width="${w - 6}" height="${height(pic) - 4}" rx="10"></rect><text class="pichead" x="${j * w + w / 2}" y="28">${esc(c)}</text>`).join('')}<g class="items"></g><g class="fly"></g></svg>
-        ${pic.remember ? `<p class="picremember"><b>Remember:</b> ${rich(pic.remember)}</p>` : ''}</div>`;
+        ${pic.remember ? `<p class="picremember"><b>Remember:</b> ${rich(pic.remember)}</p>` : ''}${bookref(pic.book)}</div>`;
     }).join('');
     pictures.forEach((_, i) => draw(`${key}:${i}`, false));
   }

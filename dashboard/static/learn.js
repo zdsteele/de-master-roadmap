@@ -98,7 +98,7 @@ function body(task) {
   const shown = out ? `<pre class="out">${esc(out)}</pre>` : '';
   if (task.type === 'read') return `<a class="btn" target="_blank" href="/book#page=${task.page}">Open the book at this page</a>`;
   if (task.type === 'walk') return `<a class="btn" href="/walk">Open the step-by-step page</a>`;
-  if (task.type === 'lesson') return `<div class="md lessonbody">${md(task.body)}</div>`;
+  if (task.type === 'lesson') return `<div class="md lessonbody">${md(task.body).replaceAll('<a href="/book', '<a target="_blank" href="/book')}</div>`;
   if (task.type === 'run') return `<button data-run="${task.id}">▶ Run</button> <span class="sub">${esc(task.script)}</span>${shown}${task.seen ? `<details><summary>What you should see (open after you run it)</summary><div class="md">${md(task.seen)}</div></details>` : ''}${uiBox(task.ui ? [['this run', task.ui, task.tab]] : [], task.look)}`;
   if (task.type === 'file') return `<button class="ghost" data-file="${task.id}">Show the file</button>${shown}`;
   if (task.type === 'answer') return (task.questions ? `<div class="md">${md(task.questions)}</div>` : '') + `<textarea rows="4" data-answer="${task.id}" placeholder="Type your answer. It saves by itself.">${esc(task.mine)}</textarea>`
