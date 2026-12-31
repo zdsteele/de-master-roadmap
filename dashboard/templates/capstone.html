@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dash-token" content="{{ token }}">
+<title>Capstone project</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% include "_nav.html" %}
+<main class="lesson">
+  <h1>Capstone project</h1>
+  <p class="sub">One pipeline on real data, using everything. Work through the six steps; your files save by themselves.</p>
+  <div class="ops" id="steps"></div>
+  <div id="pics"></div>
+  <h2 id="title"></h2>
+  <div class="sub" id="why"></div>
+  <div id="tasks"></div>
+  <div id="links" class="toolbar"></div>
+  <p class="sub" id="note"></p>
+  <div class="ops" id="files"></div>
+  <p class="sub" id="where"></p>
+  <div id="editorHost"></div>
+  <div class="toolbar" style="margin-top:10px">
+    <button id="run">▶ Run</button><span class="sub" id="runHint">Ctrl+Enter</span>
+    <a class="btn" id="ui" target="_blank" href="http://localhost:4060" style="display:none">Open Spark UI</a>
+    <span class="sub" id="status"></span>
+  </div>
+  <pre class="out" id="out" style="display:none"></pre>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="{{ url_for('static', filename='pictures.js') }}"></script>
+<script src="{{ url_for('static', filename='capstone.js') }}"></script>
+</body>
+</html>

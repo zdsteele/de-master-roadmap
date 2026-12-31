@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 
-from flask import Blueprint, abort, jsonify, render_template, request, send_file
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, send_file
 
 import build
 import config as C
@@ -161,6 +161,8 @@ def start():
 def learn(track):
     if track not in TRACKS:
         abort(404, description="Unknown track.")
+    if track == "capstone":
+        return redirect("/capstone")                        # the project has its own workspace page (capstone.py)
     return _page("track", track)
 
 

@@ -36,7 +36,7 @@ To give the project to someone else: `python tools/package.py` writes `dist/de-p
 3. **Learn** (30–60 minutes): open **Start here** and follow the one step it shows (Delta Lake or Spark), or pick a data model or design prompt.
 4. **Explain** one thing out loud without notes.
 
-After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project on real data.
+After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project on real data. The app has a **Capstone project** tab where you edit and run its files (saved in `profiles/<name>/capstone/`).
 
 **Spark tuning** (side menu) runs seven slow jobs on the local cluster, one change at a time, and compares the results (`05_lakehouse/tuning.json`, `spark_cluster/work/tuning.py`).
 

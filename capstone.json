@@ -21,7 +21,20 @@
     "text": "What question will your project answer, and who would ask it?",
     "hint": "One sentence each. 'Which stations run out of bikes, and when?' is the right size."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "01_question.md",
+    "run": false
+   }
+  ],
+  "links": [
+   [
+    "Download practice datasets",
+    "/playground"
+   ]
+  ],
+  "note": ""
  },
  {
   "id": "capstone-2",
@@ -39,7 +52,24 @@
     "text": "What is one row in each table?",
     "hint": "If you cannot say it in one sentence, the grain is not decided yet."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "02_model.md",
+    "run": false
+   }
+  ],
+  "links": [
+   [
+    "Model designer",
+    "/build#designer"
+   ],
+   [
+    "Modeling lessons",
+    "/learn/model"
+   ]
+  ],
+  "note": ""
  },
  {
   "id": "capstone-3",
@@ -62,7 +92,20 @@
     "text": "What happens if the same data arrives twice, or late?",
     "hint": "Think about the checkpoint, a key to deduplicate on, and the watermark."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "03_bronze.py",
+    "run": true
+   }
+  ],
+  "links": [
+   [
+    "Kafka lab (to practise Kafka)",
+    "/kafka"
+   ]
+  ],
+  "note": "The starter reads CSV files you drop in the landing folder. The Kafka lab runs separately and is not connected to this Spark session."
  },
  {
   "id": "capstone-4",
@@ -85,7 +128,20 @@
     "text": "How do you know a second run changed nothing?",
     "hint": "Compare row counts and totals before and after."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "04_silver_gold.py",
+    "run": true
+   }
+  ],
+  "links": [
+   [
+    "Delta Lake lessons",
+    "/learn/delta"
+   ]
+  ],
+  "note": "Change KEY before the first run."
  },
  {
   "id": "capstone-5",
@@ -102,7 +158,20 @@
     "type": "do",
     "text": "Add checks that fail loudly: missing keys, duplicates, counts that do not match, stale data."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "05_answer.py",
+    "run": true
+   }
+  ],
+  "links": [
+   [
+    "SQL syntax",
+    "/sql-syntax"
+   ]
+  ],
+  "note": ""
  },
  {
   "id": "capstone-6",
@@ -130,6 +199,27 @@
     "text": "Explain your pipeline as you would in an interview.",
     "hint": "For every arrow: why, what if it runs twice, and how you know it is correct."
    }
-  ]
+  ],
+  "files": [
+   {
+    "name": "06_tune.py",
+    "run": true
+   },
+   {
+    "name": "06_schedule.py",
+    "run": false
+   },
+   {
+    "name": "06_README.md",
+    "run": false
+   }
+  ],
+  "links": [
+   [
+    "Spark tuning problems",
+    "/learn/tuning"
+   ]
+  ],
+  "note": "No scheduler is set up on this computer yet, so the schedule file is written here but not run."
  }
 ]
