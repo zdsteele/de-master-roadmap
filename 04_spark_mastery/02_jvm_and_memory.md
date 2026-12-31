@@ -31,6 +31,13 @@ Execution and storage borrow from each other. Execution can evict cached blocks 
 | Same on an **executor** | oversized partitions, skew, large rows, exploding joins |
 | Container killed by the cluster manager | off-heap or Python memory beyond the overhead |
 
+## Memory pressure and garbage collection, from the book
+📖 In the book: [p. 323–325](/books/spark_definitive_guide#page=323)
+
+When memory is tight, the JVM spends its time collecting garbage. The heap has a **young** generation (Eden plus two survivor spaces) for short-lived objects and an **old** generation for long-lived ones such as cached data. A minor collection cleans the young one; a **full** collection traces everything and is slow.
+
+To investigate, add `-verbose:gc -XX:+PrintGCDetails` (on current Java, `-Xlog:gc*`) to `spark.executor.extraJavaOptions` and read the worker logs, or look at GC time in the UI. DataFrame code creates few objects, which is the best fix there is.
+
 ## Lab
 `./run.ps1 02`. Compare heap used before and after caching, the cached size, and the GC counts. Heap figures include garbage not yet collected, so the jump is larger than the cached size.
 

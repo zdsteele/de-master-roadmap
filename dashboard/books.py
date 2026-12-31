@@ -15,7 +15,7 @@ BOOKS = [
      "https://hello.dremio.com/wp-apache-iceberg-the-definitive-guide-reg.html"),
     ("kafka_definitive_guide", "Kafka: The Definitive Guide", "Confluent", "O'Reilly book about streaming. Asks you to sign up.",
      "https://www.confluent.io/resources/ebook/kafka-the-definitive-guide/"),
-    ("spark_definitive_guide", "Spark: The Definitive Guide", "Databricks", "Only some chapters are free (an early preview). Asks you to sign up.",
+    ("spark_definitive_guide", "Spark: The Definitive Guide", "Databricks", "The Spark lessons follow it, chapter by chapter. The free download is an early preview with only some chapters.",
      "https://pages.databricks.com/definitive-guide-spark.html"),
     ("big_book_of_data_engineering", "The Big Book of Data Engineering", "Databricks", "Not O'Reilly: a Databricks guide with worked examples. Asks you to sign up.",
      "https://www.databricks.com/resources/ebook/big-book-of-data-engineering"),

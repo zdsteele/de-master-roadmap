@@ -15,6 +15,24 @@ When a sort, join or aggregation cannot fit in its execution memory, it writes t
 
 Fixes: more shuffle partitions, fewer columns, filter earlier, handle skew, then more memory per core.
 
+## Caching, from the tuning chapter
+📖 In the book: [p. 327–329](/books/spark_definitive_guide#page=327)
+
+Caching costs serialization and space; data used once should not be cached. `cache()` is **lazy**: it fills as data is first computed, so call an action such as `count()` to fill it on purpose.
+
+A difference worth knowing: an RDD cache is tied to **that object**. A DataFrame cache is keyed by the **query plan**, so another DataFrame with the same plan silently reuses it (and may see older data than you expect).
+
+| Storage level | Meaning |
+|---|---|
+| `MEMORY_ONLY` | in memory; partitions that do not fit are recomputed (RDD default) |
+| `MEMORY_AND_DISK` | overflow goes to disk (DataFrame default) |
+| `..._SER` | stored serialized: smaller, more CPU (Java/Scala) |
+| `DISK_ONLY` | disk |
+| `..._2` | two copies |
+| `OFF_HEAP` | outside the JVM heap, if enabled |
+
+`unpersist()` when you are done.
+
 ## Lab
 `./run.ps1 07 -Hold 300`. The second run without cache may already be faster (warm-up and file-system caching), so compare with care. `InMemoryTableScan` in the plan proves the cache is used. Check the Stages tab for spill; data this size may not trigger it. If not, raise the row count, or do Delta Lake lesson 7, which forces a spill.
 

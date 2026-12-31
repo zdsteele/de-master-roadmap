@@ -23,6 +23,18 @@ Read from the bottom (sources) up.
 | `PushedFilters` | filters given to the Parquet reader, which can skip row groups |
 | `ReadSchema` | the columns actually read |
 
+## The book's version of the pipeline
+📖 In the book: [p. 62–64](/books/spark_definitive_guide#page=62)
+
+1. You write DataFrame, Dataset or SQL code.
+2. Valid code becomes an **unresolved logical plan**: nothing has checked yet that the tables and columns exist.
+3. The **analyzer** resolves names against the **catalog** (and fails here if one is missing).
+4. The **Catalyst optimizer** rewrites the logical plan with rules, such as pushing filters and column selections toward the source.
+5. **Physical planning** builds candidate plans and compares them with a cost model (for example, which join algorithm, based on table size).
+6. The chosen plan runs as **RDD operations**, with Java bytecode generated at run time.
+
+That is why Spark is often called a compiler: your query is compiled into RDD transformations. A missing column fails at step 3, immediately, even though no data has been read.
+
 ## Lab
 `./run.ps1 04`. You asked for `payload` but never used it in the output, so it is missing from `ReadSchema`. `region` appears under `PartitionFilters`; `amount` under `PushedFilters`.
 

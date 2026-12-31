@@ -25,6 +25,7 @@ SPARK_SHOTS = PICTURES.with_name("spark_ui.json")
 BOOK = C.ROOT / "books" / "delta_lake_definitive_guide" / "book.pdf"
 BOOK_URL = "https://www.databricks.com/sites/default/files/2024-11/delta-lake-the-definitive-guide-by-o-reilly.pdf"
 SPARK = C.ROOT / "04_spark_mastery"
+SPARK_BOOK = "/books/spark_definitive_guide"        # books.py serves it
 ANSWERS = C.PROGRESS / "answers.json"
 TRACKS = {"delta": "Delta Lake", "sql": "SQL", "model": "Data modeling", "spark": "Spark deep dive", "tuning": "Spark tuning", "multimodal": "Multimodal AI (planned)", "capstone": "Capstone project"}
 NOISE = re.compile(r" (INFO|WARN) |^WARNING|log4j|SLF4J|^Setting default|^Using Spark|^To adjust logging|^\[Stage")
@@ -40,14 +41,17 @@ LAB_TAB = {'01': 'jobs/', '02': 'executors/', '03': 'stages/', '04': 'SQL/', '05
 
 
 def _spark_steps():
+    """Lessons in the order of the book (04_spark_mastery/book.json), each starting with its pages. A lesson's number is only its name."""
     steps = []
-    for path in sorted(SPARK.glob("[0-9]*.md")):
-        number, text = path.name[:2], path.read_text(encoding="utf-8")
+    files = {p.name[:2]: p for p in SPARK.glob("[0-9]*.md")}
+    for entry in build._read_json(SPARK / "book.json", []):
+        number = entry["n"]
+        text = files[number].read_text(encoding="utf-8")
         lab = next(iter(sorted((SPARK / "labs").glob(f"lab{number}_*.py"))), None)
         # Each file has "## Lab" (what you will see) and "## Questions". Shown in the lesson they would give the answer away before your guess,
         # so each goes to the task where you need it. The terminal command in the lab text is for GitHub readers: here it is a button.
         body, sections = text.partition("\n")[2], {}
-        for name in ("Lab", "Questions"):
+        for name in ("Lab", "Questions", "Answers"):
             found = re.search(rf"^## {name}\n(.*?)(?=^## |\Z)", body, re.M | re.S)
             if found:
                 sections[name], body = found[1].strip(), body[:found.start()] + body[found.end():]
@@ -59,6 +63,11 @@ def _spark_steps():
         asked = sections.get("Questions", "")
         tasks.append({"type": "answer", "text": "Answer these without looking back. Then ask Claude to check them." if asked else
                       "Write down, without looking back, how you would do this yourself. Then ask Claude to check it.", "questions": asked})
+        if "Answers" in sections:
+            tasks[-1]["answer"] = sections["Answers"]
+        for k, task in enumerate(tasks, 1):
+            task["id"] = f"spark-{number}:{k}"                  # fixed before the reading is added, so old ticks stay put
+        tasks.insert(0, {"id": f"spark-{number}:read", "type": "read", "url": SPARK_BOOK, "page": entry["page"], "text": entry["read"]})
         steps.append({"id": f"spark-{number}", "title": text.partition("\n")[0].split("\u2014")[-1].strip("# "), "why": "", "tasks": tasks})
     return steps
 

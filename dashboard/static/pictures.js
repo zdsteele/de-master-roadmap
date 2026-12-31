@@ -10,8 +10,8 @@ window.Pictures = (() => {
   const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
   const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
 
-  // Where the book discusses a picture: {pages: ["10-11", "45"], note}. Numbers are the ones printed on the page; the PDF's page is 26 higher.
-  const bookref = b => !b ? '' : `<p class="bookref">📖 ${b.pages.length ? 'In the book: ' + b.pages.map(r => `<a href="/book#page=${parseInt(r, 10) + 26}" target="_blank">p. ${esc(r.replace('-', '–'))}</a>`).join(', ') + '. ' : ''}${esc(b.note)}</p>`;
+  // Where a book discusses a picture: {pages: ["10-11", "45"], note, url}. Without url it is the Delta book, whose PDF page is 26 higher than the printed one; with url the numbers are PDF pages.
+  const bookref = b => !b ? '' : `<p class="bookref">📖 ${b.pages.length ? 'In the book: ' + b.pages.map(r => `<a href="${b.url || '/book'}#page=${parseInt(r, 10) + (b.url ? 0 : 26)}" target="_blank">p. ${esc(r.replace('-', '–'))}</a>`).join(', ') + '. ' : ''}${esc(b.note)}</p>`;
 
   function state(pic, upto) {               // replay every op up to this frame
     let items = [], fresh = new Set(), flights = [];

@@ -61,6 +61,11 @@ Check the current [Databricks compute guidance](https://docs.databricks.com/aws/
 - **Too few partitions:** 4 partitions use 4 cores, even if you have 400.
 - **Reading data you do not need:** filter and select fewer columns first.
 
+## What the book covers
+📖 In the book: [p. 285–287](/books/spark_definitive_guide#page=285), [p. 319–320](/books/spark_definitive_guide#page=319)
+
+The book gives no sizing recipe: everything above it goes further than the book. It does argue for elastic clusters (separate storage from compute, one cluster per workload) and lists the levers for sharing a fixed one: static limits, dynamic allocation and fair scheduling.
+
 ## Questions
 Write your answers before opening the model answers.
 

@@ -64,6 +64,11 @@ Each task writes its own files. In a partitioned table it writes one file into *
 
 The table lands every row in the right folder whatever you do in Spark. Repartitioning only changes **how many files** end up there, and how big they are.
 
+## What the book says about partition counts
+📖 In the book: [p. 86–87](/books/spark_definitive_guide#page=86), [p. 264–265](/books/spark_definitive_guide#page=264), [p. 323](/books/spark_definitive_guide#page=323)
+
+A shuffle produces `spark.sql.shuffle.partitions` partitions (default 200). Use more partitions than cores, by a few times; on a laptop set it far below 200; aim for at least tens of MB of data per shuffle partition. `repartition` shuffles (up or down, or by a column); `coalesce` only merges, without a shuffle.
+
 ## Lab
 `./run.ps1 03`. Look for `Coalesce` versus `Exchange RoundRobinPartitioning`. Compare the timings for 2, 8, 200 and 2000 partitions. The hashing table shows that 1000 keys do not spread perfectly evenly over 8 partitions. The last part writes a small Delta table four ways and prints the files each write made.
 

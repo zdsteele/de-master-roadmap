@@ -2,7 +2,7 @@
 
 Coding interviews, SQL, PySpark, a local lakehouse, data modeling and pipeline design in one local app.
 
-The app opens on **Start here**. The side menu has guided Delta Lake and Spark lessons (read, run, answer, tick), code problems, data modeling and pipeline design. The Delta Lake lessons follow *Delta Lake: The Definitive Guide*; download the free PDF from Databricks and save it as `books/delta_lake_definitive_guide/book.pdf` to use the "Open the book" buttons.
+The app opens on **Start here**. The side menu has guided Delta Lake and Spark lessons (read, run, answer, tick), code problems, data modeling and pipeline design. The Delta Lake lessons follow *Delta Lake: The Definitive Guide*; download the free PDF from Databricks and save it as `books/delta_lake_definitive_guide/book.pdf` to use the "Open the book" buttons. The Spark lessons follow *Spark: The Definitive Guide* (32 lessons, every chapter); save your copy as `books/spark_definitive_guide/book.pdf`. Its page links are the PDF viewer's page numbers.
 
 ## Quick start
 You need **Python 3.9+** and **Docker Desktop** (running). The first SQL or PySpark run downloads images, so it needs internet and takes a while.
@@ -51,7 +51,7 @@ After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project
 | `01_dsa/` | 212 DSA problems with tests, [ranked for data engineering](01_dsa/DE_RELEVANCE.md) |
 | `02_sql/` | 111 SQL interview problems, seed data and a grader (PostgreSQL 17) |
 | `03_pyspark/` | 34 PySpark problems graded on real Spark |
-| `04_spark_mastery/` | Spark internals: 12 lessons, 10 labs |
+| `04_spark_mastery/` | Spark internals: 32 lessons following *Spark: The Definitive Guide*, 10 labs |
 | `05_lakehouse/` | Spark cluster, Delta, MinIO, catalog, streaming; failure-mode labs and a study path |
 | `06_databricks_cert/` | exam topic map and quiz |
 | `07_data_modeling/` | method and 4 exercises with model answers |

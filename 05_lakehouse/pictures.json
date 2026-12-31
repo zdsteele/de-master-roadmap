@@ -120,31 +120,31 @@
   ["Clean it: types, duplicates, bad rows.", "", ["+2 c ok deduplicated, typed", ">b c", "+2 q bad rejected rows, counted"]],
   ["Summarise for one real question.", "", ["+3 d hot answers one question", ">c d"]],
   ["Add the proof: checks that counts match, and that a rerun changes nothing.", "", ["+3 t ok reconciliation check"]]]}],
-"spark-01": [{"title": "Lazy, then jobs, stages and tasks", "cols": ["Your code", "Stage 1", "Stage 2"], "remember": "Nothing runs until an **action**. Each **shuffle** (`Exchange` in the plan) starts a new stage.", "f": [
+"spark-01": [{"title": "Lazy, then jobs, stages and tasks", "cols": ["Your code", "Stage 1", "Stage 2"], "remember": "Nothing runs until an **action**. Each **shuffle** (`Exchange` in the plan) starts a new stage.", "book": {"url": "/books/spark_definitive_guide", "pages": ["20-38", "263-266"], "note": ""}, "f": [
   ["You filter and group. Spark only **writes down the plan**. Zero jobs so far.", "agg = df.filter(\"id % 2 = 0\").groupBy(\"k\").count()", ["+0 f note filter (waiting)", "+0 g note groupBy count (waiting)"]],
   ["An **action** asks for a result. Now a job starts.", "agg.collect()", ["+0 a hot collect(): run it!", "~f ok filter", "~g ok groupBy count"]],
   ["Stage 1: **4 tasks**, one per partition. Each filters and counts its own rows.", "spark.range(..., numPartitions=4)", ["+1 t1 file task 1", "+1 t2 file task 2", "+1 t3 file task 3", "+1 t4 file task 4"]],
   ["groupBy needs equal keys together, so rows are **shuffled**.", "Exchange hashpartitioning(k)", ["+2 u1 wait task 1", "+2 u2 wait task 2", "+2 u3 wait ... 200 tasks", ">t1 u1", ">t2 u2", ">t3 u3", ">t4 u1"]],
   ["Stage 2: by default **200 tasks**, even though there are only 5 groups (most are empty, with AQE off).", "spark.sql.shuffle.partitions = 200", ["~u1 ok task 1", "~u2 ok task 2", "~u3 ok ... 200 tasks"]]]}],
-"spark-02": [{"title": "Python, the JVM and memory", "cols": ["Python process", "JVM heap", "Disk"], "remember": "Your Python only **gives orders**. The data lives and the work happens in the **JVM** (Java process).", "f": [
+"spark-02": [{"title": "Python, the JVM and memory", "cols": ["Python process", "JVM heap", "Disk"], "remember": "Your Python only **gives orders**. The data lives and the work happens in the **JVM** (Java process).", "book": {"url": "/books/spark_definitive_guide", "pages": ["323-325", "524-525"], "note": ""}, "f": [
   ["Your script runs in Python. Spark itself runs in a separate Java process.", "", ["+0 py file your script", "+1 sp ok Spark engine"]],
   ["A command in Python is passed to the JVM. No rows cross over.", "df = spark.range(...)", [">py sp"]],
   ["`persist` keeps the computed rows in the heap for reuse.", "df.persist(MEMORY_AND_DISK).count()", ["+1 c hot cached rows", ">sp c"]],
   ["Temporary objects pile up. The **garbage collector** stops work now and then to clear them.", "", ["+1 g bad temporary objects", "~g old garbage collected"]],
   ["If the cache does not fit, the rest goes to disk.", "", ["+2 d file overflow of cache", ">c d"]],
   ["`unpersist` frees the space.", "df.unpersist()", ["-c", "-d", "-g"]]]}],
-"spark-03": [{"title": "Partitions, and the files they become", "cols": ["Tasks (partitions)", "state=TX/", "state=CA/"], "remember": "Each task writes **its own file** into every folder it has rows for. `repartition` on the folder column first means fewer files.", "f": [
+"spark-03": [{"title": "Partitions, and the files they become", "cols": ["Tasks (partitions)", "state=TX/", "state=CA/"], "remember": "Each task writes **its own file** into every folder it has rows for. `repartition` on the folder column first means fewer files.", "book": {"url": "/books/spark_definitive_guide", "pages": ["182-185", "264-265"], "note": ""}, "f": [
   ["3 tasks, and each holds rows for **both** states.", "spark.range(0, 60, numPartitions=3)", ["+0 t1 file task 1: TX + CA", "+0 t2 file task 2: TX + CA", "+0 t3 file task 3: TX + CA"]],
   ["Writing partitioned: every task writes into both folders. **6 files.**", "write.partitionBy(\"state\")", ["+1 a1 ok file from task 1", "+1 a2 ok file from task 2", "+1 a3 ok file from task 3", "+2 b1 ok file from task 1", "+2 b2 ok file from task 2", "+2 b3 ok file from task 3", ">t1 a1", ">t1 b1", ">t2 a2", ">t2 b2", ">t3 a3", ">t3 b3"]],
   ["Start again, but first **shuffle** so each state is in one task.", "states.repartition(\"state\")", ["-a1", "-a2", "-a3", "-b1", "-b2", "-b3", "-t3", "~t1 hot task 1: all TX", "~t2 hot task 2: all CA"]],
   ["Now each folder gets **1 file**.", "", ["+1 x ok one file", "+2 y ok one file", ">t1 x", ">t2 y"]],
   ["**Appending** never rewrites old files; it adds more.", ".mode(\"append\")", ["+1 x2 file new file", "+2 y2 file new file", ">t1 x2", ">t2 y2"]]]}],
-"spark-04": [{"title": "What the optimizer does to your query", "cols": ["You wrote", "Optimized", "Read from disk"], "remember": "In `explain()`, look for **PartitionFilters**, **PushedFilters** and **ReadSchema**: they show what is never read.", "f": [
+"spark-04": [{"title": "What the optimizer does to your query", "cols": ["You wrote", "Optimized", "Read from disk"], "remember": "In `explain()`, look for **PartitionFilters**, **PushedFilters** and **ReadSchema**: they show what is never read.", "book": {"url": "/books/spark_definitive_guide", "pages": ["62-64"], "note": ""}, "f": [
   ["You select everything, filter twice, then keep two columns.", "read.select(id, region, amount, payload)\n .filter(\"region = 2\").filter(amount > 50)\n .select(\"id\", \"amount\")", ["+0 s note select 4 columns", "+0 f1 note filter region = 2", "+0 f2 note filter amount > 50", "+0 s2 note select id, amount"]],
   ["The filters are merged and moved **down to the file reading**.", "", ["+1 pf ok PartitionFilters: region=2", "+1 pu ok PushedFilters: amount>50", ">f1 pf", ">f2 pu"]],
   ["Columns nobody uses, like `payload`, are dropped from the plan.", "", ["+1 rs ok ReadSchema: id, amount", ">s2 rs"]],
   ["So 4 of the 5 region folders are **never opened**.", "", ["+2 r0 old region=0 (skipped)", "+2 r1 old region=1 (skipped)", "+2 r2 ok region=2 (read)", "+2 r3 old region=3 (skipped)", "+2 r4 old region=4 (skipped)", ">pf r2"]]]}],
-"spark-05": [{"title": "Two ways to join", "cols": ["Big table", "Small table", "Workers"], "remember": "**Broadcast** copies the small table everywhere, so the big one never moves. **Sort-merge** shuffles both.", "f": [
+"spark-05": [{"title": "Two ways to join", "cols": ["Big table", "Small table", "Workers"], "remember": "**Broadcast** copies the small table everywhere, so the big one never moves. **Sort-merge** shuffles both.", "book": {"url": "/books/spark_definitive_guide", "pages": ["155-159"], "note": ""}, "f": [
   ["A big table in pieces and a small one.", "", ["+0 b1 file big piece 1", "+0 b2 file big piece 2", "+0 b3 file big piece 3", "+1 s hot small table"]],
   ["**Broadcast join:** send a copy of the small table to each worker.", "BroadcastHashJoin", ["+2 w1 ok worker 1 has a copy", "+2 w2 ok worker 2 has a copy", "+2 w3 ok worker 3 has a copy", ">s w1", ">s w2", ">s w3"]],
   ["Each big piece is joined where it already is. **No shuffle** of the big table.", "", ["~b1 ok piece 1 joined in place", "~b2 ok piece 2 joined in place", "~b3 ok piece 3 joined in place"]],
