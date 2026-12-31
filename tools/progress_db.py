@@ -4,6 +4,7 @@
     ratings   how a solve went (1 peeked, 2 hint, 3 alone, 4 easy for me)
     flags     'this one gave me a hard time' + your note
     mastered  problems you marked as mastered (when), reviewed on a much longer schedule
+    liked     your favorite problems (the star)
     pins      when the dashboard first saw each '# @review' comment, and whether you dismissed it
     attempts  every run from the practice page (the code you ran)
     backups   what the Save button replaced
@@ -19,7 +20,7 @@ import sqlite3
 from pathlib import Path
 
 DB = Path(__file__).resolve().parent.parent / ".progress" / "progress.db"
-VERSION = 3                                      # bump when _SCHEMA gains a table (every statement is IF NOT EXISTS, so it is simply re-run)
+VERSION = 4                                      # bump when _SCHEMA gains a table (every statement is IF NOT EXISTS, so it is simply re-run)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, file TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, mode TEXT NOT NULL);
@@ -27,6 +28,7 @@ CREATE INDEX IF NOT EXISTS runs_problem ON runs (file, name, ts);
 CREATE TABLE IF NOT EXISTS ratings (key TEXT PRIMARY KEY, rating INTEGER NOT NULL, ts TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS flags (key TEXT PRIMARY KEY, flag INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS mastered (key TEXT PRIMARY KEY, ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS liked (key TEXT PRIMARY KEY, ts TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS pins (key TEXT PRIMARY KEY, seen TEXT NOT NULL, dismissed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, key TEXT NOT NULL, ts TEXT NOT NULL, status TEXT NOT NULL, code TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS attempts_key ON attempts (key, id);

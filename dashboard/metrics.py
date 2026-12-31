@@ -131,7 +131,7 @@ def practice_state(it):
     hard = store.flags().get(key) or {}
     m = problem_metrics(rows, rating, hard.get("flag"), with_pin(it, store.pins()), store.mastered().get(key), rated.get("ts"))
     own = [r for r in rows if r.get("mode") != "refresh"]
-    return {"status": m["status"], "rating": rating, "flag": bool(hard.get("flag")), "mastered": m["mastered"], "note": hard.get("note", ""),
+    return {"status": m["status"], "rating": rating, "flag": bool(hard.get("flag")), "mastered": m["mastered"], "liked": key in store.liked(), "note": hard.get("note", ""),
             "struggle": m["struggle"], "review_due": m["review_due"], "pin": m["pin"], "attempts": store.list_attempts(it),
             "runs": [{"ts": r["ts"], "status": r["status"], "mode": r.get("mode", "")} for r in reversed(own[-8:])]}
 
@@ -199,6 +199,7 @@ def _daily_mix(solved, todo, today):
 def stats():
     items, log = problems.catalog(), store.read_log()
     ratings, hard, mastered = store.ratings(), store.flags(), store.mastered()
+    liked = store.liked()
     pins = store.sync_pins([it["key"] for it in items if (it.get("marks") or {}).get("review")])
     by_key = defaultdict(list)
     for r in log:
@@ -208,7 +209,7 @@ def stats():
         rating = rated.get("rating")
         h = hard.get(it["key"]) or {}
         it.update(problem_metrics(by_key.get(it["key"], []), rating, h.get("flag"), with_pin(it, pins), mastered.get(it["key"]), rated.get("ts")))
-        it.update(solved=it["status"] == "PASS", rating=rating, flag=bool(h.get("flag")), note=h.get("note", ""))
+        it.update(solved=it["status"] == "PASS", rating=rating, flag=bool(h.get("flag")), liked=it["key"] in liked, note=h.get("note", ""))
 
     today = dt.date.today()
     solved = sorted((it for it in items if it["first_pass"]), key=lambda it: it["first_pass"])

@@ -113,6 +113,20 @@ def set_mastered(key, on):
             con.execute("DELETE FROM mastered WHERE key = ?", (key,))
 
 
+def liked():
+    with db() as con:
+        return {r["key"] for r in con.execute("SELECT key FROM liked")}
+
+
+def set_liked(key, on):
+    """The star: keep a problem in your favorites. It changes nothing about reviews."""
+    with db() as con:
+        if on:
+            con.execute("INSERT OR IGNORE INTO liked (key, ts) VALUES (?, ?)", (key, now()))
+        else:
+            con.execute("DELETE FROM liked WHERE key = ?", (key,))
+
+
 def set_rating(key, rating):
     """1 = peeked at the answer, 2 = needed a hint, 3 = solved alone, 4 = easy for me (rare reviews), 0 = clear."""
     with db() as con:

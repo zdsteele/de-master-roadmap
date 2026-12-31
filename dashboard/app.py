@@ -111,13 +111,13 @@ def api_refresh():
 
 @app.post("/api/mark")
 def api_mark():
-    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone, 4 easy for me), `hard` (bool), `note` (str), `mastered` (bool: no more reviews),
+    """Record how a problem went. Send `key` plus any of: `rating` (0 clears; 1 peeked, 2 hint, 3 alone, 4 easy for me), `hard` (bool), `note` (str), `mastered` (bool: no more reviews), `liked` (bool: the favorites star),
     `dismiss_pin` (true: stop counting its '# @review' comment; the comment itself stays in your file)."""
     body = request.get_json(force=True)
     key = str(body.get("key", ""))
     if key not in {it["key"] for it in problems.catalog()}:
         return jsonify(error="unknown problem"), 400
-    log.info("mark %s: %s", key, ", ".join(f"{k}={repr(body[k])[:60]}" for k in ("rating", "hard", "note", "mastered", "dismiss_pin") if k in body))
+    log.info("mark %s: %s", key, ", ".join(f"{k}={repr(body[k])[:60]}" for k in ("rating", "hard", "note", "mastered", "liked", "dismiss_pin") if k in body))
     if "rating" in body:
         if body["rating"] not in (0, 1, 2, 3, 4):
             return jsonify(error="rating must be 0-4"), 400
@@ -126,6 +126,8 @@ def api_mark():
         store.set_flag(key, body.get("hard"), body.get("note"))
     if "mastered" in body:
         store.set_mastered(key, bool(body["mastered"]))
+    if "liked" in body:
+        store.set_liked(key, bool(body["liked"]))
     if body.get("dismiss_pin"):
         store.dismiss_pin(key)
     return jsonify(metrics.stats())

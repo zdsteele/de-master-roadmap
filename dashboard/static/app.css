@@ -179,3 +179,5 @@
   .item.p-k0 rect { fill:#3b82f640; stroke:#3b82f6; } .item.p-k1 rect { fill:#22a06b40; stroke:#22a06b; } .item.p-k2 rect { fill:#db277740; stroke:#db2777; } .item.p-k3 rect { fill:#7c3aed40; stroke:#7c3aed; }
   .item.fresh rect { stroke-width:4; }
   .picture .fly circle { fill:var(--warn); stroke:#fff; stroke-width:1.5; }
+  button.star { background:none; border:0; padding:0 2px; font-size:1.15em; line-height:1; color:var(--mute); cursor:pointer; }
+  button.star.on { color:#e3a008; }
