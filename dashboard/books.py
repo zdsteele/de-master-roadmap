@@ -13,7 +13,7 @@ BOOKS = [
      "https://www.starburst.io/info/oreilly-trino-guide/"),
     ("iceberg_definitive_guide", "Apache Iceberg: The Definitive Guide", "Dremio", "O'Reilly book about the other big table format. Asks you to sign up.",
      "https://hello.dremio.com/wp-apache-iceberg-the-definitive-guide-reg.html"),
-    ("kafka_definitive_guide", "Kafka: The Definitive Guide", "Confluent", "O'Reilly book about streaming. Asks you to sign up. The Kafka live lab links to its pages; the free early release has only two chapters.",
+    ("kafka_definitive_guide", "Kafka: The Definitive Guide", "Confluent", "O'Reilly book about streaming. Asks you to sign up. The Kafka live lab links to its pages.",
      "https://www.confluent.io/resources/ebook/kafka-the-definitive-guide/"),
     ("spark_definitive_guide", "Spark: The Definitive Guide", "Databricks", "The Spark lessons follow it, chapter by chapter. The free download is an early preview with only some chapters.",
      "https://pages.databricks.com/definitive-guide-spark.html"),
