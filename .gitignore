@@ -15,3 +15,7 @@ secrets/
 
 # your own example pages, made while asking questions; never pushed
 dashboard/local_pages/
+
+# scratch files Spark SQL drops in the folder it is run from
+metastore_db/
+derby.log
