@@ -19,4 +19,11 @@ print(spark.sql(f"DESCRIBE DETAIL delta.`{base}/many`").select("numFiles").first
 
 title("The transaction log keeps history")
 spark.sql(f"DESCRIBE HISTORY delta.`{base}/many`").select("version", "operation").show()
+title("Splittable or not: how many tasks can read one file?")
+spark.conf.set("spark.sql.files.maxPartitionBytes", str(1024 * 1024))     # 1 MB per read task, so a small file is enough
+wide = spark.range(0, 500_000).selectExpr("id", "sha1(cast(id as string)) as h").coalesce(1)
+for name, fmt, codec in [("csv", "csv", "none"), ("csv + gzip", "csv", "gzip"), ("parquet + gzip", "parquet", "gzip")]:
+    path = f"{base}/split_{name.replace(' + ', '_')}"
+    wide.write.mode("overwrite").option("compression", codec).option("parquet.block.size", 1024 * 1024).format(fmt).save(path)
+    print(f"{name:<15} one file, read in {spark.read.format(fmt).load(path).rdd.getNumPartitions()} partition(s)")
 finish(spark)

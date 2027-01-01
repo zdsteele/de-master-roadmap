@@ -21,6 +21,20 @@ BOOKS = [
      "https://www.databricks.com/resources/ebook/big-book-of-data-engineering"),
 ]
 
+# Slides from a PySpark training course shared on GitHub. No licence is given, so the PDFs stay on this computer like the books.
+SLIDES_URL = "https://github.com/rameshvunna/PySpark/blob/master/"
+SLIDES = [(folder, title, "GitHub", about, SLIDES_URL + name) for folder, title, about, name in [
+    ("slides_spark_basics", "Slides: Spark basics", "Architecture, DataFrames, lazy evaluation and the Spark UI.", "1_Spark_Basics.pdf"),
+    ("slides_rdd", "Slides: RDDs and shared variables", "Transformations, actions, persistence, broadcast and accumulators.", "2_PySparkCoreAPI.pdf"),
+    ("slides_spark_sql", "Slides: Spark SQL", "How a query is planned, DataFrame operations, joins and data sources.", "3_PySparkSQL.pdf"),
+    ("slides_mllib", "Slides: MLlib", "Machine learning ideas, transformers, estimators and pipelines.", "4_PySparkMLlib.pdf"),
+    ("slides_streaming", "Slides: Streaming", "The old DStreams API and Structured Streaming.", "6_PySparkStructuredStreaming.pdf"),
+    ("slides_performance", "Slides: Spark performance", "Jobs, stages, shuffles and picking the right operator.", "Spark-Performance.pdf"),
+    ("slides_file_formats", "Slides: Hadoop file formats", "Parquet, ORC, Avro and compression.", "Hadoop-File-Formats.pdf"),
+    ("slides_jupyter_windows", "Slides: PySpark and Jupyter on Windows", "An old setup guide (Java 8, Spark 2.3). Your cluster does not need it.",
+     "Pyspark-JupyterNotebooks-Windows-Setup.pdf"),
+]]
+
 
 def _pdf(folder):
     return C.ROOT / "books" / folder / "book.pdf"
@@ -28,12 +42,13 @@ def _pdf(folder):
 
 @bp.get("/books")
 def page():
-    books = [dict(folder=f, title=t, by=by, about=about, url=url, have=_pdf(f).is_file()) for f, t, by, about, url in BOOKS]
-    return render_template("books.html", profile=C.PROFILE, books=books)
+    def cards(rows):
+        return [dict(folder=f, title=t, by=by, about=about, url=url, have=_pdf(f).is_file()) for f, t, by, about, url in rows]
+    return render_template("books.html", profile=C.PROFILE, books=cards(BOOKS), slides=cards(SLIDES))
 
 
 @bp.get("/books/<folder>")
 def open_book(folder):
-    if folder not in {b[0] for b in BOOKS} or not _pdf(folder).is_file():
+    if folder not in {b[0] for b in BOOKS + SLIDES} or not _pdf(folder).is_file():
         abort(404, description="You have not saved that book yet.")
     return send_file(_pdf(folder), mimetype="application/pdf")

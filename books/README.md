@@ -12,7 +12,7 @@ mounted into the container, and `notes/` for what you learned and where the book
 following that book's snippets. Where a book chapter overlaps a lab script, link them in the chapter log.
 
 ## Other free books
-The dashboard's **Books** page (`dashboard/books.py`) lists these with their official links. Save a PDF as `books/<folder>/book.pdf` to read it there; PDFs are never committed.
+The dashboard's **Books** page (`dashboard/books.py`) lists these with their official links. Save a PDF as `books/<folder>/book.pdf` to read it there; PDFs are never committed. The page also has slots for PySpark course slides (`slides_*/book.pdf`), which the Spark lessons link to.
 
 - [Trino: The Definitive Guide, 2nd edition](https://www.starburst.io/info/oreilly-trino-guide/) → `trino_definitive_guide/`
 - [Apache Iceberg: The Definitive Guide](https://hello.dremio.com/wp-apache-iceberg-the-definitive-guide-reg.html) → `iceberg_definitive_guide/`

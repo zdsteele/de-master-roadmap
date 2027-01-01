@@ -13,6 +13,8 @@ Anything remembered between micro-batches: counts per window, keys already seen,
 ## Windows
 📖 In the book: [p. 366–371](/books/spark_definitive_guide#page=366)
 
+📖 Course slides: [Streaming, p. 37–39](/books/slides_streaming#page=37)
+
 ```python
 events = streaming.selectExpr("*", "cast(cast(Creation_Time as double)/1000000000 as timestamp) as event_time")
 events.groupBy(window(col("event_time"), "10 minutes")).count()                  # tumbling: each event in one window
@@ -55,6 +57,9 @@ For logic windows cannot express: windows by count, alerts after N events, sessi
 In Scala: first and last time each user did each activity; an average every 500 readings per device (count windows); sessions closed after 5 seconds of silence. The pattern each time: an input class, a state class, an output class, and a function that reads the state, updates it from the new events, then keeps, emits or removes it. Check `hasTimedOut` first.
 
 **Since the book:** Python has `applyInPandasWithState` and, in Spark 4, `transformWithState`. Session windows are built in (`session_window`). For large state use the RocksDB state store.
+
+## Lab
+`./run.ps1 27`. Three small files arrive one after another. With a 10-minute watermark, the event at 12:21 moves the limit to 12:11. The late event at 12:13 is still counted; the one at 12:03 is thrown away, and the progress report counts it as dropped.
 
 ## Questions
 1. Watermark 10 minutes, latest event seen 12:25. An event stamped 12:12 arrives. What can you say?

@@ -25,9 +25,9 @@ In the order of *Spark: The Definitive Guide*, which they cover chapter by chapt
 | 9 | [Storage: Parquet, Delta and file layout](09_storage_and_delta.md) | lab09 |
 | 10 | [Spark SQL: tables, views, the catalog and the metastore](17_spark_sql.md) | — |
 | 11 | [Datasets (Scala and Java), and why they matter to a Python user](18_datasets.md) | — |
-| 12 | [RDDs: the layer underneath](19_rdds.md) | — |
-| 13 | [Key-value RDDs, shuffles by hand, partitioners and serialization](20_advanced_rdds.md) | — |
-| 14 | [Broadcast variables and accumulators](21_shared_variables.md) | — |
+| 12 | [RDDs: the layer underneath](19_rdds.md) | lab19 |
+| 13 | [Key-value RDDs, shuffles by hand, partitioners and serialization](20_advanced_rdds.md) | lab20 |
+| 14 | [Broadcast variables and accumulators](21_shared_variables.md) | lab21 |
 | 15 | [How Spark runs on a cluster](22_on_a_cluster.md) | — |
 | 16 | [Writing, testing and launching applications](23_applications.md) | — |
 | 17 | [Deploying Spark](24_deploying.md) | — |
@@ -40,7 +40,7 @@ In the order of *Spark: The Definitive Guide*, which they cover chapter by chapt
 | 24 | [Tuning playbook, and what Databricks hides](11_tuning_and_databricks.md) | — |
 | 25 | [Stream processing: the ideas](26_stream_fundamentals.md) | — |
 | 26 | [Structured Streaming](10_structured_streaming.md) | lab10 |
-| 27 | [Event time, windows, watermarks and state](27_event_time_and_state.md) | — |
+| 27 | [Event time, windows, watermarks and state](27_event_time_and_state.md) | lab27 |
 | 28 | [Streaming in production](28_streaming_in_production.md) | — |
 | 29 | [Machine learning in Spark: the workflow and feature engineering](29_ml_and_features.md) | — |
 | 30 | [Classification, regression and recommendation](30_supervised_models.md) | — |

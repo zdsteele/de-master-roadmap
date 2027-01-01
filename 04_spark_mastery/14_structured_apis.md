@@ -1,5 +1,8 @@
 # 14 — DataFrames: schemas, columns, rows and the basic operations
 
+## The book's data
+The book's examples read files such as `/data/flight-data/csv/2015-summary.csv`. The authors publish them at [databricks/Spark-The-Definitive-Guide](https://github.com/databricks/Spark-The-Definitive-Guide). Put the `flight-data` folder in `05_lakehouse/spark_cluster/data/` and those paths work in this cluster as printed.
+
 ## Three structured APIs
 📖 In the book: [p. 55–58](/books/spark_definitive_guide#page=55)
 

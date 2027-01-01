@@ -11,7 +11,8 @@
 <main class="lesson">
   <h1>Books</h1>
   <p>Free from the companies that sponsor them. To read one here: get the PDF, save it as <code>book.pdf</code> in the folder shown, then press F5.</p>
-  {% for b in books %}
+  {% for b in books + slides %}
+  {% if slides and b.folder == slides[0].folder %}<h2 style="margin-top:28px">Course slides</h2>{% endif %}
   <div class="card" style="margin-bottom:12px">
     <h2>{{ b.title }}</h2>
     <p>{{ b.about }}</p>

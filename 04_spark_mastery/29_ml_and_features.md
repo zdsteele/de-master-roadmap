@@ -5,6 +5,8 @@ As a data engineer you will mostly **build the data that feeds models**. That is
 ## The kinds of problem
 📖 In the book: [p. 395–400](/books/spark_definitive_guide#page=395)
 
+📖 Course slides: [MLlib, p. 22–33](/books/slides_mllib#page=22)
+
 | Task | Predicts or finds |
 |---|---|
 | Classification (supervised) | a category |

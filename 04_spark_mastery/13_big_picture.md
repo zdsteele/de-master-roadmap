@@ -3,6 +3,8 @@
 ## What Spark is
 📖 In the book: [p. 12–14](/books/spark_definitive_guide#page=12)
 
+📖 Course slides: [Spark basics, p. 5–19](/books/slides_spark_basics#page=5)
+
 Spark is a **unified computing engine** plus a **set of libraries** for processing data in parallel on a cluster. Each word matters:
 
 - **Unified**: one engine and one style of code for SQL, ETL, streaming and machine learning. Because one engine sees the whole program, it can combine steps (load with SQL, then score a model, in a single scan).

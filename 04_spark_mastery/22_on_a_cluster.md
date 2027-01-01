@@ -3,6 +3,8 @@
 ## The three parts
 📖 In the book: [p. 253–254](/books/spark_definitive_guide#page=253)
 
+📖 Course slides: [Spark performance, p. 4–11](/books/slides_performance#page=4)
+
 - **Driver**: the process in charge. Holds the application's state, talks to the cluster manager for resources, schedules tasks.
 - **Executors**: processes that run tasks and report back. Each application has **its own**.
 - **Cluster manager**: manages the machines (standalone, YARN; Kubernetes today). It has its own "master" and "worker" words, which mean daemons on machines, not Spark's processes.

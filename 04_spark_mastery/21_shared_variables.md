@@ -3,6 +3,8 @@
 ## Why they exist
 📖 In the book: [p. 244–245](/books/spark_definitive_guide#page=244)
 
+📖 Course slides: [RDDs and shared variables, p. 58–65](/books/slides_rdd#page=58)
+
 A variable used inside your function is shipped **with every task**, deserialized each time, and sent again for every job. For something large that is wasteful. Spark has two shared variables: **broadcast** (read-only, sent once) and **accumulator** (write-only from tasks, read by the driver).
 
 ## Broadcast variables
@@ -45,6 +47,9 @@ Named accumulators (Scala: `sc.longAccumulator("China")`) show up in the Spark U
 In Scala, extend `AccumulatorV2` (`reset`, `add`, `merge`, `value`, `copy`, `isZero`). In Python, subclass `AccumulatorParam` with `zero` and `addInPlace`.
 
 **Since the book:** for counting bad rows in DataFrames, `df.observe(...)` gives metrics without a second pass.
+
+## Lab
+`./run.ps1 21`. The plain Python counter stays 0 on the driver: each task changed its own copy. The accumulator inside `map` reads 0 before any action, 3 after one, and 6 after a second, because the `map` ran again. The last part shows `BroadcastHashJoin` in the plan.
 
 ## Questions
 1. A lookup dictionary of 200 MB is used in a UDF. What does broadcasting change?

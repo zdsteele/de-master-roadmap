@@ -73,8 +73,22 @@ A splittable file can be read by several tasks at once. A gzipped CSV or JSON **
 - `bucketBy(n, col).saveAsTable(...)` hashes rows into a fixed number of buckets, so later joins and groupings on that column can skip the shuffle. Managed tables only.
 - Many small files hurt (metadata, listing, opening). Very large ones can too. `maxRecordsPerFile` caps file size.
 
+## Choosing a format
+📖 Course slides: [Hadoop file formats, p. 1–4](/books/slides_file_formats#page=1)
+
+| Format | Layout | Good for | Watch out for |
+|---|---|---|---|
+| CSV, JSON | text, by row | exchanging data with other systems | large, slow to parse, weak types |
+| Avro | binary, by row, schema inside | write-heavy pipelines and Kafka messages; columns that change over time | reading a few columns still reads whole rows |
+| Parquet | binary, by column | analytics; Spark's default | costs more to write |
+| ORC | binary, by column | Hive-based systems | less common outside Hive |
+
+Compression is a trade between size and CPU. **gzip** is small and slow. **snappy** and **lz4** are fast and larger. **zstd** is a good balance. **bzip2** can be split but is very slow. Inside Parquet or ORC the codec does not affect splitting; on a plain text file it does.
+
+If your input is a few large files that cannot be split, one task reads each. A `repartition` straight after reading costs a shuffle and gives every later step all your cores: one of the few times an extra shuffle pays.
+
 ## Lab
-`./run.ps1 09`. The same rows as 200 files and as 1 file differ in size and read time. `OPTIMIZE` adds a new table version; the old files remain until vacuumed.
+`./run.ps1 09`. The same rows as 200 files and as 1 file differ in size and read time. `OPTIMIZE` adds a new table version; the old files remain until vacuumed. The last part reads one file each of three kinds: plain CSV splits into many tasks, gzipped CSV into one, gzipped Parquet into many.
 
 ## Questions
 1. Why not partition by `user_id`?

@@ -12,6 +12,7 @@
 Not every side can be broadcast: in a left outer join, only the right side can.
 
 ## Also check the logic
+📖 Course slides: [Spark SQL, p. 64–68](/books/slides_spark_sql#page=64)
 - Duplicate keys on both sides multiply rows.
 - `NULL` never equals `NULL`; use `eqNullSafe` if you need that.
 

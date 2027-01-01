@@ -3,6 +3,8 @@
 ## What it is
 📖 In the book: [p. 332–333](/books/spark_definitive_guide#page=332)
 
+📖 Course slides: [Streaming (DStreams and Structured), p. 4–23](/books/slides_streaming#page=4)
+
 Processing data that never ends: each event is folded into a result as it arrives. Batch computes once over a fixed input. Real systems mix both, so the same business logic should give the same answer either way.
 
 ## What it is used for

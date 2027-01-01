@@ -1,6 +1,7 @@
 # 04 — Catalyst, Tungsten and reading plans
 
 ## Catalyst, the optimizer
+📖 Course slides: [Spark SQL, p. 14–21](/books/slides_spark_sql#page=14)
 1. **Parsed** logical plan: what you wrote.
 2. **Analyzed:** column and table names resolved against the catalog.
 3. **Optimized:** rules applied, such as predicate pushdown, column pruning and constant folding.

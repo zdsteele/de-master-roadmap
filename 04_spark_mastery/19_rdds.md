@@ -10,6 +10,8 @@ Two things live down here: **RDDs** (distributed data) and **shared variables** 
 ## What an RDD is
 📖 In the book: [p. 215–217](/books/spark_definitive_guide#page=215)
 
+📖 Course slides: [RDDs, p. 8–19](/books/slides_rdd#page=8)
+
 An immutable, partitioned collection of **arbitrary objects** with no schema. Five properties define one:
 
 1. a list of partitions
@@ -37,6 +39,8 @@ spark.sparkContext.wholeTextFiles(path)                # (file name, whole conte
 ## Transformations
 📖 In the book: [p. 219–222](/books/spark_definitive_guide#page=219)
 
+📖 Course slides: [RDDs, p. 22–36](/books/slides_rdd#page=22)
+
 ```python
 words.distinct().count()                               # 10
 words.filter(lambda w: w.startswith("S"))
@@ -46,8 +50,20 @@ words.sortBy(lambda w: -len(w))
 words.randomSplit([0.5, 0.5])
 ```
 
+### Combining two RDDs
+If `a` has M partitions and `b` has N:
+
+| Operation | Partitions out | Shuffle? |
+|---|---|---|
+| `a.union(b)` | M + N | no (keeps duplicates) |
+| `a.intersection(b)` | M + N | yes |
+| `a.subtract(b)` | M + N | yes |
+| `a.cartesian(b)` | M × N | no, but it produces every pair |
+
 ## Actions
 📖 In the book: [p. 222–225](/books/spark_definitive_guide#page=222)
+
+📖 Course slides: [RDDs, p. 44–56](/books/slides_rdd#page=44)
 
 `reduce(f)` combines all values; `f` must be associative and commutative, because partitions finish in any order (the book's longest-word example can return either of two ties). Also `count`, `countApprox(timeout, confidence)`, `countApproxDistinct` (HyperLogLog), `countByValue` (loads the result into the driver), `first`, `max`, `min`, `take`, `takeOrdered`, `top`, `takeSample`.
 
@@ -73,6 +89,9 @@ words.glom().collect()                                 # each partition as a lis
 `foreachPartition` is the pattern worth remembering: open the connection once inside the partition. It works on DataFrames too.
 
 **Since the book:** **Spark Connect** (and so Databricks serverless and shared clusters) does not offer RDDs or `sparkContext`. `mapInPandas` and `foreachPartition` on DataFrames cover most uses.
+
+## Lab
+`./run.ps1 19`. In the lineage, each step of indentation is a shuffle boundary. Compare the partition counts of the set operations with the table above. The setup counter runs 12 times with `map` and 3 with `mapPartitions`. In the timings, going DataFrame → `.rdd` is the slowest of all, because every row is turned into a Python `Row` first.
 
 ## Questions
 1. Why is a Python RDD job usually far slower than the same DataFrame job?
