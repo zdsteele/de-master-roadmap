@@ -48,6 +48,6 @@ JupyterLab uses 8888–8889. If something else owns them, change the `-p` mappin
 
 ## How this fits with the rest of the project
 * Use **this** for following the book chapter by chapter (and the delta-rs / Polars / Rust views of the same table).
-* Use `05_lakehouse/` for the failure-mode labs (streaming checkpoints, watermarks, dedup, full refresh, skipping/spill) — multi-node cluster, MinIO, catalog.
+* Use `spark_cluster/` for the failure-mode labs (streaming checkpoints, watermarks, dedup, full refresh, skipping/spill) — multi-node cluster, MinIO, catalog.
 * Both run Spark 4.0.1 / Delta 4.0.1, so you can run a book example here and the matching lab script there and compare `_delta_log` files.
 * Log what the book says vs what you see in `notes/chapter_log.md`.

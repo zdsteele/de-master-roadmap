@@ -1,5 +1,5 @@
 # Get new data in, a piece at a time, and keep it exactly as it arrived.
-# 1. Put your downloaded CSV files in:  05_lakehouse/spark_cluster/data/capstone/landing/
+# 1. Put your downloaded CSV files in:  spark_cluster/data/capstone/landing/
 # 2. Press Run. Add another file and Run again: only the new file is read.
 import os
 

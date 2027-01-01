@@ -72,7 +72,7 @@ function tuneBody(task) {
     ${uiBox(task.options.filter(o => task.ui[o.id]).map(o => [o.label, task.ui[o.id], task.tab]), task.look)}`;
 }
 
-const DATA = '05_lakehouse/spark_cluster/data/';
+const DATA = 'spark_cluster/data/';
 const whereBox = (text, folder) => `<p class="where">📁 ${esc(text)}${folder ? ` <code>${esc(folder)}</code>` : ''}</p>`;
 function where(task) {              // where this task's files live, so you look in the right folder
   if (task.type === 'file') return whereBox('This file is in', DATA + task.path.slice(0, task.path.lastIndexOf('/') + 1));
@@ -236,7 +236,7 @@ function folder(h) {
   const line = (indent, name, cls, note) => `<div class="${cls}">${indent}${esc(name)}${note ? `   <b>${note}</b>` : ''}</div>`;
   const added = new Set(h.commits.map(c => c.version));
   const logs = logFiles.filter(n => !/^\d/.test(n) || parseInt(n, 10) <= h.version);
-  return `<h2>The folder on your computer</h2><p class="sub">05_lakehouse/spark_cluster/data/walk/ &nbsp;·&nbsp; .json = what changed, .crc = a checksum you can ignore</p><div class="tree">`
+  return `<h2>The folder on your computer</h2><p class="sub">spark_cluster/data/walk/ &nbsp;·&nbsp; .json = what changed, .crc = a checksum you can ignore</p><div class="tree">`
     + line('', 'customers/', '', '')
     + line('    ', '_delta_log/', '', '← the diary')
     + logs.map(n => line('        ', n, added.has(parseInt(n, 10)) ? 'new' : '', added.has(parseInt(n, 10)) ? MARK.new : '')).join('')

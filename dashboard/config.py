@@ -16,7 +16,7 @@ HOME = workspace.PROFILES / PROFILE                    # this user's copy of the
 DSA = HOME / "01_dsa"
 SQL = HOME / "02_sql"
 PYS = HOME / "03_pyspark"
-CLUSTER = ROOT / "05_lakehouse" / "spark_cluster"
+CLUSTER = ROOT / "spark_cluster"
 
 sys.path.insert(0, str(HOME / "tools"))                # the profile's copy of progress_db, so its database is the profile's
 PROGRESS = HOME / ".progress"                          # progress.db lives here (path set in tools/progress_db.py)

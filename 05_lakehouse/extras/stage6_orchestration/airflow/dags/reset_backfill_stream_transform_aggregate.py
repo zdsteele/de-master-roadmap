@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 
-CL = "cd /path/to/05_lakehouse/spark_cluster &&"
+CL = "cd /path/to/spark_cluster &&"
 SUBMIT = ("docker compose exec -T -e LAKE_BASE=/data spark-master /opt/spark/bin/spark-submit "
           "--master spark://spark-master:7077 --conf spark.driver.host=spark-master /opt/work/")
 

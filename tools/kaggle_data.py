@@ -16,9 +16,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# the project folder, also when this file is the copy kept in profiles/<name>/tools/
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "spark_cluster" / "docker-compose.yml").is_file())
 SECRETS = ROOT / "secrets"
-DATA = ROOT / "05_lakehouse" / "spark_cluster" / "data" / "external" / "kaggle"     # Spark sees it as /data/external/kaggle
+DATA = ROOT / "spark_cluster" / "data" / "external" / "kaggle"     # Spark sees it as /data/external/kaggle
 API = "https://www.kaggle.com/api/v1"
 
 

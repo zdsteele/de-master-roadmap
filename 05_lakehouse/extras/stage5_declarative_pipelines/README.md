@@ -10,7 +10,7 @@
   Delta 4.0.x is the last line for Spark 4.0. → You cannot just bump Spark in `spark_cluster/.env`; bump **both** SPARK_VERSION and
   DELTA_VERSION and change the jar names in the Dockerfile (`delta-spark_4.1_2.13-<ver>.jar`). Check https://github.com/delta-io/delta/releases.
 * Decision rule from your brief: **if a real incompatibility shows up, fall back to the hand-rolled version** — that already exists and
-  is verified: `../../spark_cluster/work/ex05_full_refresh.py` (checkpoint delete + truncate = full refresh).
+  is verified: `../../../spark_cluster/work/ex05_full_refresh.py` (checkpoint delete + truncate = full refresh).
 
 ## Suggested way to do it
 1. Copy `spark_cluster` to a sibling folder `stage5_cluster`, set `SPARK_VERSION=4.1.x` / matching `DELTA_VERSION` in `.env`, fix Dockerfile jar names, `docker compose up -d --build`.

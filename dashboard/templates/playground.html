@@ -153,8 +153,8 @@ sales.groupBy("Prefecture").count().orderBy(F.desc("count")).show(8)
       .orderBy("Year")
       .show(20))
 `},
-  file: {hint: 'First copy your file into 05_lakehouse/spark_cluster/data/ on your computer. Spark sees that folder as /data.', code:
-`# 1. copy sales.csv into  05_lakehouse/spark_cluster/data/
+  file: {hint: 'First copy your file into spark_cluster/data/ on your computer. Spark sees that folder as /data.', code:
+`# 1. copy sales.csv into  spark_cluster/data/
 # 2. change the name below
 df = spark.read.option("header", True).option("inferSchema", True).csv("/data/sales.csv")
 

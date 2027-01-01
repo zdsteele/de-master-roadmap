@@ -13,17 +13,17 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 python start.py                   # asks for your name, then open http://127.0.0.1:5055
 ```
-For PySpark, build the Spark image once: `cd 05_lakehouse/spark_cluster` then `docker compose up -d --build spark-master`.
+For PySpark, build the Spark image once: `cd spark_cluster` then `docker compose up -d --build spark-master`.
 
-**Spark playground** (in the side menu) is for writing your own PySpark: press Run, see the output, then open its Spark UI. It offers made-up data, a Delta table, your own CSV, and two public datasets it downloads on request into `05_lakehouse/spark_cluster/data/external/` (never committed): New York City yellow taxi trips ([NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)) and riders per station in Japan ([MLIT National Land Numerical Information](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html), CC BY 4.0). To free its memory: `docker compose rm -sf spark-play`.
+**Spark playground** (in the side menu) is for writing your own PySpark: press Run, see the output, then open its Spark UI. It offers made-up data, a Delta table, your own CSV, and two public datasets it downloads on request into `spark_cluster/data/external/` (never committed): New York City yellow taxi trips ([NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)) and riders per station in Japan ([MLIT National Land Numerical Information](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html), CC BY 4.0). To free its memory: `docker compose rm -sf spark-play`.
 
 **Books** and **Resources** (in the side menu) list free books and free material for each data engineering skill.
 
-**Later: cloud storage.** If local disk stops being enough, the plan is to let the playground read from cloud storage (S3 or Azure). Not built yet; `05_lakehouse/spark_cluster/work/s2_01_s3_delta.py` already practises the S3 path against a local stand-in (MinIO).
+**Later: cloud storage.** If local disk stops being enough, the plan is to let the playground read from cloud storage (S3 or Azure). Not built yet; `spark_cluster/work/s2_01_s3_delta.py` already practises the S3 path against a local stand-in (MinIO).
 
 **Kaggle datasets:** paste your Kaggle API token into `secrets/kaggle_token.txt` (the `secrets/` folder is never committed or packaged), then `python tools/kaggle_data.py search <words>` and `python tools/kaggle_data.py download <owner>/<dataset>`. Files land in the Spark data folder.
 
-The app uses these local ports, so keep them free: 5055 (the app), 4040, 7077 and 8080 (Spark cluster), 4050 (Spark UI for **Watch a table change**), 4060 (Spark playground UI), 18080 (Spark history), 55432 (PostgreSQL). **Watch a table change** keeps one Spark container, `spark-walk`, running between steps. To free its memory: `docker compose rm -sf spark-walk` in `05_lakehouse/spark_cluster`.
+The app uses these local ports, so keep them free: 5055 (the app), 4040, 7077 and 8080 (Spark cluster), 4050 (Spark UI for **Watch a table change**), 4060 (Spark playground UI), 18080 (Spark history), 55432 (PostgreSQL). **Watch a table change** keeps one Spark container, `spark-walk`, running between steps. To free its memory: `docker compose rm -sf spark-walk` in `spark_cluster`.
 
 ## Profiles
 Each name gets a private copy of the practice files and progress in `profiles/<name>/`. **Write your answers there**, not in the root `01_dsa/`, `02_sql/` and `03_pyspark/` folders: those are the blank starters. To switch users, stop the dashboard and run `python start.py` again. There is no password: anyone who can use the computer can read the files.
@@ -52,7 +52,8 @@ After the fundamentals comes the [capstone](CAPSTONE.md): one end-to-end project
 | `02_sql/` | 111 SQL interview problems, seed data and a grader (PostgreSQL 17) |
 | `03_pyspark/` | 34 PySpark problems graded on real Spark |
 | `04_spark_mastery/` | Spark internals: 32 lessons following *Spark: The Definitive Guide*, 14 labs |
-| `05_lakehouse/` | Spark cluster, Delta, MinIO, catalog, streaming; failure-mode labs and a study path |
+| `05_lakehouse/` | Delta, MinIO, catalog, streaming; failure-mode labs and a study path |
+| `spark_cluster/` | The local Spark cluster everything runs on; your notebooks (`notebooks/`) and data (`data/`) |
 | `06_databricks_cert/` | exam topic map and quiz |
 | `07_data_modeling/` | method and 4 exercises with model answers |
 | `08_system_design/` | 10 pipeline design prompts with model answers |

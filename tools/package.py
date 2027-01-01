@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {"secrets", "profiles", ".progress", "__pycache__", ".venv", "dist", ".git"}
-SKIP_PREFIXES = ("05_lakehouse/spark_cluster/data/", "books/delta_lake_definitive_guide/notes/",
+SKIP_PREFIXES = ("spark_cluster/data/", "books/delta_lake_definitive_guide/notes/",
                  "books/delta_lake_definitive_guide/my_work/")
 
 out = ROOT / "dist" / "de-master-roadmap.zip"

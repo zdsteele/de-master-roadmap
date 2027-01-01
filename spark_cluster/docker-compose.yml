@@ -15,8 +15,8 @@ x-spark: &spark
   volumes:
     - ./data:/data          # "storage": shared by every node, stands in for a lake path
     - ./work:/opt/work      # your exercise code
-    - ../../profiles:/opt/profiles   # each user's PySpark problem sets (run via profiles/<name>/03_pyspark/run.ps1)
-    - ../../04_spark_mastery:/opt/spark_mastery   # course labs (run via 04_spark_mastery/run.ps1)
+    - ../profiles:/opt/profiles   # each user's PySpark problem sets (run via profiles/<name>/03_pyspark/run.ps1)
+    - ../04_spark_mastery:/opt/spark_mastery   # course labs (run via 04_spark_mastery/run.ps1)
   networks: [lake]
 
 services:

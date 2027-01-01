@@ -1,5 +1,5 @@
 # 02 — Delta Lake & Structured Streaming (the production failure modes)
-Labs: ex01–ex08 in `05_lakehouse/spark_cluster/work/`.
+Labs: ex01–ex08 in `spark_cluster/work/`.
 
 ## Delta Lake
 * **Table = parquet files + `_delta_log/`.** Each commit is one JSON (`add`/`remove`/`metaData`/`protocol`/`commitInfo`); every ~10 commits a **checkpoint** parquet summarises state; `_last_checkpoint` points at it. Current state = checkpoint + later JSONs (see `tree(P/_delta_log)` in ex01).

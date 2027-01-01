@@ -11,7 +11,7 @@ from pathlib import Path
 
 import duckdb
 
-DATA = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[2] / "spark_cluster" / "data").resolve()
+DATA = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parents[3] / "spark_cluster" / "data").resolve()
 con = duckdb.connect()
 con.sql("INSTALL delta; LOAD delta;")
 print("duckdb", duckdb.__version__)

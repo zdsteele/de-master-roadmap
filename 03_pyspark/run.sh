@@ -5,7 +5,7 @@ case "$here" in
   */profiles/*/03_pyspark) root="${here%/profiles/*}"; name="${here#"$root"/profiles/}"; name="${name%/03_pyspark}" ;;
   *) echo "Run this from your own copy: profiles/<your-name>/03_pyspark (create it with: python start.py)"; exit 1 ;;
 esac
-cd "$root/05_lakehouse/spark_cluster" || exit 1
+cd "$root/spark_cluster" || exit 1
 master="local[2]"; [ -n "$CLUSTER" ] && master="spark://spark-master:7077"
 docker compose exec -T spark-master /opt/spark/bin/spark-submit --master "$master" \
   --conf spark.driver.host=spark-master --conf spark.ui.enabled=true "/opt/profiles/$name/03_pyspark/$1" ${2:+"$2"} 2>&1 \

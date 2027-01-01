@@ -2,7 +2,7 @@
 # Versions looked up Dec 2026: GitHub release v0.8.0 (2026-12-10); Docker Hub unitycatalog/unitycatalog:v0.8.0;
 # Maven io.unitycatalog:unitycatalog-spark_4.0_2.13:0.8.0 (the _4.0_ artifact matches our Spark 4.0.x).
 # Run from spark_cluster/ (add -f for stage 2 as well if you want MinIO-backed tables):
-#   docker compose -f docker-compose.yml -f ../stage3_unity_catalog/docker-compose.uc.yml up -d
+#   docker compose -f docker-compose.yml -f ../05_lakehouse/stage3_unity_catalog/docker-compose.uc.yml up -d
 # SECURITY: authorization is OFF in the default config. Port is published on 127.0.0.1 ONLY - keep it that way.
 services:
   uc:
