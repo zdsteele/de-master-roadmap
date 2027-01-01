@@ -180,7 +180,7 @@ def api_run():
 
 @app.post("/api/exec")
 def api_exec():
-    """The Run code button: run the editor's code and show what it prints. No tests, nothing recorded."""
+    """The Run code button: run the editor's code and show what it prints (SQL: the rows it returns). No tests, nothing recorded."""
     body = request.get_json(force=True)
     it = _problem(str(body.get("key", "")))
     result = runner.run_code(it, str(body.get("source", "")))

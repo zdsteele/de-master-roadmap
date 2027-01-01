@@ -389,7 +389,10 @@ async function openProblem(key) {
   lastPass = null;
   P = await res.json();                                       // P.source = the solution in your file (only shown on request); the editor starts from the blank stub
   $('pTitle').textContent = P.title; $('pSub').innerHTML = `<span class="pill ${P.diff}">${P.diff}</span> ${P.lc ? `LC ${P.lc} · ` : ''}${esc(P.set)} · <code>${esc(whereOf(P))}</code>${outLink(P)}${P.de_rank ? ` · ${deRank(P)} (${esc(P.de_tier)})` : ''}`;
-  $('exec').style.display = P.kind === 'DSA' ? '' : 'none';
+  $('exec').style.display = '';
+  $('exec').title = {SQL: 'Runs your query and shows the rows it returns. No grading, nothing recorded.',
+    PySpark: 'Runs your code in Spark and shows what it prints. No tests, nothing recorded. If you do not call your function, it is called on the example tables.',
+    DSA: 'Runs your code as it is and shows what you print(). No tests, nothing recorded. If you do not call your function, it is called with the first test case.'}[P.kind] + ' Ctrl+Shift+Enter.';
   $('pStatement').innerHTML = P.sections.map(s => `<div class="sec">${s.label ? `<div class="lab">${esc(s.label)}</div>` : ''}<div>${inlineCode(s.text)}</div></div>`).join('');
   $('pImports').textContent = P.kind === 'SQL' ? '' : 'Already imported in this file: ' + P.imports.join(' · ') + '. Need another import? Type it above the function.';
   renderReference(P.reference);
@@ -469,7 +472,7 @@ async function runIt() {
 }
 $('run').onclick = () => runIt();
 async function execIt() {                                      // run the code and show its print() output: no tests, nothing recorded
-  if (running || !P || P.kind !== 'DSA') return; running = true; $('run').disabled = $('exec').disabled = true; hideWarn(); $('pResult').textContent = ''; $('out').textContent = 'Running…';
+  if (running || !P) return; running = true; $('run').disabled = $('exec').disabled = true; hideWarn(); $('pResult').textContent = ''; $('out').textContent = P.kind === 'PySpark' ? 'Running in Spark… (about 10–30 s)' : 'Running…';
   try {
     const res = await post('/api/exec', {key: P.key, source: CM.getValue()}), j = await res.json();
     $('out').textContent = res.ok ? j.output : j.error || 'Request failed';

@@ -300,11 +300,127 @@ def _nothing_printed(it, src):
     return msg
 
 
+# Runs inside the dashboard's Python, in 02_sql: your query on the practice data, printed as a table. Rolled back, never graded.
+_SQL_ONLY = """import sys, psycopg2, run_sql
+sql = open(sys.argv[1], encoding='utf-8').read()
+con = run_sql.connect()
+try:
+    cols, rows = run_sql.run(con, sql)
+except psycopg2.Error as e:
+    sys.exit((e.pgerror or str(e)).strip())
+print(run_sql.table(cols, rows, limit=100) if cols else 'The statement ran and returned no table.')
+"""
+
+# Runs inside the Spark container: your code with `spark` and the first test case's DataFrames (`inputs`) ready. Never graded.
+_SPARK_ONLY = """import runpy, sys, traceback
+import harness_spark as h
+original, user, name, func, call = sys.argv[1:]
+found = []
+h.run = lambda problems: found.extend(p for p in problems if p.name == name)
+runpy.run_path(original, run_name='__main__')
+spark = h.get_spark()
+spark.sparkContext.setLogLevel('OFF')
+case = found[0].cases[0] if found and found[0].cases else None
+inputs = [spark.createDataFrame(rows, ddl) for ddl, rows in case['inputs']] if case else []
+try:
+    ns = runpy.run_path(user, init_globals={'spark': spark, 'inputs': inputs}, run_name='__main__')
+    if call == 'yes' and case:
+        for i, df in enumerate(inputs, 1):
+            print('Input' + (f' {i}' if len(inputs) > 1 else '') + ':')
+            df.show(20, False)
+        if case['args']:
+            print('Other arguments:', ', '.join(map(repr, case['args'])), chr(10))
+        try:
+            out = ns[func](*inputs, *case['args'])
+        except NotImplementedError:
+            print('Your function is still the blank starting code, so there is no result yet.')
+        else:
+            print('Your result:')
+            if out is None:
+                print('None (the function does not return anything; return a DataFrame)')
+            elif hasattr(out, 'show'):
+                out.show(50, False)
+            else:
+                print(repr(out))
+    elif call == 'yes':
+        print('This problem has no example table to call your function with. Call it yourself under the function; `spark` is ready to use.')
+except Exception as e:
+    mine = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == user]
+    for f in mine:
+        print(f'File "your code", line {f.lineno}\\n    {f.line}')
+    print(type(e).__name__ + ': ' + chr(10).join(str(e).strip().splitlines()[:12]))
+    sys.exit(1)
+finally:
+    spark.stop()
+"""
+
+
+def _query_only(it, source):
+    """Run code for SQL: show what your query returns."""
+    src = source.replace("\r\n", "\n").strip()
+    if not src:
+        raise BadCode("The editor is empty.")
+    started = _ensure_postgres()
+    with tempfile.TemporaryDirectory(prefix="sql_code_") as d:
+        query = Path(d) / "query.sql"
+        query.write_text(src, encoding="utf-8")
+        try:
+            r = subprocess.run([sys.executable, "-c", _SQL_ONLY, str(query)], cwd=C.SQL, capture_output=True, timeout=C.RUN_TIMEOUT_SQL,
+                               env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1"))
+            output = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+            status = "ERROR" if r.returncode else "RAN"
+        except subprocess.TimeoutExpired:
+            output, status = f"[TIMEOUT] stopped after {C.RUN_TIMEOUT_SQL}s.", "TIMEOUT"
+    note = "Postgres was not running, so it was started for you (docker compose up -d in 02_sql).\n\n" if started else ""
+    return {"status": status, "output": note + output.replace("\r\n", "\n")[-20000:]}
+
+
+def _spark_only(it, source):
+    """Run code for PySpark: run the editor's code in the Spark container. If nothing calls your function, it is called on the first test case's tables."""
+    text, lines, tree, node = problems.read_source(it)
+    src = source.replace("\r\n", "\n").rstrip()
+    above = lines[:min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1]
+    call = "no" if _calls(src, it["func"]) else "yes"
+    started = _ensure_spark()
+    note = f"The Spark container was not running, so it was started for you (docker compose up -d {C.SPARK_CONTAINER}).\n\n" if started else ""
+    tmp = f"/tmp/pycode/{uuid.uuid4().hex[:8]}"
+    files = {"original.py": text, "user.py": "\n".join(above + src.split("\n")), "driver.py": _SPARK_ONLY}
+    try:
+        for name, body in files.items():
+            _docker("exec", "-i", C.SPARK_CONTAINER, "sh", "-c", f"mkdir -p {tmp} && cat > {tmp}/{name}", timeout=30, stdin=body.encode("utf-8"))
+        try:
+            r = _docker("exec", "-e", f"PYTHONPATH={C.SPARK_HARNESS_DIR}", "-e", "PYTHONUNBUFFERED=1", C.SPARK_CONTAINER, "/opt/spark/bin/spark-submit",
+                        "--master", "local[2]", "--conf", f"spark.driver.host={C.SPARK_CONTAINER}", "--conf", "spark.ui.enabled=false",
+                        f"{tmp}/driver.py", f"{tmp}/original.py", f"{tmp}/user.py", it["name"], it["func"], call, timeout=C.RUN_TIMEOUT_SPARK)
+        except subprocess.TimeoutExpired:
+            _docker("exec", C.SPARK_CONTAINER, "pkill", "-f", tmp, timeout=20)
+            return {"status": "TIMEOUT", "output": f"[TIMEOUT] stopped after {C.RUN_TIMEOUT_SPARK}s."}
+    finally:
+        _docker("exec", C.SPARK_CONTAINER, "rm", "-rf", tmp, timeout=20)
+    out, err = (x.decode("utf-8", "replace").replace("\r\n", "\n") for x in (r.stdout, r.stderr))
+    # stderr loses Spark's log lines; stdout only loses the one-line JSON error dump PySpark's logger prints there
+    output = "\n".join(l for l in out.split("\n") if not l.startswith('{"ts":')) + "\n".join(l for l in err.split("\n") if not _SPARK_NOISE.search(l))
+    output = output.replace(f"{tmp}/user.py", "your code")
+    output = re.sub(r'(File "your code", line )(\d+)', lambda m: m.group(1) + str(max(1, int(m.group(2)) - len(above))), output)
+    if not output.strip():
+        output = "Your code ran, but nothing was printed. Use print(...) or a DataFrame's .show() to see something.\n"
+    return {"status": "ERROR" if r.returncode else "RAN", "output": note + output[-20000:]}
+
+
 def run_code(it, source):
-    """Run the editor's text as a script, with the problem file's imports and helpers loaded. No tests, nothing recorded. -> {status, output}
-    If nothing in it calls your function, it is called once with the first test case, so a print() inside it shows."""
+    """Run the editor's code and show the result. No tests, nothing recorded. -> {status, output}
+    DSA: run as a script. SQL: show what the query returns. PySpark: run it in Spark."""
     if it["kind"] != "DSA":
-        return {"status": "ERROR", "output": "Run code is for the DSA problems."}
+        try:
+            return (_query_only if it["kind"] == "SQL" else _spark_only)(it, source)
+        except BadCode as e:
+            return {"status": "ERROR", "output": f"{e}\n\nNothing was run."}
+    return _run_script(it, source)
+
+
+def _run_script(it, source):
+    """DSA: run the editor's text as a script, with the problem file's imports and helpers loaded.
+    If nothing in it calls your function, it is called once with the first test case, so a print() inside it shows."""
     text, lines, tree, node = problems.read_source(it)
     src = source.replace("\r\n", "\n").rstrip()
     above = lines[:min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1]        # nothing after the function, so the tests never start
