@@ -20,6 +20,7 @@
 .try { border:1px solid var(--line); background:var(--card); border-radius:10px; padding:10px 14px; margin-bottom:8px; }
 .try summary { cursor:pointer; font-weight:600; }
 input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+.goal a, #tries a { color:var(--accent); text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -29,6 +30,8 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
   <p>Made-up food orders stream into Kafka. Consumers read them as they arrive. Press <b>Start</b>, then try the experiments at the bottom, one at a time.</p>
   <div class="goal"><b>🎯 What this lab teaches</b><p>How data moves through Kafka, and what happens when readers are slow, extra, or crash.</p><b>You are done when you can explain:</b>
     <ul><li>why messages with the same key stay in order</li><li>what consumer lag is and how to bring it down</li><li>why the number of partitions limits parallel work</li><li>why a message can be read twice, and why that is usually acceptable</li></ul></div>
+  <div class="goal"><b>📖 Read first</b> <span class="sub">(Kafka: The Definitive Guide, early-release copy)</span>
+    <ul><li>Topics, partitions and keys: <a href="/books/kafka_definitive_guide#page=17" target="book">p. 17–18</a></li><li>Producers, consumers and consumer groups: <a href="/books/kafka_definitive_guide#page=18" target="book">p. 18–20</a></li><li>Brokers and clusters: <a href="/books/kafka_definitive_guide#page=20" target="book">p. 20–23</a></li><li>Why messages are kept after they are read: <a href="/books/kafka_definitive_guide#page=24" target="book">p. 24–26</a></li></ul></div>
   <div class="flow"><span><b>Producer</b> makes orders</span>→<span><b>Topic</b> "orders", 3 partitions</span>→<span><b>Consumers</b> read them</span>→<span><b>Files</b> (bronze)</span></div>
   <div class="toolbar">
     <button id="start">▶ Start</button>
@@ -75,7 +78,7 @@ input.text { padding:7px 9px; border:1px solid var(--line); border-radius:8px; b
     <tr><td><b>Committed offset</b></td><td>The group's bookmark: how far it has finished reading.</td></tr>
     <tr><td><b>Lag</b></td><td>Newest offset minus the bookmark: how far behind the group is.</td></tr>
   </table>
-  <p class="sub">Go deeper in <a href="/books">Kafka: The Definitive Guide</a>: chapter 1 (ideas), 3 (producers), 4 (consumers) and 7 (not losing data).</p>
+  <p class="sub">Your copy of the book has chapter 1 and the chapter on managing Kafka from code. It does not have the later chapters on producers, consumers and reliable delivery.</p>
   <p class="sub">The code is in <code>10_kafka/app/</code> if you are curious. You do not need to read it.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -105,7 +108,11 @@ const TRIES = [
    'Lag jumps up, then drains as everything is read again. Reading does not delete messages. The saved files now hold repeats, which is why real pipelines remove duplicates by order id.', true],
 ];
 
-$('tries').innerHTML = TRIES.map((t, i) => `<div class="try"><details><summary>${t[0]}</summary><p>${t[1]}</p>
+// experiment number -> pages in the book
+const READ = {1: [18, 19], 3: [19, 20], 4: [19, 20], 6: [19, 20], 2: [58, 60], 7: [57, 58], 8: [61, 63]};
+const reading = i => READ[i + 1] ? `<p class="sub">📖 In the book: <a href="/books/kafka_definitive_guide#page=${READ[i + 1][0]}" target="book">p. ${READ[i + 1].join('–')}</a></p>` : '';
+
+$('tries').innerHTML = TRIES.map((t, i) => `<div class="try"><details><summary>${t[0]}</summary><p>${t[1]}</p>${reading(i)}
   <div class="toolbar"><button data-try="${i}">Set it up</button>${t[4] ? '<button class="ghost" id="replay">Replay from the start</button>' : ''}</div>
   <details><summary>Show what happens and why</summary><p>${t[3]}</p></details></details></div>`).join('');
 
