@@ -9,3 +9,6 @@ Ten prompts, each with a model answer. Practise them at http://127.0.0.1:5055/bu
 5. **Summarise** (2 min): the main trade-off and what you would change at 10× volume.
 
 A model answer is one reasonable design, not the only one. What matters is whether you can say **why**.
+
+## Reading
+[library/](library/README.md): a data engineering interview guide and the System Design Primer.
