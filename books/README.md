@@ -18,4 +18,5 @@ The dashboard's **Books** page (`dashboard/books.py`) lists these with their off
 - [Apache Iceberg: The Definitive Guide](https://hello.dremio.com/wp-apache-iceberg-the-definitive-guide-reg.html) → `iceberg_definitive_guide/`
 - [Kafka: The Definitive Guide](https://www.confluent.io/resources/ebook/kafka-the-definitive-guide/) → `kafka_definitive_guide/`
 - [Spark: The Definitive Guide](https://pages.databricks.com/definitive-guide-spark.html) → `spark_definitive_guide/`
+- [Learning Spark, 2nd edition](https://www.oreilly.com/library/view/learning-spark-2nd/9781492050032/) (paid) → `learning_spark/`
 - [The Big Book of Data Engineering](https://www.databricks.com/resources/ebook/big-book-of-data-engineering) → `big_book_of_data_engineering/`
