@@ -17,7 +17,7 @@ BOOKS = [
      "https://www.confluent.io/resources/ebook/kafka-the-definitive-guide/"),
     ("spark_definitive_guide", "Spark: The Definitive Guide", "Databricks", "The Spark lessons follow it, chapter by chapter. The free download is an early preview with only some chapters.",
      "https://pages.databricks.com/definitive-guide-spark.html"),
-    ("learning_spark", "Learning Spark, 2nd edition", "O'Reilly", "About Spark 3.0. No free official download found: buy it or read it on O'Reilly.",
+    ("learning_spark", "Learning Spark, 2nd edition", "O'Reilly", "Covers Spark 3.0. The Spark lessons link to its pages.",
      "https://www.oreilly.com/library/view/learning-spark-2nd/9781492050032/"),
     ("big_book_of_data_engineering", "The Big Book of Data Engineering", "Databricks", "Not O'Reilly: a Databricks guide with worked examples. Asks you to sign up.",
      "https://www.databricks.com/resources/ebook/big-book-of-data-engineering"),
