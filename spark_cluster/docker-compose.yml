@@ -86,6 +86,7 @@ services:
       - ./data:/lab/data                # the tables you write, visible in Jupyter's file browser and on your computer
       - ./data:/data
       - ./jupyter/starter:/starter:ro
+      - ./data/databricks-datasets:/databricks-datasets:ro      # the path downloaded Databricks notebooks read from
     ports: ["127.0.0.1:8888:8888", "127.0.0.1:4070:4040"]
     # also on the cluster's network, so notebook 06 can use the workers, which call back to this name
     networks:

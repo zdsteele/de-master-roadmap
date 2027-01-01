@@ -53,4 +53,4 @@ Lifecycle: `ex08_medallion_lifecycle.py` (landing→bronze→silver MERGE→gold
 
 ## Jupyter Lab
 
-On the app's **Spark → Playground** page press **Start Jupyter Lab**. Notebooks are kept in `../spark_cluster/notebooks/`, tables in `../spark_cluster/data/`. Spark UI: http://localhost:4070. Stop it with `docker compose --profile jupyter rm -sf jupyter`.
+On the app's **Spark → Playground** page press **Start Jupyter Lab**. Notebooks are kept in `../spark_cluster/notebooks/` (`lessons/`, `scratch/` for your own, `databricks/` for downloaded ones, if any), tables in `../spark_cluster/data/`. Spark UI: http://localhost:4070. Stop it with `docker compose --profile jupyter rm -sf jupyter`.

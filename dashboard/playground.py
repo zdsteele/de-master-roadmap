@@ -162,7 +162,7 @@ def jupyter_link():
     for _ in range(60):
         try:
             urllib.request.urlopen(f"http://127.0.0.1:8888/api/status?token={token}", timeout=2).close()
-            return {"url": f"http://127.0.0.1:8888/lab/tree/notebooks/01_delta_files.ipynb?token={token}"}
+            return {"url": f"http://127.0.0.1:8888/lab/tree/notebooks/lessons/01_delta_files.ipynb?token={token}"}
         except OSError:
             time.sleep(1)
     return {"error": "Jupyter started but is not answering yet. Press the button again in a few seconds."}
