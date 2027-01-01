@@ -1,6 +1,8 @@
 # 22 — How Spark runs on a cluster
 
 ## The three parts
+📖 Learning Spark: [p. 10–14](/books/learning_spark#page=34)
+
 📖 In the book: [p. 253–254](/books/spark_definitive_guide#page=253)
 
 📖 Course slides: [Spark performance, p. 4–11](/books/slides_performance#page=4)

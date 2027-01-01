@@ -1,6 +1,8 @@
 # 04 — Catalyst, Tungsten and reading plans
 
 ## Catalyst, the optimizer
+📖 Learning Spark: [p. 76–82](/books/learning_spark#page=100)
+
 📖 Course slides: [Spark SQL, p. 14–21](/books/slides_spark_sql#page=14)
 1. **Parsed** logical plan: what you wrote.
 2. **Analyzed:** column and table names resolved against the catalog.
@@ -13,6 +15,8 @@ SQL and the DataFrame API produce the same plans.
 Rows are kept in a compact binary format rather than as Java objects, which saves memory and GC work. **Whole-stage code generation** fuses operators into one compiled function; `*(n)` in a plan marks a generated stage.
 
 ## Reading a physical plan
+📖 Learning Spark: [p. 358–360](/books/learning_spark#page=382)
+
 Read from the bottom (sources) up.
 
 | You see | Meaning |

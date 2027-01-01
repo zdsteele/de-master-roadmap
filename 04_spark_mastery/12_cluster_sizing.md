@@ -33,6 +33,8 @@ These are rules of thumb, not laws. Take a node with **16 cores and 64 GB**.
 Why not one giant executor? Long garbage-collection pauses. Why not 15 tiny ones? Each gets little memory, broadcast tables are copied 15 times, and tasks cannot share spare memory.
 
 ## Sizing from the data
+📖 Learning Spark: [p. 177–183](/books/learning_spark#page=201)
+
 1. Find the biggest **shuffle** in the Spark UI (Stages tab, *Shuffle Read*).
 2. Aim for roughly **128 to 200 MB per shuffle partition**. 500 GB ÷ 200 MB ≈ **2,500 partitions** (`spark.sql.shuffle.partitions`, default 200). With AQE on, start high and let it merge small ones.
 3. Count the rounds: 2,500 partitions on 64 cores ≈ 39 rounds. At 30 seconds a task, that stage takes about 20 minutes.

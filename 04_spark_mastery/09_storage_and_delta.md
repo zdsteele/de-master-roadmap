@@ -1,9 +1,13 @@
 # 09 — Storage: Parquet, Delta and file layout
 
 ## Parquet
+📖 Learning Spark: [p. 97–100](/books/learning_spark#page=121)
+
 Columnar and compressed. Data is stored in **row groups**, each with per-column statistics such as min and max, so readers can skip columns and row groups.
 
 ## Delta Lake
+📖 Learning Spark: [p. 273–284](/books/learning_spark#page=297)
+
 Parquet files plus a transaction log (`_delta_log`). The log gives atomic commits, time travel, schema enforcement and file-level statistics for skipping.
 
 ## Layout matters
@@ -13,6 +17,8 @@ Parquet files plus a transaction log (`_delta_log`). The log gives atomic commit
 - **VACUUM** removes old unreferenced files and limits how far back you can time travel.
 
 ## The reader and writer APIs
+📖 Learning Spark: [p. 94–96](/books/learning_spark#page=118)
+
 📖 In the book: [p. 160–163](/books/spark_definitive_guide#page=160)
 
 ```python
@@ -25,6 +31,8 @@ Spark's core sources are CSV, JSON, Parquet, ORC, JDBC and text. Parquet is the 
 **Save modes** (target exists): `errorIfExists` (default), `append`, `overwrite`, `ignore`.
 
 ## CSV and JSON
+📖 Learning Spark: [p. 100–104](/books/learning_spark#page=124)
+
 📖 In the book: [p. 163–170](/books/spark_definitive_guide#page=163)
 
 CSV is the trickiest format. Set `header`, `sep`, `quote`, `escape`, `nullValue`, `dateFormat`, `multiLine` and give a schema. A schema that does not match the file is only noticed when a job runs, not when the DataFrame is defined, because reading is lazy. (Without `FAILFAST`, a wrong type silently becomes NULL.)

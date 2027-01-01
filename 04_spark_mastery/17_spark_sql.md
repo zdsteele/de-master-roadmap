@@ -1,6 +1,8 @@
 # 17 — Spark SQL: tables, views, the catalog and the metastore
 
 ## What it is
+📖 Learning Spark: [p. 83–85](/books/learning_spark#page=107)
+
 📖 In the book: [p. 186–188](/books/spark_definitive_guide#page=186)
 
 Spark SQL runs SQL over tables and views, with the same engine as DataFrames. It follows ANSI SQL and HiveQL. It is built for **analytics (OLAP)**, not fast single-row transactions.
@@ -8,6 +10,8 @@ Spark SQL runs SQL over tables and views, with the same engine as DataFrames. It
 A **Hive metastore** keeps table definitions between sessions, so many users and jobs see the same tables. Settings `spark.sql.hive.metastore.version` and `.jars` point Spark at an existing one.
 
 ## Ways to run SQL
+📖 Learning Spark: [p. 119–122](/books/learning_spark#page=143)
+
 📖 In the book: [p. 188–190](/books/spark_definitive_guide#page=188)
 
 ```python
@@ -17,6 +21,8 @@ df.createOrReplaceTempView("v"); spark.sql("SELECT * FROM v").where("x > 10")
 Also the `spark-sql` shell, and the **Thrift JDBC/ODBC server** (`start-thriftserver.sh`, port 10000) so BI tools such as Tableau can query Spark. Test it with `beeline`.
 
 ## Catalog, managed and unmanaged tables
+📖 Learning Spark: [p. 89–93](/books/learning_spark#page=113)
+
 📖 In the book: [p. 190–193](/books/spark_definitive_guide#page=190)
 
 The **catalog** holds the metadata: databases, tables, views, functions (`spark.catalog.listTables()`).

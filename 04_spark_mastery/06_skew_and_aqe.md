@@ -4,6 +4,8 @@
 If one key holds most rows, its partition is huge and one task runs long after the rest finish. In the UI, the stage's **max** task time or shuffle read is far above the **median**.
 
 ## AQE
+📖 Learning Spark: [p. 345–348](/books/learning_spark#page=369)
+
 Adaptive Query Execution (on by default) re-optimizes using real statistics from finished shuffle stages. It can:
 - merge small shuffle partitions,
 - switch a sort-merge join to a broadcast join,
@@ -12,6 +14,8 @@ Adaptive Query Execution (on by default) re-optimizes using real statistics from
 A partition is treated as skewed when it is over 5 times the median **and** over 256 MB (both configurable). The lab lowers the sizes so the tiny data qualifies.
 
 ## Fixes, roughly in order
+📖 Learning Spark: [p. 343–345](/books/learning_spark#page=367)
+
 1. Filter out junk keys (`NULL`, `0`, `unknown`).
 2. Broadcast the other side.
 3. Let AQE split the partition.

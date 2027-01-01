@@ -1,6 +1,8 @@
 # 01 — Architecture and the execution model
 
 ## The pieces
+📖 Learning Spark: [p. 10–14](/books/learning_spark#page=34)
+
 | Piece | What it is | In this lab |
 |---|---|---|
 | **Driver** | The JVM that holds your `SparkSession`, builds plans and schedules tasks | runs in the `spark-master` container |
@@ -11,6 +13,8 @@
 With `local[2]` there are no separate executors: the driver JVM runs tasks on 2 threads.
 
 ## From code to tasks
+📖 Learning Spark: [p. 25–28](/books/learning_spark#page=49)
+
 - **Transformations** (`select`, `filter`, `groupBy`) only build a logical plan.
 - An **action** (`collect`, `count`, `write`) submits one or more **jobs**.
 - A job splits into **stages** wherever data must move between partitions (a shuffle).
@@ -32,6 +36,8 @@ A **Spark Application** is one driver process plus its executors. The driver doe
 A DataFrame is a table with a **schema**, spread over the cluster in **partitions** (chunks of rows that live on one machine). Parallelism is limited by both: one partition with a thousand executors runs one task; a thousand partitions with one core also runs one at a time.
 
 ## Transformations, lazy evaluation, actions
+📖 Learning Spark: [p. 28–31](/books/learning_spark#page=52)
+
 📖 In the book: [p. 25–28](/books/spark_definitive_guide#page=25)
 
 DataFrames are **immutable**: a transformation returns a new one. **Narrow** transformations (each input partition feeds one output partition) are pipelined in memory. **Wide** ones shuffle, and shuffle output is written to disk. Because nothing runs until an action, Spark can optimise the whole chain, for example pushing a filter down into the data source so unwanted rows are never read (**predicate pushdown**).
@@ -39,6 +45,8 @@ DataFrames are **immutable**: a transformation returns a new one. **Narrow** tra
 There are three kinds of action: view in the console (`show`), bring back to your program (`collect`, `take`, `count`), and write out (`write`).
 
 ## The Spark UI
+📖 Learning Spark: [p. 31–33](/books/learning_spark#page=55)
+
 📖 In the book: [p. 28–29](/books/spark_definitive_guide#page=28)
 
 While an application runs, the driver serves a web page on port 4040 showing jobs, stages and tasks. Chapter 18 covers it properly.

@@ -1,12 +1,16 @@
 # 03 — Partitions and shuffles
 
 ## Partitions
+📖 Learning Spark: [p. 180–183](/books/learning_spark#page=204)
+
 A partition is the unit of parallelism: one task, one partition, one core. Too few means idle cores and huge tasks. Too many means scheduling overhead and tiny files.
 
 - File reads: splits of up to `spark.sql.files.maxPartitionBytes` (128 MB).
 - After a shuffle: `spark.sql.shuffle.partitions` (default 200; this lab's config uses 6), possibly merged by AQE.
 
 ## What a shuffle does
+📖 Learning Spark: [p. 30–31](/books/learning_spark#page=54)
+
 1. **Map side:** each task assigns rows to a target partition (usually a hash of the key), sorts them by target and writes shuffle files to **local disk**.
 2. **Reduce side:** each task in the next stage fetches its slice from every map output, over the network in a real cluster.
 

@@ -14,6 +14,8 @@ spark.sparkContext.setLogLevel("INFO")
 Executor logs are on the workers (reachable from the UI). Python cannot write through Spark's Java logger, but `logging` and `print` go to stderr. Keep logs off the machine that might disappear.
 
 ## The Spark UI
+📖 Learning Spark: [p. 197–205](/books/learning_spark#page=221)
+
 📖 In the book: [p. 299–305](/books/spark_definitive_guide#page=299)
 
 Port 4040 on the driver (4041, 4042 for more applications). Tabs: **Jobs, Stages, Storage, Environment, SQL, Executors** (and Structured Streaming).

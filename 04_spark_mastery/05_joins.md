@@ -17,6 +17,8 @@ Not every side can be broadcast: in a left outer join, only the right side can.
 - `NULL` never equals `NULL`; use `eqNullSafe` if you need that.
 
 ## The join types, from the book
+📖 Learning Spark: [p. 148–149](/books/learning_spark#page=172)
+
 📖 In the book: [p. 145–152](/books/spark_definitive_guide#page=145)
 
 A join has an **expression** (do these two rows match?) and a **type** (what to keep).
@@ -48,6 +50,8 @@ A condition that is not an equality cannot use hash or sort-merge, so it gets a 
 `Reference 'x' is ambiguous` means both sides kept a column of that name. Three fixes: join on the **name** (`join(other, "graduate_program")`, keeps one column), `drop(other["col"])` afterwards, or rename before joining.
 
 ## How the book describes execution
+📖 Learning Spark: [p. 187–197](/books/learning_spark#page=211)
+
 📖 In the book: [p. 156–159](/books/spark_definitive_guide#page=156)
 
 - **Big to big: shuffle join.** Every node exchanges data so equal keys meet. Expensive in network traffic.

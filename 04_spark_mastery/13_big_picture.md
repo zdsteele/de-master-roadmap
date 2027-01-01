@@ -1,6 +1,8 @@
 # 13 — What Spark is, and a tour of its tools
 
 ## What Spark is
+📖 Learning Spark: [p. 4–6](/books/learning_spark#page=28)
+
 📖 In the book: [p. 12–14](/books/spark_definitive_guide#page=12)
 
 📖 Course slides: [Spark basics, p. 5–19](/books/slides_spark_basics#page=5)
@@ -12,6 +14,8 @@ Spark is a **unified computing engine** plus a **set of libraries** for processi
 - **Libraries**: Spark SQL, MLlib, Structured Streaming (and the older Spark Streaming), GraphX, plus third-party packages.
 
 ## Why it exists
+📖 Learning Spark: [p. 1–4](/books/learning_spark#page=25)
+
 📖 In the book: [p. 14–17](/books/spark_definitive_guide#page=14)
 
 Around 2005 processors stopped getting faster and started getting more cores instead. Data kept getting cheaper to collect and store. So work had to be split across many cores and machines.
@@ -32,6 +36,8 @@ Spark itself is written in Scala and runs on the JVM, so every machine needs Jav
 **Since the book:** Spark 4.0 needs Java 17 or newer and Python 3.9 or newer, and `pip install pyspark` is the normal way to get it. Databricks Community Edition became Free Edition. Mesos support was removed in Spark 4.0; the cluster managers today are standalone, YARN and Kubernetes.
 
 ## The toolset in one pass
+📖 Learning Spark: [p. 6–10](/books/learning_spark#page=30)
+
 📖 In the book: [p. 39–41](/books/spark_definitive_guide#page=39)
 
 `spark-submit` sends your program to a cluster. It takes `--master` (where to run), resource settings, your file and its arguments. The same program moves from your laptop to a cluster by changing `--master`.

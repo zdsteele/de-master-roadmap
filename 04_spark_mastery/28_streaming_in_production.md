@@ -1,6 +1,8 @@
 # 28 — Streaming in production
 
 ## Checkpoints
+📖 Learning Spark: [p. 219–223](/books/learning_spark#page=243)
+
 📖 In the book: [p. 386–387](/books/spark_definitive_guide#page=386)
 
 ```python
@@ -16,11 +18,15 @@ The checkpoint holds the offsets of each batch and the state. Restart pointing a
 - **Upgrading Spark:** patch and usually minor versions can reuse the checkpoint; read the release notes.
 
 ## Sizing and rescaling
+📖 Learning Spark: [p. 262–264](/books/learning_spark#page=286)
+
 📖 In the book: [p. 388–389](/books/spark_definitive_guide#page=388)
 
 Give it headroom for bursts. If input rate stays above processing rate, scale up. Some settings need a restart: a stream with state **keeps the number of shuffle partitions it started with**, recorded in the checkpoint.
 
 ## Metrics
+📖 Learning Spark: [p. 223–226](/books/learning_spark#page=247)
+
 📖 In the book: [p. 389–391](/books/spark_definitive_guide#page=389)
 
 ```python

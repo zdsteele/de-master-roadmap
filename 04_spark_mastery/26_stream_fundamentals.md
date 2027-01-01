@@ -1,6 +1,8 @@
 # 26 — Stream processing: the ideas
 
 ## What it is
+📖 Learning Spark: [p. 207–210](/books/learning_spark#page=231)
+
 📖 In the book: [p. 332–333](/books/spark_definitive_guide#page=332)
 
 📖 Course slides: [Streaming (DStreams and Structured), p. 4–23](/books/slides_streaming#page=4)
@@ -29,6 +31,8 @@ Data arrives **late and out of order**. You must keep **state** (and it can be h
 | Execution | **continuous** (lowest latency, more overhead per record) or **micro-batch** (higher throughput, roughly 100 ms to seconds of latency) |
 
 ## Spark's two streaming APIs
+📖 Learning Spark: [p. 209–213](/books/learning_spark#page=233)
+
 📖 In the book: [p. 339–341](/books/spark_definitive_guide#page=339)
 
 **DStreams** (2012): RDD-based micro-batches, no event time, little optimization. Legacy now.

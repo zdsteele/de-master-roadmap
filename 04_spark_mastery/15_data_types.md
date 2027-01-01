@@ -1,6 +1,8 @@
 # 15 — Working with data types: booleans, numbers, strings, dates, nulls, nested data
 
 ## Where to look things up
+📖 Learning Spark: [p. 48–50](/books/learning_spark#page=72)
+
 📖 In the book: [p. 89–91](/books/spark_definitive_guide#page=89)
 
 Functions live in `pyspark.sql.functions`; column methods on `Column`; special groups on `df.stat` (statistics) and `df.na` (missing values). Learn where to look rather than memorising. `lit(5)` turns a Python value into a Spark value.
@@ -74,6 +76,8 @@ df.na.replace([""], ["UNKNOWN"], "Description")
 SQL also has `ifnull`, `nvl`, `nvl2`, `nullif`. As the book warns, a schema's `nullable=False` is **not enforced**.
 
 ## Structs, arrays, maps
+📖 Learning Spark: [p. 138–144](/books/learning_spark#page=162)
+
 📖 In the book: [p. 111–116](/books/spark_definitive_guide#page=111)
 
 ```python
@@ -102,6 +106,8 @@ from_json(col("newJSON"), schema)                    # needs a schema
 **Since the book:** Spark 4.0 adds a `VARIANT` type (`parse_json`) for semi-structured data without a fixed schema.
 
 ## User-defined functions
+📖 Learning Spark: [p. 113–116](/books/learning_spark#page=137)
+
 📖 In the book: [p. 118–123](/books/spark_definitive_guide#page=118). The Python cost is covered in the Python boundary lesson.
 
 ```python

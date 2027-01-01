@@ -1,6 +1,8 @@
 # 07 — Caching and spill
 
 ## Caching
+📖 Learning Spark: [p. 183–187](/books/learning_spark#page=207)
+
 Without caching, each action recomputes the lineage (shuffle files already written may be reused). `persist()` keeps the result; it is lazy and fills on the first action.
 
 - Cache when a costly result is reused several times.

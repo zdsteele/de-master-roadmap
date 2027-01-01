@@ -1,6 +1,8 @@
 # 18 — Datasets (Scala and Java), and why they matter to a Python user
 
 ## What a Dataset is
+📖 Learning Spark: [p. 69–75](/books/learning_spark#page=93)
+
 📖 In the book: [p. 205–206](/books/spark_definitive_guide#page=205)
 
 A Dataset is a DataFrame whose rows are your own class: a Scala **case class** or a Java bean. An **encoder** maps that class to Spark's internal binary format. A Scala DataFrame is just `Dataset[Row]`. **Python has no Datasets.** You still meet them when you read Scala code or a plan containing `AppendColumns` and `newInstance`.
@@ -18,6 +20,8 @@ flights.first.DEST_COUNTRY_NAME        // a typed field, no casting
 Type safety protects your **code**, not your data: bad input is still bad.
 
 ## Actions, filtering, mapping, joins
+📖 Learning Spark: [p. 157–167](/books/learning_spark#page=181)
+
 📖 In the book: [p. 208–211](/books/spark_definitive_guide#page=208)
 
 `show`, `collect`, `take` and `count` work as usual. `filter` and `map` accept ordinary functions, run on every row. For simple conditions use expressions instead, so Spark can optimise. `joinWith` returns a **pair** of objects (left, right) and keeps both types; an ordinary `join` gives you back an untyped DataFrame.

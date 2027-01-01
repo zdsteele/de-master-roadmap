@@ -3,6 +3,8 @@
 As a data engineer you will mostly **build the data that feeds models**. That is what this lesson is for.
 
 ## The kinds of problem
+📖 Learning Spark: [p. 285–289](/books/learning_spark#page=309)
+
 📖 In the book: [p. 395–400](/books/spark_definitive_guide#page=395)
 
 📖 Course slides: [MLlib, p. 22–33](/books/slides_mllib#page=22)
@@ -35,6 +37,8 @@ Use Spark for ML when the data preparation or the training will not fit on one m
 Algorithms want a label of type double and a **vector** of features (dense, or sparse when mostly zeros).
 
 ## A whole pipeline
+📖 Learning Spark: [p. 289–302](/books/learning_spark#page=313)
+
 📖 In the book: [p. 407–418](/books/spark_definitive_guide#page=407)
 
 ```python

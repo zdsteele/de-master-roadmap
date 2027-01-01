@@ -1,6 +1,8 @@
 # 11 — Tuning playbook, and what Databricks hides
 
 ## Playbook
+📖 Learning Spark: [p. 173–177](/books/learning_spark#page=197)
+
 1. Find the slowest **job**, then its slowest **stage** (Spark UI).
 2. Compare median and max task: a large gap means **skew**.
 3. Look at **shuffle read/write** and **spill**.
@@ -76,6 +78,8 @@ Structured APIs barely create JVM objects, so they avoid most GC trouble. For RD
 - **Custom partitioners** (RDD only) as a last resort. **Avoid UDFs.**
 
 ## Caching, joins, aggregations, broadcast
+📖 Learning Spark: [p. 187–197](/books/learning_spark#page=211)
+
 📖 In the book: [p. 327–330](/books/spark_definitive_guide#page=327)
 
 Cache only what you reuse. Favour equi-joins, filter with inner joins early, avoid Cartesian and full outer joins, collect statistics. For RDD aggregations use `reduceByKey`.

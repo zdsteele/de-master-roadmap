@@ -41,6 +41,8 @@ def latest_per_key(df):                 # pure logic, easy to test
 Choose by what your team maintains well. Datasets give compile-time types; RDDs are for special control only.
 
 ## Development flow and spark-submit
+📖 Learning Spark: [p. 34–42](/books/learning_spark#page=58)
+
 📖 In the book: [p. 274–278](/books/spark_definitive_guide#page=274)
 
 Explore in a notebook or shell, move what works into a package, run production with `spark-submit`.

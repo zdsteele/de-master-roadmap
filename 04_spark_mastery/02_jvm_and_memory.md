@@ -10,6 +10,8 @@ You do not need to write Java to understand this.
 5. **Off-heap:** memory outside the heap (network buffers, native libraries, Python workers).
 
 ## How Spark divides the heap
+📖 Learning Spark: [p. 177–180](/books/learning_spark#page=201)
+
 ```
 heap
 ├── 300 MB reserved
@@ -32,6 +34,8 @@ Execution and storage borrow from each other. Execution can evict cached blocks 
 | Container killed by the cluster manager | off-heap or Python memory beyond the overhead |
 
 ## Memory pressure and garbage collection, from the book
+📖 Learning Spark: [p. 167–170](/books/learning_spark#page=191)
+
 📖 In the book: [p. 323–325](/books/spark_definitive_guide#page=323)
 
 When memory is tight, the JVM spends its time collecting garbage. The heap has a **young** generation (Eden plus two survivor spaces) for short-lived objects and an **old** generation for long-lived ones such as cached data. A minor collection cleans the young one; a **full** collection traces everything and is slow.

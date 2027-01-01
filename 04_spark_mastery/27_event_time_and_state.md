@@ -6,11 +6,15 @@
 **Event time** is inside the data: when it happened. **Processing time** is when Spark sees it. Networks delay, repeat and reorder, so arrival order says little about what happened first.
 
 ## State
+📖 Learning Spark: [p. 234–238](/books/learning_spark#page=258)
+
 📖 In the book: [p. 365–366](/books/spark_definitive_guide#page=365)
 
 Anything remembered between micro-batches: counts per window, keys already seen, open sessions. Spark keeps it in a **state store** (memory on the executors, saved to the checkpoint). For most queries it is managed for you.
 
 ## Windows
+📖 Learning Spark: [p. 238–246](/books/learning_spark#page=262)
+
 📖 In the book: [p. 366–371](/books/spark_definitive_guide#page=366)
 
 📖 Course slides: [Streaming, p. 37–39](/books/slides_streaming#page=37)
@@ -42,6 +46,8 @@ events.withWatermark("event_time", "5 seconds").dropDuplicates(["User", "event_t
 This turns at-least-once delivery into one copy of each. Include the event time column so the watermark can clear old keys. **Since the book:** `dropDuplicatesWithinWatermark` (3.5+) handles duplicates whose timestamps differ.
 
 ## Arbitrary stateful processing
+📖 Learning Spark: [p. 253–262](/books/learning_spark#page=277)
+
 📖 In the book: [p. 375–377](/books/spark_definitive_guide#page=375)
 
 For logic windows cannot express: windows by count, alerts after N events, sessions.

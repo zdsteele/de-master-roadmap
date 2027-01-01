@@ -18,6 +18,8 @@
 `regParam` sets how strong regularization is; `elasticNetParam` mixes L2 (0) and L1 (1, which zeroes weak features). Also `maxIter`, `tol`, `weightCol`, `threshold` (trade false positives for false negatives). After fitting: `coefficients`, `intercept`, and `summary` with ROC and the objective history.
 
 ## Trees and ensembles
+📖 Learning Spark: [p. 307–320](/books/learning_spark#page=331)
+
 📖 In the book: [p. 458–462](/books/spark_definitive_guide#page=458)
 
 `maxDepth`, `maxBins`, `impurity` (gini or entropy), `minInfoGain`, `minInstancesPerNode` limit growth. Forests add `numTrees` and `featureSubsetStrategy`; boosting adds `maxIter` and `stepSize`. XGBoost has a Spark integration.
@@ -28,6 +30,8 @@
 Naive Bayes is common for text and needs non-negative features. `OneVsRest` turns a binary classifier into a multiclass one. The multilayer perceptron is in lesson 31.
 
 ## Evaluating
+📖 Learning Spark: [p. 302–306](/books/learning_spark#page=326)
+
 📖 In the book: [p. 464–465](/books/spark_definitive_guide#page=464)
 
 `BinaryClassificationEvaluator` (area under ROC or PR); `MulticlassClassificationEvaluator` (f1, precision, recall, accuracy). Accuracy misleads when one class is rare: with 1% fraud, "never fraud" scores 99%.

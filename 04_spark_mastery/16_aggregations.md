@@ -33,6 +33,8 @@ df.agg(collect_set("Country"), collect_list("Country"))
 `collect_list` keeps duplicates. Neither guarantees an order, and a huge group must fit in one executor's memory.
 
 ## Group by
+📖 Learning Spark: [p. 65–68](/books/learning_spark#page=89)
+
 📖 In the book: [p. 132–134](/books/spark_definitive_guide#page=132)
 
 Two steps: `groupBy` gives a grouped object, `agg` gives a DataFrame.
@@ -45,6 +47,8 @@ df.groupBy("InvoiceNo").agg(count("Quantity").alias("quan"), expr("stddev_pop(Qu
 **Under the hood (worth knowing cold):** Spark first aggregates **inside each partition** (`partial_sum`), then shuffles only the partial results by key, then finishes. That is why `groupBy().agg()` is cheap on the network, while anything that needs every raw row together (`collect_list`, exact distinct) is not.
 
 ## Window functions
+📖 Learning Spark: [p. 149–151](/books/learning_spark#page=173)
+
 📖 In the book: [p. 134–137](/books/spark_definitive_guide#page=134)
 
 A group by puts each row in one group. A window computes a value **for each row** from a **frame** of related rows. Three parts: partition, order, frame.

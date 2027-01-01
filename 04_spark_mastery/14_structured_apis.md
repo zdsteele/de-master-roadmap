@@ -4,6 +4,8 @@
 The book's examples read files such as `/data/flight-data/csv/2015-summary.csv`. The authors publish them at [databricks/Spark-The-Definitive-Guide](https://github.com/databricks/Spark-The-Definitive-Guide). Put the `flight-data` folder in `spark_cluster/data/` and those paths work in this cluster as printed.
 
 ## Three structured APIs
+📖 Learning Spark: [p. 43–48](/books/learning_spark#page=67)
+
 📖 In the book: [p. 55–58](/books/spark_definitive_guide#page=55)
 
 DataFrames, Datasets and SQL tables/views are all **immutable, lazy plans** over rows and columns. In Python there are only DataFrames (a Scala DataFrame is a `Dataset[Row]`). A **column** is a type (simple, array, map, struct, or null). A **row** is a `Row` object.
@@ -18,6 +20,8 @@ The ones you use: `ByteType`, `ShortType`, `IntegerType`, `LongType`, `FloatType
 Prefer `LongType` for counts and ids (overflow is silent trouble with smaller ones) and `DecimalType` for money (floats cannot hold 0.1 exactly).
 
 ## Schemas
+📖 Learning Spark: [p. 50–54](/books/learning_spark#page=74)
+
 📖 In the book: [p. 65–67](/books/spark_definitive_guide#page=65)
 
 A schema is a `StructType`. Either the source provides it (**schema-on-read**) or you declare it. In production ETL, **declare it** for CSV and JSON: inference reads extra data, and can pick a different type when the data changes.
@@ -34,6 +38,8 @@ df.printSchema()
 **Careful:** the third field says "not null", but for file sources Spark does not enforce it and usually turns it back into nullable. Never rely on `nullable=False` to protect your data; filter or check.
 
 ## Columns and expressions
+📖 Learning Spark: [p. 54–58](/books/learning_spark#page=78)
+
 📖 In the book: [p. 67–70](/books/spark_definitive_guide#page=67)
 
 A column is a **description of a value computed per row**, not data. It only means something inside a DataFrame. `col("x")`, `column("x")` and `df["x"]` refer to one; names are resolved later, by the analyzer. Use `df["x"]` after a join when two tables share a name.
@@ -74,6 +80,8 @@ Spark ignores case in column names unless `spark.sql.caseSensitive` is true.
 **Going further:** each `withColumn` adds another projection to the plan. Hundreds of them in a loop make planning slow. Use one `select` or `withColumns({...})` (Spark 3.3+).
 
 ## Filter, distinct, sample, split, union
+📖 Learning Spark: [p. 58–68](/books/learning_spark#page=82)
+
 📖 In the book: [p. 81–85](/books/spark_definitive_guide#page=81)
 
 ```python
