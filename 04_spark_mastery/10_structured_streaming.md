@@ -13,6 +13,8 @@ A stream is treated as a table that keeps growing. By default Spark processes it
 End-to-end **exactly-once** needs a replayable source, the checkpoint, and an idempotent or transactional sink (Delta is one).
 
 ## The model
+📖 Learning Spark: [p. 210–213](/books/learning_spark#page=234)
+
 📖 In the book: [p. 342–343](/books/spark_definitive_guide#page=342)
 
 A stream is a table that keeps being appended to. You write the same DataFrame query as for batch; Spark "incrementalizes" it, keeping what it needs in a state store and using checkpoints and a write-ahead log for recovery.
@@ -30,6 +32,8 @@ A stream is a table that keeps being appended to. You write the same DataFrame q
 The only "action" is starting the query.
 
 ## A first stream
+📖 Learning Spark: [p. 213–223](/books/learning_spark#page=237)
+
 📖 In the book: [p. 346–350](/books/spark_definitive_guide#page=346)
 
 ```python
@@ -48,6 +52,8 @@ Streams do not infer schemas unless you switch it on; give one. `spark.streams.a
 Almost everything: select, filter, functions, aggregations (including cube), joins with static data. Not allowed: sorting without an aggregation, and (at the time of the book) chaining aggregations.
 
 ## Files and Kafka
+📖 Learning Spark: [p. 226–230](/books/learning_spark#page=250)
+
 📖 In the book: [p. 353–356](/books/spark_definitive_guide#page=353)
 
 A file must appear in the input directory **atomically** (write elsewhere, then move), or a half-written file gets read.
