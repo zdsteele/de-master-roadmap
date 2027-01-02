@@ -29,18 +29,24 @@
       <div class="toolbar">
         <select id="exercise"></select>
         <button id="addTable">+ Table</button>
-        <button id="reviewBtn">Review my model</button>
+        <button id="tidy" class="ghost" title="Puts fact tables in the middle and the others around them">Tidy up</button>
+        <button id="sqlBtn" class="ghost" title="CREATE TABLE statements for your model">Show SQL</button>
+        <button id="reviewBtn" class="ghost">Review my model</button>
         <button id="copyBtn" class="ghost" title="Copies your design and the grading rubric, to paste into any chat assistant">Copy prompt</button>
         <span class="sub" id="status"></span>
       </div>
       <div id="question" class="md"></div>
     </div>
     <div class="card gap">
-      <h2>Diagram</h2>
-      <div class="sub">Drag tables to arrange them. To link two tables, click the foreign key column, then the column it points to.</div>
-      <div class="canvas"><svg id="diagram"></svg></div>
+      <div class="sub"><b>Connect tables:</b> drag a round dot from a key onto a column in another table (or onto the table itself, and the column is added for you).
+        Click <b>·</b> to set a primary key. Drag a table's top edge to move it, drag the background to pan, scroll to zoom. Saves as you type.</div>
+      <div class="erd-wrap">
+        <div id="erd" class="erd"></div>
+        <div class="erd-tools"><button id="zoomOut" class="ghost" title="Zoom out">−</button><button id="zoomIn" class="ghost" title="Zoom in">+</button><button id="fit" class="ghost">Fit</button></div>
+        <div class="erd-linkbar" id="linkBar" hidden><span id="linkText"></span><button id="unlink">Delete this link</button></div>
+      </div>
     </div>
-    <div class="grid editors" id="tables"></div>
+    <div class="card gap" id="sqlBox" hidden><h2>SQL</h2><pre class="out" id="sqlText"></pre></div>
     <div class="card gap"><h2>Notes for the reviewer</h2>
       <textarea id="notes" rows="3" style="width:100%" placeholder="Grain, loading strategy, how history is kept, trade-offs you chose"></textarea></div>
     <div class="card gap" id="reviewBox" hidden></div>
@@ -54,6 +60,7 @@
   </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="{{ url_for('static', filename='erd.js') }}"></script>
 <script src="{{ url_for('static', filename='build.js') }}"></script>
 </body>
 </html>
