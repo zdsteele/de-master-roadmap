@@ -92,6 +92,12 @@ $('tidy').onclick = () => ERD.tidy();
 $('fit').onclick = () => ERD.fit();
 $('zoomIn').onclick = () => ERD.zoom(1.2);
 $('zoomOut').onclick = () => ERD.zoom(1 / 1.2);
+$('fromSqlBtn').onclick = () => { $('fromSqlBox').hidden = !$('fromSqlBox').hidden; if (!$('fromSqlBox').hidden) $('fromSqlText').focus(); };
+$('fromSqlAdd').onclick = () => {
+  const r = ERD.fromSQL($('fromSqlText').value, confirm);
+  const skipped = r.skipped.length ? ` Skipped ${r.skipped.join(', ')}: no column list.` : '';
+  $('fromSqlMsg').textContent = r.cancelled ? 'Nothing changed.' : r.count ? `Added ${r.count} table${r.count > 1 ? 's' : ''}.${skipped}` : `No CREATE TABLE statement with columns found.${skipped}`;
+};
 $('sqlBtn').onclick = () => { $('sqlBox').hidden = !$('sqlBox').hidden; $('sqlText').textContent = ERD.sql() || '-- no tables yet'; };
 $('exercise').onchange = load;
 $('notes').oninput = () => { design.notes = $('notes').value; save(); };

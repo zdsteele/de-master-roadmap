@@ -263,5 +263,121 @@ const ERD = (() => {
     }).join('\n\n');
   }
 
-  return {init, set, fit, tidy, sql, unlink, addTable: () => addTable(), zoom: f => zoom(f)};
+  /* ---------- SQL to tables ---------- */
+  // Reads CREATE TABLE and ALTER TABLE ... ADD ... KEY statements. Anything else is ignored.
+  function parse(text) {
+    // drop comments, but remember "-- one row per ..." as the grain; quoted strings are left alone
+    const clean = text.replace(/('(?:[^']|'')*')|--[ \t]*(one row per [^\n]*)|--[^\n]*|\/\*[\s\S]*?\*\//gi,
+      (m, str, grain) => str || (grain ? ` \u0001${grain.trim()}\u0001 ` : ' '));
+    const NAME = '(?:`[^`]+`|"[^"]+"|\\[[^\\]]+\\]|[\\w$]+)', FULL = `${NAME}(?:\\s*\\.\\s*${NAME})*`;
+    const last = s => s.match(new RegExp(NAME, 'g')).pop().replace(/^[`"\[]|[`"\]]$/g, '');   // catalog.schema.table -> table
+    const names = s => s.split(',').map(x => last(x.trim().replace(/\s+(asc|desc)$/i, '')));
+
+    function split(body) {                       // on commas that are not inside (), <> or a string
+      const parts = [''];
+      let depth = 0, quote = '';
+      for (const ch of body) {
+        if (quote) { if (ch === quote) quote = ''; }
+        else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+        else if (ch === '(' || ch === '<') depth++;
+        else if (ch === ')' || ch === '>') depth--;
+        else if (ch === ',' && !depth) { parts.push(''); continue; }
+        parts[parts.length - 1] += ch;
+      }
+      return parts.map(p => p.trim()).filter(Boolean);
+    }
+
+    function closing(s, open) {                  // index of the ) that closes the ( at `open`
+      let depth = 0, quote = '';
+      for (let i = open; i < s.length; i++) {
+        const ch = s[i];
+        if (quote) { if (ch === quote) quote = ''; }
+        else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+        else if (ch === '(') depth++;
+        else if (ch === ')' && !--depth) return i;
+      }
+      return -1;
+    }
+
+    const tables = [], refs = [];
+    const named = n => tables.find(t => t.name.toLowerCase() === n.toLowerCase());
+    const column = (t, n) => t.columns.find(c => c.name.toLowerCase() === n.toLowerCase());
+
+    function constraint(t, part) {               // a table-level PRIMARY KEY / FOREIGN KEY; true if the part was a constraint
+      const p = part.replace(new RegExp(`^constraint\\s+${NAME}\\s+`, 'i'), '');
+      let m;
+      if ((m = p.match(/^primary\s+key[^(]*\(([^)]*)\)/i))) {
+        for (const n of names(m[1])) { const c = column(t, n); if (c) c.pk = true; }
+      } else if ((m = p.match(new RegExp(`^foreign\\s+key[^(]*\\(([^)]*)\\)\\s*references\\s+(${FULL})\\s*(?:\\(([^)]*)\\))?`, 'i')))) {
+        const to = m[3] ? names(m[3]) : [];
+        names(m[1]).forEach((n, k) => { const c = column(t, n); if (c) refs.push([c, last(m[2]), to[k]]); });
+      } else return /^(unique|check|key\s|index\s)/i.test(p);
+      return true;
+    }
+
+    const create = new RegExp(`create\\s+(?:or\\s+replace\\s+)?(?:(?:global\\s+|local\\s+)?(?:temporary|temp)\\s+|external\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${FULL})\\s*`, 'gi');
+    const skipped = [];
+    let m, from = 0;
+    while ((m = create.exec(clean))) {
+      const open = create.lastIndex, end = clean[open] === '(' ? closing(clean, open) : -1;
+      if (end < 0) { skipped.push(last(m[1])); continue; }
+      const before = clean.slice(from, m.index).match(/\u0001one row per ([^\u0001]*)\u0001(?![\s\S]*;)/i);
+      const t = {name: last(m[1]), grain: before ? before[1] : '', columns: []}, constraints = [];
+      for (const part of split(clean.slice(open + 1, end).replace(/\u0001[^\u0001]*\u0001/g, ' '))) {
+        if (/^(constraint|primary\s+key|foreign\s+key|unique|check)\b/i.test(part)) { constraints.push(part); continue; }
+        const col = part.match(new RegExp(`^(${NAME})\\s*([\\s\\S]*)$`));
+        if (!col) continue;
+        const rest = col[2], words = rest.replace(/'(?:[^']|'')*'/g, "''");
+        const type = rest.split(/\b(?:not\s+null|null|primary\s+key|references|unique|default|comment|check|constraint|generated|auto_increment|identity|collate)\b/i)[0];
+        const c = {name: last(col[1]), type: type.replace(/\s+/g, ' ').trim().toLowerCase(), pk: /\bprimary\s+key\b/i.test(words)};
+        const to = words.match(new RegExp(`\\breferences\\s+(${FULL})\\s*(?:\\(([^)]*)\\))?`, 'i'));
+        if (to) refs.push([c, last(to[1]), to[2] && names(to[2])[0]]);
+        t.columns.push(c);
+      }
+      constraints.forEach(p => constraint(t, p));
+      const old = tables.indexOf(named(t.name));
+      if (old >= 0) tables[old] = t; else tables.push(t);
+      from = create.lastIndex = end + 1;
+    }
+
+    const alter = new RegExp(`alter\\s+table\\s+(${FULL})\\s+add\\s+([^;]+)`, 'gi');
+    while ((m = alter.exec(clean))) { const t = named(last(m[1])); if (t) constraint(t, m[2].trim()); }
+
+    return {tables, refs, skipped};
+  }
+
+  // Adds the tables in `text` to the design. A table with a name already on the canvas is replaced, where it stands.
+  function fromSQL(text, ask = () => true) {
+    const {tables, refs, skipped} = parse(text);
+    if (!tables.length) return {count: 0, skipped};
+    const index = n => design.tables.findIndex(t => t.name.toLowerCase() === n.toLowerCase());
+    const clash = tables.filter(t => index(t.name) >= 0).map(t => t.name);
+    if (clash.length && !ask(`Replace the table(s) already on the diagram: ${clash.join(', ')}?`)) return {count: 0, skipped, cancelled: true};
+
+    for (const [c, table, col] of refs) {                          // "REFERENCES t" with no column means t's primary key
+      const t = tables.find(x => x.name.toLowerCase() === table.toLowerCase()) || design.tables[index(table)];
+      const to = t && t.columns.find(x => col ? x.name.toLowerCase() === col.toLowerCase() : x.pk || (x.key && isPK(x)));
+      c.ref = `${t ? t.name : table}.${to ? to.name : col || 'id'}`;
+    }
+
+    const wasEmpty = !design.tables.length;
+    const right = wasEmpty ? 0 : Math.max(...design.tables.map(t => t.x)) + 440;
+    let y = wasEmpty ? 0 : Math.min(...design.tables.map(t => t.y));
+    const added = [];
+    for (const t of tables) {
+      const i = index(t.name), old = design.tables[i];
+      const columns = t.columns.map(c => ({name: c.name, type: c.type, key: [c.pk ? 'PK' : '', c.ref ? 'FK' : ''].filter(Boolean).join(','), ref: c.ref || ''}));
+      const kind = /^dim_|_dim$/i.test(t.name) ? 'dimension' : /^(fact|fct)_|_fact$/i.test(t.name) ? 'fact' : /^bridge_|_bridge$/i.test(t.name) ? 'bridge'
+        : columns.filter(c => c.ref).length > 1 ? 'fact' : 'other';
+      if (old) design.tables[i] = {...old, grain: t.grain || old.grain, columns};
+      else { const n = {name: t.name, kind, grain: t.grain, x: right, y, columns}; design.tables.push(n); added.push(n); }
+    }
+    selected = null;
+    render();
+    for (const t of added) { t.y = y; y += tableEl(design.tables.indexOf(t)).offsetHeight + 40; }
+    if (wasEmpty) tidy(); else { render(); fit(); changed(); }
+    return {count: tables.length, skipped};
+  }
+
+  return {init, set, fit, tidy, sql, parse, fromSQL, unlink, addTable: () => addTable(), zoom: f => zoom(f)};
 })();

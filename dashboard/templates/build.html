@@ -29,6 +29,7 @@
       <div class="toolbar">
         <select id="exercise"></select>
         <button id="addTable">+ Table</button>
+        <button id="fromSqlBtn" class="ghost" title="Paste CREATE TABLE statements and get the tables">From SQL</button>
         <button id="tidy" class="ghost" title="Puts fact tables in the middle and the others around them">Tidy up</button>
         <button id="sqlBtn" class="ghost" title="CREATE TABLE statements for your model">Show SQL</button>
         <button id="reviewBtn" class="ghost">Review my model</button>
@@ -36,6 +37,19 @@
         <span class="sub" id="status"></span>
       </div>
       <div id="question" class="md"></div>
+    </div>
+    <div class="card gap" id="fromSqlBox" hidden><h2>Create tables from SQL</h2>
+      <textarea id="fromSqlText" class="code" rows="10" style="width:100%" spellcheck="false" placeholder="CREATE TABLE dim_customer (
+  customer_id bigint PRIMARY KEY,
+  name string
+);
+
+CREATE TABLE fact_orders (
+  order_id bigint PRIMARY KEY,
+  customer_id bigint REFERENCES dim_customer (customer_id),
+  amount decimal(18,2)
+);"></textarea>
+      <div class="toolbar"><button id="fromSqlAdd">Add to diagram</button><span class="sub" id="fromSqlMsg"></span></div>
     </div>
     <div class="card gap">
       <div class="sub"><b>Connect tables:</b> drag a round dot from a key onto a column in another table (or onto the table itself, and the column is added for you).
