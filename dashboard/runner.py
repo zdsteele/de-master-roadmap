@@ -312,7 +312,7 @@ print(run_sql.table(cols, rows, limit=100) if cols else 'The statement ran and r
 """
 
 # Runs inside the Spark container: your code with `spark` and the first test case's DataFrames (`inputs`) ready. Never graded.
-_SPARK_ONLY = """import runpy, sys, traceback
+_SPARK_ONLY = """import os, runpy, sys, traceback
 import harness_spark as h
 original, user, name, func, call = sys.argv[1:]
 found = []
@@ -321,17 +321,48 @@ runpy.run_path(original, run_name='__main__')
 spark = h.get_spark()
 spark.sparkContext.setLogLevel('OFF')
 case = found[0].cases[0] if found and found[0].cases else None
-inputs = [spark.createDataFrame(rows, ddl) for ddl, rows in case['inputs']] if case else []
+
+def sample():
+    # Small made-up data for the problems that are tested on the plan and so have no example table: (tables, other arguments)
+    from pyspark.sql import functions as F
+    if name == 'join_with_broadcast':
+        spark.conf.set('spark.sql.autoBroadcastJoinThreshold', '-1')   # as the test does, so only your hint can broadcast
+        return [spark.createDataFrame([(i, i * 10) for i in range(6)], 'id long, v long'),
+                spark.createDataFrame([(1, 'one'), (2, 'two')], 'id long, label string')], []
+    if name == 'fewer_partitions':
+        return [spark.range(0, 100, 1, 8)], [2]
+    if name == 'partition_by_key':
+        return [spark.range(0, 30).withColumn('key', F.col('id') % 7)], [3]
+    if name == 'label_length':
+        return [spark.createDataFrame([('Ada',), ('Plato',), ('Turing',), ('Bo',)], 'name string')], []
+    if name == 'approx_distinct_users':
+        return [spark.range(0, 200000).select((F.col('id') % 10000).alias('user_id'))], []
+    if name == 'lookup_by_id':
+        path = os.path.join(os.path.dirname(user), 'people.parquet')
+        spark.range(1000).select('id', F.concat(F.lit('n'), F.col('id').cast('string')).alias('name'), F.rand(1).alias('junk')).write.parquet(path)
+        return [], [spark, path]
+    return None
+
+made = None if case or call != 'yes' else sample()
+inputs = [spark.createDataFrame(rows, ddl) for ddl, rows in case['inputs']] if case else made[0] if made else []
+args = list(case['args']) if case else made[1] if made else []
 try:
     ns = runpy.run_path(user, init_globals={'spark': spark, 'inputs': inputs}, run_name='__main__')
-    if call == 'yes' and case:
+    if call == 'yes' and (case or made):
+        if made:
+            print('This problem has no example table, so Run made some sample data.', chr(10))
+        if made and name == 'lookup_by_id':
+            print('Data in the Parquet folder at `path` (first 5 rows):')
+            spark.read.parquet(args[1]).show(5, False)
+        if made and name in ('fewer_partitions', 'partition_by_key'):
+            print('Input partitions:', inputs[0].rdd.getNumPartitions())
         for i, df in enumerate(inputs, 1):
             print('Input' + (f' {i}' if len(inputs) > 1 else '') + ':')
-            df.show(20, False)
-        if case['args']:
-            print('Other arguments:', ', '.join(map(repr, case['args'])), chr(10))
+            df.show(20 if case else 8, False)
+        if args and name != 'lookup_by_id':
+            print('Other arguments:', ', '.join(map(repr, args)), chr(10))
         try:
-            out = ns[func](*inputs, *case['args'])
+            out = ns[func](*inputs, *args)
         except NotImplementedError:
             print('Your function is still the blank starting code, so there is no result yet.')
         else:
@@ -339,7 +370,15 @@ try:
             if out is None:
                 print('None (the function does not return anything; return a DataFrame)')
             elif hasattr(out, 'show'):
-                out.show(50, False)
+                out.show(50 if case else 20, False)
+                if made and name in ('fewer_partitions', 'partition_by_key'):
+                    from pyspark.sql import functions as F
+                    print('Result partitions:', out.rdd.getNumPartitions())
+                    columns = ['partition', 'key'] if name == 'partition_by_key' else ['partition']
+                    out.withColumn('partition', F.spark_partition_id()).groupBy(*columns).count().orderBy(*columns).show(50, False)
+                if made:
+                    print('Your plan:')
+                    out.explain()
             else:
                 print(repr(out))
     elif call == 'yes':
