@@ -74,7 +74,6 @@ def bellman_ford(n: int, edges: List[List[int]], src: int) -> List[int]:
 def has_cycle_undirected(n: int, edges: List[List[int]]) -> bool:
     """Detect a Cycle in an Undirected Graph · Medium
     Task. n nodes and undirected edges [u, v] with no duplicates or self-loops. Is there a cycle?
-        Try Union-Find.
     Input. `n`, the number of nodes (numbered from 0); `edges`, a list of `[u, v]` pairs, usable
         both ways.
     Output. `True` or `False`.

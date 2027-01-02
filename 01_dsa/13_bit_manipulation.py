@@ -22,7 +22,7 @@ def convert_to_base7(num: int) -> str:
 def single_number(nums: List[int]) -> int:
     """Single Number — LC 136 · Easy
     Task. Every number in the list appears exactly twice, except one number that appears once. Find
-        that single number, using O(n) time and only O(1) extra memory (hint: XOR).
+        that single number, using O(n) time and only O(1) extra memory.
     Input. `nums` — a non-empty list of integers.
     Output. The number that appears only once (an `int`).
     Example. `[4,1,2,1,2]` → `4`.

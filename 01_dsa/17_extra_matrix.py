@@ -19,7 +19,8 @@ def flood_fill(image: List[List[int]], sr: int, sc: int, color: int) -> List[Lis
 
 def matrix_block_sum(mat: List[List[int]], k: int) -> List[List[int]]:
     """Matrix Block Sum — LC 1314 · Medium
-    Task. answer[i][j] = sum of all cells within k rows and k columns of (i, j). Use prefix sums.
+    Task. answer[i][j] = sum of all cells within k rows and k columns of (i, j). Try not to add the
+        same cells again for every position.
     Input. `mat`, a list of rows of numbers. `k`, how far the block reaches.
     Output. A grid the same size as `mat`, holding the sums.
     Example. [[1,2,3],[4,5,6],[7,8,9]], 1 → [[12,21,16],[27,45,33],[24,39,28]]

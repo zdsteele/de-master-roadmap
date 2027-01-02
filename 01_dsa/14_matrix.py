@@ -152,15 +152,15 @@ def kth_smallest(matrix: List[List[int]], k: int) -> int:
     """Kth Smallest Element in a Sorted Matrix — LC 378 · Medium
     Task. In the n×n matrix every row is sorted left to right and every column is sorted top to
         bottom. Find the k-th smallest number in the whole matrix, counting duplicates and starting
-        from 1. (Better than flattening and sorting: use a heap, or binary search on the value.)
+        from 1. (Try to do better than flattening and sorting.)
     Input. `matrix` — an n×n list of rows of integers, sorted as described; `k` — which smallest (1
         = the smallest).
     Output. The k-th smallest value (an `int`).
     Example. `matrix=[[1,5,9],[10,11,13],[12,13,15]], k=8` → `13` (sorted: 1,5,9,10,11,12,13,13,15 —
         the 8th is 13).
     Constraints. 1 ≤ n ≤ 300; 1 ≤ k ≤ n².
-    Target. better than flattening and sorting: O(n·log(n)) with a heap, or O(n·log(max−min)) with
-        binary search on the value.
+    Target. better than flattening and sorting: O(n·log(n)) or
+        O(n·log(max−min)).
     Edge cases. k = 1; k = n²; duplicate values.
     """
     raise NotImplementedError

@@ -32,7 +32,7 @@ def contains_duplicate(nums: List[int]) -> bool:
     Output. `True` if some value appears at least twice, otherwise `False`.
     Example. `[1,2,3,1]` → `True` (1 appears twice). `[1,2,3,4]` → `False`.
     Constraints. 1 ≤ n ≤ 10^5; |nums[i]| ≤ 10^9.
-    Target. O(n) time/space. (Sort first for O(1) extra space, O(n log n).)
+    Target. O(n) time/space. (Bonus: O(1) extra space in O(n log n).)
     """
     raise NotImplementedError
     

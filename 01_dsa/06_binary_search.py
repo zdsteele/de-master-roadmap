@@ -10,8 +10,8 @@ from harness import T, run
 
 def search(nums: List[int], target: int) -> int:
     """Binary Search — LC 704 · Easy
-    Task. `nums` is sorted ascending with no repeats. Find where `target` is, using binary search
-        (repeatedly check the middle and throw away half), so it runs in O(log n).
+    Task. `nums` is sorted ascending with no repeats. Find where `target` is. Try to find an O(log n)
+        solution.
     Input. `nums` — a sorted list of unique integers; `target` — the number to find.
     Output. The index (0-based) of `target` in `nums`, or `-1` if it is not there.
     Example. `nums=[-1,0,3,5,9,12], target=9` → `4`. With `target=2` → `-1`.
@@ -24,8 +24,8 @@ def search(nums: List[int], target: int) -> int:
 def search_insert(nums: List[int], target: int) -> int:
     """Search Insert Position — LC 35 · Easy
     Task. `nums` is sorted ascending with no repeats. If `target` is in the list, return its index.
-        If not, return the index where it WOULD go to keep the list sorted. Use binary search (O(log
-        n)).
+        If not, return the index where it WOULD go to keep the list sorted. Try to find an O(log n)
+        solution.
     Input. `nums` — a sorted list of unique integers; `target` — an integer.
     Output. An index from `0` to `len(nums)` (`len(nums)` means "at the very end").
     Example. `[1,3,5,6]`: target `5` → `2`; target `2` → `1` (it would go between 1 and 3); target
@@ -38,7 +38,7 @@ def first_bad_version(n: int, is_bad_version: Callable[[int], bool]) -> int:
     """First Bad Version — LC 278 · Easy
     Task. Versions 1 to n of a product were released; from some version on, EVERY later version is
         bad too. You are given a function `is_bad_version(v)` that tells whether version `v` is bad,
-        but each call is expensive, so use binary search to find the FIRST bad version with as few
+        but each call is expensive, so find the FIRST bad version with as few
         calls as possible (the test fails if you make more than 40 calls).
     Input. `n` — the number of versions; `is_bad_version` — a function you can call with a version
         number, returning `True` or `False`.
@@ -52,7 +52,8 @@ def first_bad_version(n: int, is_bad_version: Callable[[int], bool]) -> int:
 def is_perfect_square(num: int) -> bool:
     """Valid Perfect Square — LC 367 · Easy
     Task. Decide whether `num` is a perfect square (1, 4, 9, 16, ...) WITHOUT using `sqrt`, `pow` or
-        `**0.5`. Hint: binary search for a number whose square equals `num`.
+        `**0.5`. Try to find an
+        O(log num) solution.
     Input. `num` — a positive integer.
     Output. `True` if some integer times itself equals `num`, otherwise `False`.
     Example. `16` → `True`; `14` → `False`; `2147483647` → `False`.
@@ -65,8 +66,7 @@ def search_matrix(matrix: List[List[int]], target: int) -> bool:
     """Search a 2D Matrix — LC 74 · Medium
     Task. The matrix has two guarantees: every row is sorted left to right, and the first number of
         each row is bigger than the last number of the row above. So, read row by row, all m·n
-        numbers are in one sorted order. Check whether `target` is in it, in O(log(m·n)) (treat it
-        as one long sorted list and binary search).
+        numbers are in one sorted order. Check whether `target` is in it, in O(log(m·n)).
     Input. `matrix` — a list of m rows with n integers each, sorted as described; `target` — an
         integer.
     Output. `True` if `target` appears in the matrix, otherwise `False`.
@@ -81,7 +81,7 @@ def find_min(nums: List[int]) -> int:
     """Find Minimum in Rotated Sorted Array — LC 153 · Medium
     Task. A sorted list of unique numbers was rotated: some number of items were moved from the
         front to the back (`[0,1,2,4,5,6,7]` rotated becomes `[4,5,6,7,0,1,2]`). Find the smallest
-        number in O(log n) (binary search, not a full scan).
+        number in O(log n).
     Input. `nums` — a rotated sorted list of unique integers (it may not be rotated at all).
     Output. The minimum value (an `int`).
     Example. `[3,4,5,1,2]` → `1`. `[11,13,15,17]` (not rotated) → `11`.
@@ -106,14 +106,13 @@ def min_eating_speed(piles: List[int], h: int) -> int:
     Task. Koko has several piles of bananas and `h` hours. Each hour she picks ONE pile and eats up
         to `k` bananas from it (if the pile has fewer than `k`, she finishes it and wastes the rest
         of that hour). Find the smallest whole number `k` that lets her finish all the piles within
-        `h` hours. (Binary search on the answer `k`.)
+        `h` hours.
     Input. `piles` — a list of positive integers (bananas per pile); `h` — the number of hours
         available (at least the number of piles).
     Output. The minimum eating speed `k` (an `int`).
     Example. `piles=[3,6,7,11], h=8` → `4`. `[30,11,23,4,20], h=5` → `30`.
     Constraints. 1 ≤ n ≤ 10^4; n ≤ h ≤ 10^9; 1 ≤ pile ≤ 10^9.
-    Target. O(n log max). Pattern: "minimum capacity/rate such that feasible" = binary search on the
-        answer.
+    Target. O(n log max).
     """
     raise NotImplementedError
 

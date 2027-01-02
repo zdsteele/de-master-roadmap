@@ -12,8 +12,7 @@ def sorted_squares(nums: List[int]) -> List[int]:
     """Squares of a Sorted Array — LC 977 · Easy
     Task. `nums` is sorted from smallest to largest and may contain negative numbers. Square every
         number, and return the squares sorted from smallest to largest. (Squaring breaks the order:
-        -4 squared is bigger than 3 squared. Try to do it in O(n) with two pointers instead of
-        sorting again.)
+        -4 squared is bigger than 3 squared. Try to do it in O(n), without sorting again.)
     Input. `nums` — a sorted list of integers (can include negatives).
     Output. A new list with the square of each number, sorted ascending.
     Example. `[-4,-1,0,3,10]` → `[0,1,9,16,100]`.
@@ -39,7 +38,7 @@ def two_sum_ii(numbers: List[int], target: int) -> List[int]:
     """Two Sum II — Input Array Is Sorted — LC 167 · Medium
     Task. Same as Two Sum, but the list is already SORTED, and positions are counted from 1 instead
         of 0. Find the two numbers that add up to `target` and report their positions. Exactly one
-        pair works; use only O(1) extra memory (so no dictionary — use two pointers).
+        pair works; use only O(1) extra memory.
     Input. `numbers` — a sorted list of integers; `target` — an integer.
     Output. A list `[i, j]` of two 1-BASED positions with `i < j` and `numbers[i-1] + numbers[j-1]
         == target`.
